@@ -1,0 +1,39 @@
+GroundSeen @PROJECT_VERSION@
+Review of civil drone flights: what was filmed, in how much detail, what was missed.
+
+Start:    bin\groundseen.exe
+Example:  open survey_flight.tlog, a simulated flight. On the Coverage tab
+          click "Outline the site" and click the corners around the track.
+Language: the menu button in the top right corner, English or Russian.
+
+The program is not signed, so Windows may show a warning at the first start.
+The map needs an internet connection; everything else works without it.
+
+Demo project, civil use only. Not tested with a real aircraft. If you connect
+one, you do so at your own risk: the author is not liable for crashes, damage
+or injury.
+
+
+LICENSES
+
+GroundSeen, Copyright (C) 2026 Sergey Smirnov, GNU GPL version 3 or later,
+without any warranty. Text: licenses\GPL-3.0.txt
+Source code of this version:
+https://github.com/sergeysmirnov-dev/groundseen/tree/v@PROJECT_VERSION@
+
+Qt @Qt6_VERSION@, Copyright (C) The Qt Company Ltd. and other contributors, is
+used under the GNU LGPL version 3. Text: licenses\LGPL-3.0.txt
+The Qt libraries are the DLL files in this folder. They are not modified and
+can be replaced with your own compatible build of Qt.
+Source code of Qt (qtbase, qtdeclarative, qtlocation, qtpositioning, qtsvg):
+https://download.qt.io/archive/qt/@Qt6_VERSION_MAJOR@.@Qt6_VERSION_MINOR@/@Qt6_VERSION@/submodules/
+Components from other authors inside Qt, with their versions, copyright and
+licenses, are listed in licenses\qt\*.spdx. The texts of these licenses:
+https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+MAVLink headers, MIT license. Text: licenses\MAVLink-MIT.txt
+
+Microsoft Visual C++ runtime: vcruntime140*.dll and msvcp140*.dll, distributed
+under the license terms of Microsoft Visual Studio.
+
+Map data (C) OpenStreetMap contributors, https://www.openstreetmap.org/copyright

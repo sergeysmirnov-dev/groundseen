@@ -41,6 +41,10 @@ qt_add_translations(groundseen_models
     LUPDATE_OPTIONS -locations none -no-obsolete
 )
 
+if(WIN32)
+    add_subdirectory(packaging)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
