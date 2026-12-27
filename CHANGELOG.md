@@ -1,0 +1,29 @@
+# Changelog
+
+What changed for the user in each version. The latest version is at the top.
+
+## 0.2.0
+
+### Added
+
+- Coverage check: outline a site and see what was filmed with the required detail, what was filmed with less
+  and what was never in the frame, with a list of gaps.
+- Click a place on the map to see every moment when it was in the frame.
+- Markers with a name and a note, tied to a moment of the flight.
+- Coverage of the site and markers in the PDF report.
+- Track colored by altitude, speed or GPS accuracy.
+- Map options: layers, brightness, contrast, saturation, your own tile server.
+- Russian language, switched without a restart.
+- "About" window.
+- Archive for Windows that runs without installation.
+
+## 0.1.0
+
+### Added
+
+- Replay of MAVLink telemetry logs (`.tlog`) on a map, with seeking and playback up to 20x.
+- Readings, charts and link quality at the selected moment.
+- Autopilot messages that follow the time cursor.
+- Flight events in plain words: low battery, GPS loss, link loss, autopilot errors, mode changes,
+  height above a limit.
+- PDF report with a summary, the track, the height chart and events.

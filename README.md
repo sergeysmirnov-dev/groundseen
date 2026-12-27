@@ -8,7 +8,11 @@ Intended for civil surveys, site inspection and search for missing people.
 replays it on a map, lists what went wrong, shows which parts of a site were filmed and saves a PDF report.
 Video comes next.
 
-![Coverage check: the filmed part of the site is green, two gaps are orange](docs/images/review.png)
+![A lost GPS signal, a replay, the outline of a site, its gaps and the moments when a place was filmed](docs/images/demo.gif)
+
+| Coverage check | PDF report |
+|---|---|
+| ![The filmed part of the site is green, the gaps are orange](docs/images/review.png) | ![Coverage of the site, events and markers on a page of the report](docs/images/report.png) |
 
 ## What works now
 
@@ -36,6 +40,15 @@ Video comes next.
 - The camera is considered on during the whole flight. Trees, shadows and motion blur are not known from telemetry,
   so "filmed" does not mean that everything there can be seen.
 - Camera angles come from the log. If it has none, you have to confirm how the camera was pointed.
+
+## Download
+
+There is no installer. Download the archive for Windows 10 or 11 (64-bit) from
+[Releases](https://github.com/sergeysmirnov-dev/groundseen/releases), unpack it and start `bin\groundseen.exe`.
+The program is not signed, so Windows may show a warning at the first start.
+
+Open `survey_flight.tlog` from the same folder to try it. The changes of each version are listed in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Goals
 
