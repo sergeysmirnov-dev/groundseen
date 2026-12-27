@@ -1,8 +1,7 @@
 # Architecture
 
-This document describes the intended design. **Implemented so far:** the application window,
-flight review without coverage and video: `src/sources`, `src/mavlink`, `src/core`, `src/analysis`,
-`src/models` and `qml`. The map is still part of `qml`. Everything else below is planned.
+This document describes the intended design. **Implemented so far:** flight review with the coverage
+check, everything except `src/video` and the parts marked as later.
 
 ## Goals
 
@@ -20,6 +19,9 @@ flowchart LR
     parser[MAVLink decoder] --> store[(Flight store)]
     store --> rules[Analysis rules]
     rules --> events[(Events)]
+    store --> coverage[Coverage calculation]
+    site[Site outlined by the user] --> coverage
+    coverage --> models
     cursor[Time cursor] --> models
     store --> models[Qt models]
     events --> models
@@ -33,10 +35,11 @@ It is one application built from static libraries. Dependencies point one way, t
 | `src/core` | Time, vehicle samples, flight store, events | C++ standard library only |
 | `src/mavlink` | Decoding messages, converting units | `core`, generated MAVLink headers |
 | `src/sources` | Reading log files, later UDP | generated MAVLink headers, later Qt Network |
-| `src/analysis` | Rules that find events, coverage calculation | `core` |
-| `src/map` | Map view, tracks, markers, tile cache | Qt Location |
+| `src/analysis` | Rules that find events, steps for the track color | `core` |
+| `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place | `core` |
+| `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
 | `src/video` | Playing a file or an RTSP stream (later) | Qt, a video library to be chosen |
-| `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, Qt |
+| `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, Qt |
 | `qml` | Application screens, no calculations | `models`, `map`, `video` |
 | `src/app` | `main` | all of the above, Qt |
 
@@ -50,7 +53,7 @@ sorted by time, so the state at any moment is a binary search.
 Replay therefore does not send old messages through the program again. It only moves the time cursor,
 which makes seeking exact and lets any playback speed use the same code.
 
-*Cost:* memory grows with flight length. We will measure it on a long log before optimising.
+*Cost:* memory grows with flight length. A log of 3 hours 18 minutes takes about 140 MB together with the map.
 
 ### Review and Flight differ only in the source and the cursor
 
@@ -95,19 +98,58 @@ A camera footprint, for example, is calculated elsewhere and reaches the map as 
 The modules stay in this repository until a second project needs them. Splitting earlier would mean
 maintaining versions with only one user.
 
-### Coverage is calculated from telemetry
+### The map is two maps
 
-The filmed area depends on aircraft position, camera angles and field of view, so it does not need the
-video itself. Each part of the frame is projected onto the ground separately, because in a tilted view
-the far edge has a lower resolution than the near one.
+The lower one draws the tiles, the upper one is transparent and holds the data. Only the lower one goes through
+the brightness, contrast and saturation filter, so the colors of the data always match the legend.
 
-Ground height comes through one function. The first version returns flat ground; elevation files can
-replace it later without changing the rest of the calculation.
+A long track is drawn in pieces. Qt cuts a line at the edge of the map very slowly when the line has many
+thousands of points: a three hour flight took 430 ms per frame as one line and takes about 30 ms in pieces.
 
 ### One owner for shared data
 
 Sources read and decode on a worker thread and pass finished batches to the main thread, which owns
 the flight store. The interface stays responsive and the store needs no locks.
+
+### Notes are kept next to the settings, not in the log
+
+The outlined site, the markers and the confirmed camera direction belong to one flight. They are saved in a small JSON
+file named after a hash of the log, so they are found again even if the log is renamed or moved, and the log
+itself is never changed. A damaged notes file is put aside and not overwritten.
+
+## Coverage
+
+The filmed area depends on the aircraft position, camera angles and field of view, so it does not need the
+video itself.
+
+1. **Views.** Five times a second the camera position and direction are taken from the log. Between two samples the
+   position is interpolated; if they are more than three seconds apart, there is no view.
+2. **Grid.** The site is divided into square cells, at most 300 along a side. For each cell the finest detail
+   among all views is kept.
+3. **Result.** Each cell is filmed with the required detail, filmed with less, or was never in the frame. Connected
+   cells without the required detail form a gap. Changing the required detail only repeats this step.
+
+**Detail** is the distance on the ground between the rays of neighbouring pixels, the larger one of the two
+directions. It is calculated for every cell and every view, because in a tilted view the far edge is much coarser
+than the near one. Rays that go less than 10° below the horizon are ignored: a small angle error would move them
+by hundreds of metres.
+
+A place is described by three separate numbers: detail, angle from the vertical and the number of directions it was
+filmed from. Morse, Engh and Goodrich combine such values into one
+[measure of see-ability](https://students.cs.byu.edu/~mike/mikeg/papers/MorseEnghGoodrichHRI2010.pdf).
+We do not: a number from 0 to 1 is hard to explain to an operator, and a place filmed from one side
+only would get a low score even when it is clearly visible.
+
+Known limits:
+
+- Ground height comes through one function, which returns flat ground for now. Elevation files can replace it
+  without changing the rest.
+- The whole time in the air counts as filmed, because a log rarely says when the camera was recording.
+- `MOUNT_STATUS` messages are not used: the protocol does not say whether their angles are relative to the
+  aircraft or to the horizon. If the log has no other angles, the user confirms how the camera was pointed.
+- Lens distortion is not taken into account.
+
+The calculation runs on a worker thread. If the settings change meanwhile, the old result is thrown away.
 
 ## Events
 
@@ -138,7 +180,12 @@ The interface shows how much was skipped. A gap in the data is itself an event.
 ## Testing
 
 - The screen is tested with Qt Quick Test: it opens a real log, clicks and presses keys.
-- `core`, `mavlink` and `analysis` are tested without a window.
+- `core`, `mavlink`, `analysis` and `coverage` are tested without a window.
 - Test logs are generated by a script in `tools/`, so every planted problem is known in advance.
 - Each rule has at least two tests: the event is found, and no event is reported on normal data.
 - Log reading is tested with truncated and corrupted files.
+- The generated flight has a planted gap: the camera is raised for half a minute. The test checks its place and size.
+
+A note for debug builds with Qt 6.12.1: reading a property of a QML object that belongs to another QML file through
+an alias may stop the program at start with an assertion inside Qt. That is why the outline editor is hidden inside
+`FlightMap.qml` and controlled with functions.
