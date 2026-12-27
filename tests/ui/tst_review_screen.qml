@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls.Basic
+import QtPositioning
 import QtTest
 import GroundSeen
 import GroundSeen.Models
@@ -15,11 +16,24 @@ Item {
         id: replay
     }
 
+    FlightNotes {
+        id: flightNotes
+
+        flight: replay
+    }
+
+    CoverageCheck {
+        id: coverageCheck
+
+        notes: flightNotes
+    }
+
     ReviewScreen {
         id: screen
 
         anchors.fill: parent
         flight: replay
+        coverage: coverageCheck
     }
 
     TestCase {
@@ -32,6 +46,10 @@ Item {
             tryCompare(replay, "loading", false)
             verify(replay.loaded)
             replay.playbackSpeed = 1
+            flightNotes.site = []
+            coverageCheck.clearPlace()
+            clickItem("eventsTab")
+            tryCompare(coverageCheck, "busy", false)
             screen.forceActiveFocus()
         }
 
@@ -135,6 +153,7 @@ Item {
             verify(replay.playing)
             keyClick(Qt.Key_Space)
             verify(!replay.playing)
+            clickItem("chartsButton") // the other tests need the space on the screen
         }
 
         function test_droneIsDrawnAtItsPosition() {
@@ -169,6 +188,131 @@ Item {
             mouseClick(findChild(screen, "closeErrorButton"))
             verify(!status.visible)
             verify(replay.loaded)
+        }
+
+        // Metres from the takeoff point, like in tools/flight_sim.py.
+        function mapPoint(eastM: real, northM: real): point {
+            return findChild(screen, "flightMap").map.fromCoordinate(
+                QtPositioning.coordinate(-35.3633 + northM / 111320, 149.1652 + eastM / 90791), false)
+        }
+
+        function clickMap(eastM: real, northM: real) {
+            const point = mapPoint(eastM, northM);
+            mouseClick(findChild(screen, "flightMap"), point.x, point.y)
+        }
+
+        // Something may have just appeared, and it takes a few frames to arrange the screen.
+        function waitUntilArranged(item: Item) {
+            let place = null
+            tryVerify(() => {
+                wait(50)
+                const previous = place
+                place = item.mapToItem(screen, 0, 0)
+                return item.visible && previous !== null && previous.x === place.x && previous.y === place.y
+            })
+        }
+
+        function clickItem(name: string) {
+            const item = findChild(screen, name)
+            waitUntilArranged(item)
+            mouseClick(item)
+        }
+
+        function openCoverageTab() {
+            clickItem("coverageTab")
+            tryVerify(() => findChild(screen, "outlineButton").visible)
+        }
+
+        function test_siteIsOutlinedWithTheMouse() {
+            openCoverageTab()
+            clickItem("outlineButton")
+            const map = findChild(screen, "flightMap")
+            verify(map.outlining)
+            clickMap(-150, -90)
+            clickMap(200, -90)
+            clickMap(200, 80)
+            clickMap(-150, 80)
+            clickMap(-150, -90)
+            verify(!map.outlining)
+            compare(flightNotes.site.length, 4)
+            verify(!coverageCheck.place.coordinate.isValid) // the clicks drew, they did not ask
+            tryCompare(coverageCheck, "busy", false)
+            compare(coverageCheck.gaps.length, 1) // the strip of the lost link is outside
+
+            clickItem("clearSiteButton")
+            compare(flightNotes.site.length, 0)
+        }
+
+        function test_outlineKeys() {
+            openCoverageTab()
+            clickItem("outlineButton")
+            const map = findChild(screen, "flightMap")
+            clickMap(0, 0)
+            clickMap(50, 0)
+            clickMap(50, 50)
+            keyClick(Qt.Key_Backspace)
+            keyClick(Qt.Key_Return)
+            verify(map.outlining) // two corners are not an area
+            clickMap(50, 50)
+            keyClick(Qt.Key_Return)
+            verify(!map.outlining)
+            compare(flightNotes.site.length, 3)
+
+            clickItem("outlineButton")
+            clickMap(0, 0)
+            keyClick(Qt.Key_Escape)
+            verify(!map.outlining)
+            compare(flightNotes.site.length, 3) // the old site stays
+        }
+
+        function test_placeShowsMomentsAndSeeks() {
+            clickMap(0, -100)
+            verify(coverageCheck.place.coordinate.isValid)
+            const list = findChild(screen, "momentList")
+            tryVerify(() => list.visible && list.count === 1)
+            tryVerify(() => list.itemAtIndex(0) !== null)
+            waitForPolish(screen.Window.window)
+            mouseClick(list.itemAtIndex(0))
+            fuzzyCompare(replay.positionS, 193, 1)
+
+            // The card is above the map and keeps its clicks.
+            const place = coverageCheck.place.coordinate
+            clickItem("detailFact")
+            compare(coverageCheck.place.coordinate, place)
+            clickItem("closePlaceButton")
+            verify(!coverageCheck.place.coordinate.isValid)
+        }
+
+        function test_eventMarkIsNotAPlace() {
+            const event = replay.events[1]
+            const point = findChild(screen, "flightMap").map.fromCoordinate(event.coordinate, false)
+            mouseClick(findChild(screen, "flightMap"), point.x, point.y)
+            compare(replay.positionS, event.timeS)
+            verify(!coverageCheck.place.coordinate.isValid)
+        }
+
+        function test_cameraIsEntered() {
+            openCoverageTab()
+            const size = findChild(screen, "sizeBox")
+            waitUntilArranged(size)
+            mouseClick(size, 20, size.height / 2)
+            size.selectAll()
+            for (const key of "1920x1080")
+                keyClick(key)
+            keyClick(Qt.Key_Return)
+            compare(coverageCheck.imageWidthPx, 1920)
+            compare(coverageCheck.imageHeightPx, 1080)
+            size.editText = "nonsense"
+            size.applyText()
+            compare(coverageCheck.imageWidthPx, 1920)
+            compare(size.editText, "1920 x 1080")
+            coverageCheck.imageWidthPx = 3840
+            coverageCheck.imageHeightPx = 2160
+            compare(size.editText, "3840 x 2160")
+
+            // After Enter the keys control the playback again.
+            keyClick(Qt.Key_Right)
+            compare(replay.positionS, 5)
         }
     }
 }

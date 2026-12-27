@@ -87,6 +87,14 @@ public:
     Q_INVOKABLE double batteryAt(double timeS) const;
     Q_INVOKABLE double linkAt(double timeS) const;
 
+    // For other models. Nullptr when no flight is open; changes with flightChanged.
+    const groundseen::VehicleData *vehicle() const { return m_vehicle; }
+    // Tells one recording from another.
+    QString flightId() const { return m_vehicle ? m_flight.id : QString(); }
+    // Conversion between seconds of the flight and time of the samples.
+    std::int64_t timestampAt(double timeS) const;
+    double secondsAt(std::int64_t timestampUs) const;
+
     bool isLoading() const { return m_loading; }
     QString errorText() const { return m_errorText; }
 
@@ -143,7 +151,6 @@ private:
     void findEvents();
     QDateTime startTime() const;
     void setPlaying(bool playing);
-    std::int64_t timestampAt(double timeS) const;
     groundseen::VehicleState receivedStateAt(double timeS) const;
     void moveTo(std::int64_t timestampUs);
 

@@ -37,14 +37,32 @@ Window {
         id: replay
     }
 
+    FlightNotes {
+        id: flightNotes
+
+        flight: replay
+    }
+
+    CoverageCheck {
+        id: coverageCheck
+
+        notes: flightNotes
+    }
+
     Settings {
         property alias batteryLimitPercent: replay.batteryLimitPercent
         property alias altitudeLimitM: replay.altitudeLimitM
+        property alias cameraFovDeg: coverageCheck.horizontalFovDeg
+        property alias cameraFovFromLog: coverageCheck.fovFromLog
+        property alias cameraWidthPx: coverageCheck.imageWidthPx
+        property alias cameraHeightPx: coverageCheck.imageHeightPx
+        property alias requiredCmPerPixel: coverageCheck.requiredCmPerPixel
     }
 
     ReviewScreen {
         anchors.fill: parent
         flight: replay
+        coverage: coverageCheck
     }
 
     Component.onCompleted: {

@@ -12,8 +12,12 @@ Rectangle {
     id: root
 
     required property FlightReplay flight
+    required property CoverageCheck coverage
 
     signal eventSelected(int index)
+    signal gapSelected(int index)
+    signal outlineRequested()
+    signal editingFinished()
 
     color: Theme.panel
     implicitWidth: 300
@@ -52,7 +56,12 @@ Rectangle {
             Layout.fillWidth: true
 
             PanelTab {
+                objectName: "eventsTab"
                 text: qsTr("Events")
+            }
+            PanelTab {
+                objectName: "coverageTab"
+                text: qsTr("Coverage")
             }
             PanelTab {
                 objectName: "messagesTab"
@@ -125,6 +134,14 @@ Rectangle {
                         }
                     }
                 }
+            }
+
+            CoveragePanel {
+                flight: root.flight
+                coverage: root.coverage
+                onOutlineRequested: root.outlineRequested()
+                onEditingFinished: root.editingFinished()
+                onGapSelected: index => root.gapSelected(index)
             }
 
             // Everything the autopilot reported. The list follows the time cursor.

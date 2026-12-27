@@ -1,0 +1,260 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "models/coverage_check.h"
+
+#include <QDir>
+#include <QFile>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <cmath>
+
+namespace {
+
+const QString kSurveyFlight = QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog");
+
+// Places are given in metres from the takeoff point, like in tools/flight_sim.py.
+QGeoCoordinate place(double eastM, double northM)
+{
+    const double metersPerDegree = 111'320;
+    return QGeoCoordinate(-35.3633 + northM / metersPerDegree,
+                          149.1652 + eastM / (metersPerDegree * std::cos(qDegreesToRadians(-35.3633))));
+}
+
+const QList<QGeoCoordinate> kSite{place(-200, -90), place(200, -90), place(200, 80), place(-200, 80)};
+
+struct Check {
+    FlightReplay flight;
+    FlightNotes notes;
+    CoverageCheck coverage;
+
+    Check()
+    {
+        notes.setFlight(&flight);
+        coverage.setNotes(&notes);
+    }
+
+    bool open(const QString &path)
+    {
+        flight.open(QUrl::fromLocalFile(path));
+        return QTest::qWaitFor([this] { return !flight.isLoading(); }) && wait();
+    }
+
+    bool wait()
+    {
+        return QTest::qWaitFor([this] { return !coverage.isBusy(); }, 20'000);
+    }
+};
+
+double areaOf(const CoverageCheck &coverage)
+{
+    return coverage.detailedM2() + coverage.coarseM2() + coverage.missedM2();
+}
+
+// The survey flight without everything the camera reported.
+bool writeLogWithoutCamera(const QString &path)
+{
+    QFile original(kSurveyFlight);
+    QFile copy(path);
+    if (!original.open(QIODevice::ReadOnly) || !copy.open(QIODevice::WriteOnly))
+        return false;
+    const QByteArray log = original.readAll();
+    // Every record is 8 bytes of time and a MAVLink 2 packet: 12 bytes besides the data.
+    for (qsizetype at = 0; at < log.size();) {
+        const auto *packet = reinterpret_cast<const quint8 *>(log.constData()) + at + 8;
+        const qsizetype size = 8 + 12 + packet[1];
+        const int id = packet[7] | packet[8] << 8 | packet[9] << 16;
+        if (id != 285 && id != 271)
+            copy.write(log.mid(at, size));
+        at += size;
+    }
+    return true;
+}
+
+} // namespace
+
+// The gap, the raised camera and the lost link are planted by tools/flight_sim.py.
+class TestCoverageCheck : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void cleanupTestCase();
+    void init();
+    void nothingWithoutAFlight();
+    void filmedAreaIsShownWithoutASite();
+    void plantedGapIsFound();
+    void requiredDetailChangesTheResult();
+    void unknownCameraDirectionHasToBeConfirmed();
+    void enteredViewAngleReplacesTheLog();
+    void frameFollowsTheTimeCursor();
+    void placeKnowsItsMoments();
+    void lastChangeWins();
+};
+
+void TestCoverageCheck::initTestCase()
+{
+    QStandardPaths::setTestModeEnabled(true);
+    // Two builds may run the same test at once and must not share a folder.
+    QCoreApplication::setApplicationName(
+        QStringLiteral("TestCoverageCheck-") + QDir(QCoreApplication::applicationDirPath()).dirName());
+}
+
+void TestCoverageCheck::cleanupTestCase()
+{
+    QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
+}
+
+void TestCoverageCheck::init()
+{
+    QDir folder(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/flights");
+    for (const QString &name : folder.entryList(QDir::Files))
+        QVERIFY(folder.remove(name));
+}
+
+void TestCoverageCheck::nothingWithoutAFlight()
+{
+    Check check;
+    QVERIFY(check.wait());
+    check.coverage.selectPlace(place(0, 0));
+    QVERIFY(!check.coverage.isAvailable());
+    QVERIFY(check.coverage.frame().isEmpty());
+    QVERIFY(check.coverage.place().moments.isEmpty());
+}
+
+void TestCoverageCheck::filmedAreaIsShownWithoutASite()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    QCOMPARE(check.coverage.cameraDirection(), FlightNotes::FromLog);
+    QVERIFY(check.coverage.isAvailable());
+    QVERIFY(!check.coverage.coverage().image.isNull());
+    QVERIFY(check.coverage.detailedM2() > 70'000);
+    QVERIFY(check.coverage.gaps().isEmpty());
+    // GPS is lost for 6 seconds. The link is lost for 10, and the packets next to it are
+    // a quarter of a second away.
+    QVERIFY(std::abs(check.coverage.withoutPositionS() - 16) < 1);
+    QCOMPARE(check.coverage.withoutAngleS(), 0.0);
+}
+
+void TestCoverageCheck::plantedGapIsFound()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    check.notes.setSite(kSite);
+    QVERIFY(check.wait());
+
+    QVERIFY(std::abs(areaOf(check.coverage) - 400 * 170) < 300);
+    QVERIFY(check.coverage.missedM2() > 0);
+    // The raised camera leaves 73 x 33 m, the lost link a strip of 4 x 33 m.
+    const QList<GapItem> gaps = check.coverage.gaps();
+    QCOMPARE(gaps.size(), 2);
+    QVERIFY(std::abs(gaps[0].areaM2 - 73.4 * 33.4) < 150);
+    QVERIFY(gaps[0].coordinate.distanceTo(place(130, 60)) < 3);
+    QVERIFY(std::abs(gaps[1].areaM2 - 4 * 33.4) < 60);
+    QVERIFY(gaps[1].coordinate.distanceTo(place(-159, 20)) < 3);
+}
+
+void TestCoverageCheck::requiredDetailChangesTheResult()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    check.notes.setSite(kSite);
+    QVERIFY(check.wait());
+    const double filmedM2 = check.coverage.detailedM2() + check.coverage.coarseM2();
+    QVERIFY(check.coverage.detailedM2() > 60'000);
+
+    check.coverage.setRequiredCmPerPixel(1); // from 50 m the camera gives 1.2 cm
+    // Only the ground around the takeoff point was filmed from lower.
+    QVERIFY(check.coverage.detailedM2() < 1'500);
+    QCOMPARE(check.coverage.detailedM2() + check.coverage.coarseM2(), filmedM2);
+}
+
+void TestCoverageCheck::unknownCameraDirectionHasToBeConfirmed()
+{
+    QTemporaryDir folder;
+    const QString path = folder.filePath("no_camera.tlog");
+    QVERIFY(writeLogWithoutCamera(path));
+    Check check;
+    QVERIFY(check.open(path));
+    QVERIFY(!check.coverage.anglesInLog());
+    QVERIFY(!check.coverage.fovInLog());
+    QCOMPARE(check.coverage.cameraDirection(), FlightNotes::NotConfirmed);
+    QVERIFY(!check.coverage.isAvailable());
+    QVERIFY(check.coverage.frame().isEmpty());
+
+    check.notes.setCameraDirection(FlightNotes::StraightDown);
+    QVERIFY(check.wait());
+    QVERIFY(check.coverage.isAvailable());
+    // The other flight has angles in the log and needs no confirmation.
+    QVERIFY(check.open(kSurveyFlight));
+    QCOMPARE(check.coverage.cameraDirection(), FlightNotes::FromLog);
+}
+
+void TestCoverageCheck::enteredViewAngleReplacesTheLog()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    check.notes.setSite(kSite);
+    check.coverage.setHorizontalFovDeg(30);
+    QVERIFY(check.wait());
+    const double withLogM2 = check.coverage.missedM2();
+
+    check.coverage.setFovFromLog(false);
+    QVERIFY(check.wait());
+    QVERIFY(check.coverage.missedM2() > 2 * withLogM2);
+}
+
+void TestCoverageCheck::frameFollowsTheTimeCursor()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    QVERIFY(check.coverage.frame().isEmpty()); // still on the ground
+
+    check.flight.seek(300);
+    const QList<QGeoCoordinate> frame = check.coverage.frame();
+    QCOMPARE(frame.size(), 4);
+    // 46.6 m wide from 50 m.
+    QVERIFY(std::abs(frame[0].distanceTo(frame[1]) - 46.6) < 0.3);
+
+    check.flight.seek(255); // no satellites
+    QVERIFY(check.coverage.frame().isEmpty());
+}
+
+void TestCoverageCheck::placeKnowsItsMoments()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    // Under the line from west to east at 100 m south, passed at 193 s.
+    check.coverage.selectPlace(place(0, -100));
+    const PlaceItem result = check.coverage.place();
+    QCOMPARE(result.moments.size(), 1);
+    QVERIFY(std::abs(result.moments[0].bestS - 193) < 0.5);
+    QVERIFY(std::abs(result.moments[0].cmPerPixel - 1.21) < 0.02);
+    QVERIFY(result.moments[0].detailed);
+    QCOMPARE(result.directionCount, 1);
+
+    check.coverage.selectPlace(place(130, 60)); // the middle of the gap
+    QVERIFY(check.coverage.place().moments.isEmpty());
+
+    check.coverage.clearPlace();
+    QVERIFY(!check.coverage.place().coordinate.isValid());
+}
+
+void TestCoverageCheck::lastChangeWins()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    const QList<QGeoCoordinate> small{place(0, -10), place(10, -10), place(10, 0), place(0, 0)};
+    check.notes.setSite(kSite);
+    QCoreApplication::processEvents(); // the worker has started
+    check.notes.setSite(small);
+    QVERIFY(check.wait());
+    QVERIFY(std::abs(areaOf(check.coverage) - 100) < 5);
+}
+
+QTEST_GUILESS_MAIN(TestCoverageCheck)
+#include "tst_coverage_check.moc"

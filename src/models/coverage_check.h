@@ -1,0 +1,138 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "coverage/camera_track.h"
+#include "coverage/coverage_grid.h"
+#include "models/coverage_items.h"
+#include "models/flight_notes.h"
+
+#include <QColor>
+#include <QGeoCoordinate>
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QtQml/qqmlregistration.h>
+
+#include <memory>
+
+// Shows what the camera saw during a flight: colored cells on the map, gaps in the site and
+// the moments when a place was in the frame. The slow part runs in a worker thread.
+class CoverageCheck : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    Q_PROPERTY(FlightNotes *notes READ notes WRITE setNotes NOTIFY notesChanged REQUIRED)
+
+    Q_PROPERTY(double horizontalFovDeg READ horizontalFovDeg WRITE setHorizontalFovDeg NOTIFY cameraChanged)
+    Q_PROPERTY(bool fovFromLog READ fovFromLog WRITE setFovFromLog NOTIFY cameraChanged)
+    Q_PROPERTY(int imageWidthPx READ imageWidthPx WRITE setImageWidthPx NOTIFY cameraChanged)
+    Q_PROPERTY(int imageHeightPx READ imageHeightPx WRITE setImageHeightPx NOTIFY cameraChanged)
+    Q_PROPERTY(double requiredCmPerPixel READ requiredCmPerPixel WRITE setRequiredCmPerPixel NOTIFY
+                   requiredCmPerPixelChanged)
+
+    // What the log knows about the camera.
+    Q_PROPERTY(bool anglesInLog READ anglesInLog NOTIFY flightChanged)
+    Q_PROPERTY(bool fovInLog READ fovInLog NOTIFY flightChanged)
+    // The choice of the user or, without one, the angles from the log.
+    Q_PROPERTY(FlightNotes::CameraDirection cameraDirection READ cameraDirection NOTIFY directionChanged)
+
+    Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
+    // False until the camera direction is known: then there is only the path to show.
+    Q_PROPERTY(bool available READ isAvailable NOTIFY coverageChanged)
+    Q_PROPERTY(CoverageImage coverage READ coverage NOTIFY coverageChanged)
+    Q_PROPERTY(double detailedM2 READ detailedM2 NOTIFY coverageChanged)
+    Q_PROPERTY(double coarseM2 READ coarseM2 NOTIFY coverageChanged)
+    Q_PROPERTY(double missedM2 READ missedM2 NOTIFY coverageChanged)
+    Q_PROPERTY(QList<GapItem> gaps READ gaps NOTIFY coverageChanged)
+    Q_PROPERTY(double withoutPositionS READ withoutPositionS NOTIFY coverageChanged)
+    Q_PROPERTY(double withoutAngleS READ withoutAngleS NOTIFY coverageChanged)
+
+    // Ground area inside the frame at the time cursor.
+    Q_PROPERTY(QList<QGeoCoordinate> frame READ frame NOTIFY frameChanged)
+    Q_PROPERTY(PlaceItem place READ place NOTIFY placeChanged)
+
+    Q_PROPERTY(QColor detailedColor READ detailedColor CONSTANT)
+    Q_PROPERTY(QColor coarseColor READ coarseColor CONSTANT)
+    Q_PROPERTY(QColor missedColor READ missedColor CONSTANT)
+
+public:
+    explicit CoverageCheck(QObject *parent = nullptr);
+
+    Q_INVOKABLE void selectPlace(const QGeoCoordinate &coordinate);
+    Q_INVOKABLE void clearPlace();
+
+    FlightNotes *notes() const { return m_notes; }
+    void setNotes(FlightNotes *notes);
+
+    double horizontalFovDeg() const { return m_camera.horizontalFovDeg; }
+    void setHorizontalFovDeg(double fovDeg);
+    bool fovFromLog() const { return m_camera.fovFromLog; }
+    void setFovFromLog(bool fromLog);
+    int imageWidthPx() const { return m_camera.imageWidthPx; }
+    void setImageWidthPx(int widthPx);
+    int imageHeightPx() const { return m_camera.imageHeightPx; }
+    void setImageHeightPx(int heightPx);
+    double requiredCmPerPixel() const { return m_requiredCmPerPixel; }
+    void setRequiredCmPerPixel(double cmPerPixel);
+
+    bool anglesInLog() const;
+    bool fovInLog() const;
+    FlightNotes::CameraDirection cameraDirection() const;
+
+    bool isBusy() const { return m_updatePending || m_running; }
+    bool isAvailable() const { return !m_grid.cmPerPixel.empty(); }
+    CoverageImage coverage() const { return m_coverage; }
+    double detailedM2() const { return m_summary.detailedM2; }
+    double coarseM2() const { return m_summary.coarseM2; }
+    double missedM2() const { return m_summary.missedM2; }
+    QList<GapItem> gaps() const { return m_gaps; }
+    double withoutPositionS() const { return m_track->withoutPositionS; }
+    double withoutAngleS() const { return m_track->withoutAngleS; }
+
+    QList<QGeoCoordinate> frame() const { return m_frame; }
+    PlaceItem place() const { return m_place; }
+
+    static QColor detailedColor() { return QColor(0x1b, 0xaf, 0x7a); }
+    static QColor coarseColor() { return QColor(0x8b, 0x6f, 0xe0); }
+    static QColor missedColor() { return QColor(0xe8, 0x59, 0x0c); }
+
+signals:
+    void notesChanged();
+    void flightChanged();
+    void cameraChanged();
+    void requiredCmPerPixelChanged();
+    void directionChanged();
+    void busyChanged();
+    void coverageChanged();
+    void frameChanged();
+    void placeChanged();
+
+private:
+    const groundseen::VehicleData *vehicle() const;
+    void requestUpdate();
+    void update();
+    void startWorker();
+    void showGrid();
+    void updateFrame();
+    void updatePlace();
+
+    QPointer<FlightNotes> m_notes;
+    groundseen::CameraSettings m_camera;
+    double m_requiredCmPerPixel = 5;
+
+    // Shared with the worker thread, so it is replaced and never changed.
+    std::shared_ptr<const groundseen::CameraTrack> m_track;
+    groundseen::CoverageGrid m_grid;
+    groundseen::CoverageSummary m_summary;
+    CoverageImage m_coverage;
+    QList<GapItem> m_gaps;
+    QList<QGeoCoordinate> m_frame;
+    PlaceItem m_place;
+
+    bool m_updatePending = false; // waits for the event loop, so that several changes count as one
+    bool m_running = false;
+    bool m_outdated = false; // something changed while the worker was running
+};

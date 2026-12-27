@@ -321,6 +321,11 @@ std::int64_t FlightReplay::timestampAt(double timeS) const
     return m_range.startUs + std::llround(insideS * kUsPerSecond);
 }
 
+double FlightReplay::secondsAt(std::int64_t timestampUs) const
+{
+    return secondsBetween(m_range.startUs, timestampUs);
+}
+
 // Unlike the readings at the time cursor, charts do not repeat old values during a gap.
 VehicleState FlightReplay::receivedStateAt(double timeS) const
 {

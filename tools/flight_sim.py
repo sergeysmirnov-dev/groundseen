@@ -42,8 +42,8 @@ GPS_LOST_S = (252, 258)
 LINK_LOST_S = (700, 710)
 LINK_WEAK_S = (820, 850)  # every third packet is lost
 GPS_ROUGH_S = (240, 264)  # position error grows from 0.8 to 3 metres
-# The camera looks at the horizon and leaves a gap of about 94 x 33 m in the middle of the survey.
-CAMERA_RAISED_S = (640, 680)
+# The camera looks at the horizon and leaves a gap of about 73 x 33 m around 130 m east, 60 m north.
+CAMERA_RAISED_S = (832, 865)
 CAMERA_FOV_DEG = 50.0
 CAMERA_ASPECT = 16 / 9
 MODES = [(0, mavlink.COPTER_MODE_GUIDED), (45, mavlink.COPTER_MODE_AUTO), (936, mavlink.COPTER_MODE_RTL)]

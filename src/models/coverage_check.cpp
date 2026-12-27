@@ -1,0 +1,317 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "models/coverage_check.h"
+
+#include "coverage/place_history.h"
+
+#include <QFuture>
+#include <QPromise>
+#include <QThreadPool>
+
+#include <algorithm>
+#include <cmath>
+
+using namespace groundseen;
+
+namespace {
+
+QGeoCoordinate coordinateOf(const GeoPoint &point)
+{
+    return QGeoCoordinate(point.latitudeDeg, point.longitudeDeg);
+}
+
+GroundPoint groundPointOf(const LocalFrame &frame, const QGeoCoordinate &coordinate)
+{
+    return frame.toGround({coordinate.latitude(), coordinate.longitude()});
+}
+
+QRgb translucent(QColor color, int alpha)
+{
+    color.setAlpha(alpha);
+    return qPremultiply(color.rgba());
+}
+
+// Missed cells are striped, so that they differ from the others not only in color.
+QImage imageOf(const CoverageGrid &grid, double requiredCmPerPixel, bool showMissed)
+{
+    const QRgb detailed = translucent(CoverageCheck::detailedColor(), 105);
+    const QRgb coarse = translucent(CoverageCheck::coarseColor(), 120);
+    const QRgb missed[] = {translucent(CoverageCheck::missedColor(), 190),
+                           translucent(CoverageCheck::missedColor(), 90)};
+
+    QImage image(grid.columns, grid.rows, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    auto cell = grid.cmPerPixel.begin();
+    for (int row = 0; row < grid.rows; ++row) {
+        auto *line = reinterpret_cast<QRgb *>(image.scanLine(row));
+        for (int column = 0; column < grid.columns; ++column, ++cell) {
+            if (std::isnan(*cell))
+                continue;
+            if (!std::isinf(*cell))
+                line[column] = *cell <= requiredCmPerPixel ? detailed : coarse;
+            else if (showMissed)
+                line[column] = missed[(row + column) / 3 % 2];
+        }
+    }
+    return image;
+}
+
+} // namespace
+
+CoverageCheck::CoverageCheck(QObject *parent)
+    : QObject(parent), m_track(std::make_shared<const CameraTrack>())
+{
+}
+
+void CoverageCheck::setNotes(FlightNotes *notes)
+{
+    if (m_notes == notes)
+        return;
+    if (m_notes) {
+        m_notes->disconnect(this);
+        if (m_notes->flight())
+            m_notes->flight()->disconnect(this);
+    }
+    m_notes = notes;
+    if (m_notes) {
+        connect(m_notes, &FlightNotes::reloaded, this, [this] {
+            clearPlace();
+            m_grid = {};
+            showGrid();
+            emit flightChanged();
+            requestUpdate();
+        });
+        connect(m_notes, &FlightNotes::siteChanged, this, &CoverageCheck::requestUpdate);
+        connect(m_notes, &FlightNotes::cameraDirectionChanged, this, &CoverageCheck::requestUpdate);
+        connect(m_notes, &FlightNotes::cameraDirectionChanged, this, &CoverageCheck::directionChanged);
+        const auto followFlight = [this] {
+            if (m_notes->flight()) {
+                connect(m_notes->flight(), &FlightReplay::positionChanged, this, &CoverageCheck::updateFrame,
+                        Qt::UniqueConnection);
+            }
+        };
+        connect(m_notes, &FlightNotes::flightChanged, this, followFlight);
+        followFlight();
+    }
+    emit notesChanged();
+    emit flightChanged();
+    emit directionChanged();
+    requestUpdate();
+}
+
+const VehicleData *CoverageCheck::vehicle() const
+{
+    return m_notes && m_notes->flight() ? m_notes->flight()->vehicle() : nullptr;
+}
+
+bool CoverageCheck::anglesInLog() const
+{
+    return vehicle() && !vehicle()->cameraAngles.samples().empty();
+}
+
+bool CoverageCheck::fovInLog() const
+{
+    return vehicle() && !vehicle()->cameraFovs.samples().empty();
+}
+
+FlightNotes::CameraDirection CoverageCheck::cameraDirection() const
+{
+    const auto chosen = m_notes ? m_notes->cameraDirection() : FlightNotes::NotConfirmed;
+    return chosen == FlightNotes::NotConfirmed && anglesInLog() ? FlightNotes::FromLog : chosen;
+}
+
+void CoverageCheck::setHorizontalFovDeg(double fovDeg)
+{
+    // Settings may come from a damaged file.
+    fovDeg = std::isnan(fovDeg) ? 70 : std::clamp(fovDeg, 1.0, 170.0);
+    if (m_camera.horizontalFovDeg == fovDeg)
+        return;
+    m_camera.horizontalFovDeg = fovDeg;
+    emit cameraChanged();
+    requestUpdate();
+}
+
+void CoverageCheck::setFovFromLog(bool fromLog)
+{
+    if (m_camera.fovFromLog == fromLog)
+        return;
+    m_camera.fovFromLog = fromLog;
+    emit cameraChanged();
+    requestUpdate();
+}
+
+void CoverageCheck::setImageWidthPx(int widthPx)
+{
+    widthPx = std::clamp(widthPx, 16, 20'000);
+    if (m_camera.imageWidthPx == widthPx)
+        return;
+    m_camera.imageWidthPx = widthPx;
+    emit cameraChanged();
+    requestUpdate();
+}
+
+void CoverageCheck::setImageHeightPx(int heightPx)
+{
+    heightPx = std::clamp(heightPx, 16, 20'000);
+    if (m_camera.imageHeightPx == heightPx)
+        return;
+    m_camera.imageHeightPx = heightPx;
+    emit cameraChanged();
+    requestUpdate();
+}
+
+void CoverageCheck::setRequiredCmPerPixel(double cmPerPixel)
+{
+    cmPerPixel = std::isnan(cmPerPixel) ? 5 : std::clamp(cmPerPixel, 0.1, 100.0);
+    if (m_requiredCmPerPixel == cmPerPixel)
+        return;
+    m_requiredCmPerPixel = cmPerPixel;
+    emit requiredCmPerPixelChanged();
+    // The cells keep their detail, only the colors change.
+    showGrid();
+    updatePlace();
+}
+
+void CoverageCheck::requestUpdate()
+{
+    if (m_updatePending)
+        return;
+    m_updatePending = true;
+    emit busyChanged();
+    QMetaObject::invokeMethod(this, &CoverageCheck::update, Qt::QueuedConnection);
+}
+
+void CoverageCheck::update()
+{
+    m_updatePending = false;
+    CameraTrack track;
+    const auto direction = cameraDirection();
+    m_camera.mount = direction == FlightNotes::FixedDown ? CameraMount::FixedDown
+        : direction == FlightNotes::StraightDown         ? CameraMount::StraightDown
+                                                         : CameraMount::Gimbal;
+    if (vehicle() && direction != FlightNotes::NotConfirmed)
+        track = cameraTrackOf(*vehicle(), m_camera);
+    m_track = std::make_shared<const CameraTrack>(std::move(track));
+    updateFrame();
+    updatePlace();
+
+    if (m_running)
+        m_outdated = true;
+    else
+        startWorker();
+    emit busyChanged();
+}
+
+void CoverageCheck::startWorker()
+{
+    m_outdated = false;
+    std::vector<GroundPoint> site;
+    if (m_notes) {
+        for (const QGeoCoordinate &corner : m_notes->site())
+            site.push_back(groundPointOf(m_track->frame, corner));
+    }
+    if (m_track->views.empty()) {
+        m_grid = {};
+        showGrid();
+        return;
+    }
+
+    m_running = true;
+    auto promise = std::make_shared<QPromise<CoverageGrid>>();
+    promise->future().then(this, [this](QFuture<CoverageGrid> result) {
+        m_running = false;
+        // A waiting update starts the worker again by itself.
+        if (m_outdated && !m_updatePending) {
+            startWorker();
+        } else if (!m_updatePending) {
+            m_grid = result.takeResult();
+            showGrid();
+        }
+        emit busyChanged();
+    });
+    QThreadPool::globalInstance()->start([promise, track = m_track, site = std::move(site)] {
+        promise->start();
+        promise->addResult(coverageOf(track->views, site));
+        promise->finish();
+    });
+}
+
+void CoverageCheck::showGrid()
+{
+    const bool hasSite = m_notes && !m_notes->site().isEmpty();
+    m_summary = summaryOf(m_grid, m_requiredCmPerPixel);
+    m_coverage = {};
+    m_gaps.clear();
+    if (isAvailable()) {
+        const LocalFrame &frame = m_track->frame;
+        const GroundPoint &corner = m_grid.northWest;
+        const double widthM = m_grid.columns * m_grid.cellM;
+        const QGeoCoordinate northWest = coordinateOf(frame.toGeo(corner));
+        const QGeoCoordinate northEast = coordinateOf(frame.toGeo({corner.eastM + widthM, corner.northM}));
+        m_coverage = {.image = imageOf(m_grid, m_requiredCmPerPixel, hasSite),
+                      .northWest = northWest,
+                      .longitudeSpanDeg =
+                          std::remainder(northEast.longitude() - northWest.longitude(), 360.0)};
+    }
+    // Without a site nobody said what had to be filmed, so there is nothing to miss.
+    if (hasSite) {
+        for (const CoverageGap &gap : m_summary.gaps)
+            m_gaps.append({.areaM2 = gap.areaM2, .coordinate = coordinateOf(m_track->frame.toGeo(gap.center))});
+    }
+    emit coverageChanged();
+}
+
+void CoverageCheck::updateFrame()
+{
+    QList<QGeoCoordinate> corners;
+    if (vehicle() && cameraDirection() != FlightNotes::NotConfirmed) {
+        const FlightReplay &flight = *m_notes->flight();
+        const auto view = viewAt(*vehicle(), m_camera, m_track->frame, flight.timestampAt(flight.positionS()));
+        if (view) {
+            for (const GroundPoint &corner : footprintOf(*view))
+                corners.append(coordinateOf(m_track->frame.toGeo(corner)));
+        }
+    }
+    if (corners.isEmpty() && m_frame.isEmpty())
+        return;
+    m_frame = corners;
+    emit frameChanged();
+}
+
+void CoverageCheck::selectPlace(const QGeoCoordinate &coordinate)
+{
+    m_place = {.coordinate = coordinate};
+    if (coordinate.isValid())
+        updatePlace();
+    else
+        emit placeChanged();
+}
+
+void CoverageCheck::clearPlace()
+{
+    selectPlace({});
+}
+
+void CoverageCheck::updatePlace()
+{
+    if (!m_place.coordinate.isValid())
+        return;
+    m_place.moments.clear();
+    m_place.directionCount = 0;
+    if (vehicle()) {
+        const FlightReplay &flight = *m_notes->flight();
+        const PlaceHistory history = historyOf(
+            m_track->views, groundPointOf(m_track->frame, m_place.coordinate), m_requiredCmPerPixel);
+        for (const PlaceMoment &moment : history.moments) {
+            m_place.moments.append({.startS = flight.secondsAt(moment.range.startUs),
+                                    .endS = flight.secondsAt(moment.range.endUs),
+                                    .bestS = flight.secondsAt(moment.bestUs),
+                                    .cmPerPixel = moment.best.cmPerPixel,
+                                    .angleDeg = moment.best.angleDeg,
+                                    .detailed = moment.best.cmPerPixel <= m_requiredCmPerPixel});
+        }
+        m_place.directionCount = history.directionCount;
+    }
+    emit placeChanged();
+}

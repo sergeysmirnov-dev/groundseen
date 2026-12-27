@@ -23,6 +23,11 @@ QtObject {
     readonly property int fontNormal: 14
     readonly property int fontLarge: 18
 
+    function area(squareMeters: real): string {
+        return squareMeters < 10000 ? qsTr("%1 m²").arg(Math.round(squareMeters))
+                                    : qsTr("%1 ha").arg((squareMeters / 10000).toFixed(1))
+    }
+
     function clock(seconds: real): string {
         const whole = Math.floor(seconds)
         const hours = Math.floor(whole / 3600)

@@ -11,6 +11,7 @@
 struct LoadedFlight {
     groundseen::FlightStore store;
     groundseen::TlogStats stats;
+    QString id; // depends only on the content, so a renamed file keeps it
     QString error; // empty on success
 };
 

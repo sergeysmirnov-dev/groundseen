@@ -12,13 +12,46 @@ FocusScope {
     id: root
 
     required property FlightReplay flight
+    required property CoverageCheck coverage
 
     focus: true
+
+    // Gives the keyboard back to the playback after the user typed into a field.
+    function takeFocus() {
+        focusHolder.forceActiveFocus()
+    }
+
+    Item {
+        id: focusHolder
+
+        focus: true
+    }
 
     // Buttons take focus only with Tab, so after a click these keys still control playback.
     Keys.onSpacePressed: flight.togglePlaying()
     Keys.onLeftPressed: flight.seek(flight.positionS - 5)
     Keys.onRightPressed: flight.seek(flight.positionS + 5)
+
+    // While the site is being outlined, these keys edit the outline.
+    Keys.onPressed: event => {
+        if (!map.outlining)
+            return
+        event.accepted = true
+        switch (event.key) {
+        case Qt.Key_Escape:
+            map.cancelOutline()
+            break
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            map.finishOutline()
+            break
+        case Qt.Key_Backspace:
+            map.removeOutlineCorner()
+            break
+        default:
+            event.accepted = false
+        }
+    }
 
     function showEvent(index: int) {
         const event = flight.events[index]
@@ -70,6 +103,7 @@ FocusScope {
         target: root.flight
 
         function onFlightChanged() {
+            map.cancelOutline()
             map.showTrack()
         }
     }
@@ -91,10 +125,22 @@ FocusScope {
         RowLayout {
             spacing: 1
 
-            EventPanel {
+            SidePanel {
                 flight: root.flight
+                coverage: root.coverage
                 Layout.fillHeight: true
                 onEventSelected: index => root.showEvent(index)
+                onEditingFinished: root.takeFocus()
+                onGapSelected: index => {
+                    const coordinate = root.coverage.gaps[index].coordinate
+                    map.showCoordinate(coordinate)
+                    root.coverage.selectPlace(coordinate)
+                }
+                onOutlineRequested: {
+                    root.coverage.clearPlace()
+                    map.startOutline()
+                    root.takeFocus()
+                }
             }
             ColumnLayout {
                 spacing: 1
@@ -109,7 +155,41 @@ FocusScope {
                     headingDeg: isNaN(root.flight.headingDeg) ? 0 : root.flight.headingDeg
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    coverage: root.coverage.coverage
+                    site: root.coverage.notes.site
+                    cameraFrame: root.coverage.frame
+                    place: root.coverage.place.coordinate
                     onMarkerClicked: index => root.showEvent(index)
+                    onOutlineFinished: corners => root.coverage.notes.site = corners
+                    onClicked: root.takeFocus()
+                    onPlaceClicked: coordinate => {
+                        if (root.flight.loaded)
+                            root.coverage.selectPlace(coordinate)
+                    }
+
+                    PlaceCard {
+                        coverage: root.coverage
+                        visible: root.coverage.place.coordinate.isValid
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: Theme.spacing
+                        maximumHeight: parent.height - 4 * Theme.spacing
+                        onMomentSelected: timeS => root.flight.seek(timeS)
+                    }
+
+                    Label {
+                        objectName: "accuracyNote"
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        visible: root.coverage.available
+                        padding: 4
+                        text: qsTr("Flat ground assumed: on slopes the error can be large")
+                        font.pixelSize: Theme.fontSmall
+                        background: Rectangle {
+                            color: Theme.panel
+                            opacity: 0.85
+                        }
+                    }
 
                     Pane {
                         anchors.centerIn: parent

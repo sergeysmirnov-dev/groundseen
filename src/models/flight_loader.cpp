@@ -6,6 +6,7 @@
 #include "mavlink/message_decoder.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QFile>
 
 #include <span>
@@ -23,6 +24,8 @@ LoadedFlight loadFlight(const QString &path)
     }
 
     const QByteArray content = file.readAll();
+    const QByteArray hash = QCryptographicHash::hash(content, QCryptographicHash::Sha256);
+    flight.id = QString::fromLatin1(hash.first(16).toHex());
     const std::span data(reinterpret_cast<const std::uint8_t *>(content.constData()),
                          std::size_t(content.size()));
     flight.stats =

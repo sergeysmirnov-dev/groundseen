@@ -9,6 +9,7 @@ import QtPositioning
 import QtQuick.Controls.Basic
 import QtQuick.Shapes
 import GroundSeen.Map
+import GroundSeen.Models
 
 BaseMap {
     id: root
@@ -19,7 +20,42 @@ BaseMap {
     property var vehicle: QtPositioning.coordinate()
     property real headingDeg: 0
 
+    property coverageImage coverage
+    property var site: []
+    // Ground area that the camera sees at the moment.
+    property var cameraFrame: []
+    property var place: QtPositioning.coordinate()
+
+    // The user is outlining a site: clicks add corners. The editor itself stays inside,
+    // because the debug build of Qt 6.12.1 may stop when another file reads its properties.
+    readonly property bool outlining: editor.active
+
     signal markerClicked(int index)
+    signal placeClicked(var coordinate)
+    signal outlineFinished(var corners)
+
+    function startOutline() {
+        editor.start()
+    }
+
+    function cancelOutline() {
+        editor.cancel()
+    }
+
+    function finishOutline() {
+        editor.finish()
+    }
+
+    function removeOutlineCorner() {
+        editor.removeCorner()
+    }
+
+    onClicked: coordinate => {
+        if (editor.active)
+            editor.addCorner(coordinate)
+        else
+            placeClicked(coordinate)
+    }
 
     function showCoordinate(coordinate) {
         map.center = coordinate
@@ -33,6 +69,78 @@ BaseMap {
     // Default home position of the ArduPilot simulator.
     map.center: QtPositioning.coordinate(-35.3633, 149.1652)
     map.zoomLevel: 16.5
+
+    OutlineEditor {
+        id: editor
+
+        view: root
+        onFinished: corners => root.outlineFinished(corners)
+    }
+
+    OutlineBar {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: Theme.spacing
+        visible: editor.active
+        cornerCount: editor.corners.length
+        onUndoRequested: editor.removeCorner()
+        onFinishRequested: editor.finish()
+        onCancelRequested: editor.cancel()
+    }
+
+    GeoImage {
+        id: coverageItem
+
+        coordinate: root.coverage.northWest
+        image: root.coverage.image
+        longitudeSpanDeg: root.coverage.longitudeSpanDeg
+        visible: root.coverage.northWest.isValid
+    }
+
+    MapPolygon {
+        id: siteItem
+
+        path: root.site
+        visible: root.site.length > 2 && !editor.active
+        color: "transparent"
+        border.width: 2
+        border.color: "#202020"
+    }
+
+    MapPolygon {
+        id: frameItem
+
+        path: root.cameraFrame
+        visible: root.cameraFrame.length > 2
+        color: "#40ffffff"
+        border.width: 2
+        border.color: "#ffffff"
+    }
+
+    MapQuickItem {
+        id: placeItem
+
+        coordinate: root.place
+        visible: coordinate.isValid
+        anchorPoint: Qt.point(9, 9)
+        z: 2
+        sourceItem: Rectangle {
+            width: 18
+            height: 18
+            radius: 9
+            color: "transparent"
+            border.width: 3
+            border.color: Theme.background
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 6
+                height: 6
+                radius: 3
+                color: Theme.background
+            }
+        }
+    }
 
     MapPolyline {
         id: trackLine
@@ -69,6 +177,7 @@ BaseMap {
                 TapHandler {
                     // Takes the click for itself, the map under it gets nothing.
                     gesturePolicy: TapHandler.ReleaseWithinBounds
+                    enabled: !root.outlining
                     onTapped: root.markerClicked(marker.index)
                 }
                 ToolTip.visible: hover.hovered
@@ -114,8 +223,12 @@ BaseMap {
 
     Component.onCompleted: {
         // The view is not a Map itself, so its overlays have to be added by hand.
+        map.addMapItem(coverageItem)
+        map.addMapItem(siteItem)
+        map.addMapItem(frameItem)
         map.addMapItem(trackLine)
         map.addMapItemView(markerView)
         map.addMapItem(vehicleItem)
+        map.addMapItem(placeItem)
     }
 }
