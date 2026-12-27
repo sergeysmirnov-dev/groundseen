@@ -8,9 +8,9 @@ import QtLocation
 import QtPositioning
 import QtQuick.Controls.Basic
 import QtQuick.Shapes
+import GroundSeen.Map
 
-// MapView adds drag, wheel and pinch handling on top of the plain Map item.
-MapView {
+BaseMap {
     id: root
 
     property alias track: trackLine.path
@@ -21,8 +21,6 @@ MapView {
 
     signal markerClicked(int index)
 
-    clip: true
-
     function showCoordinate(coordinate) {
         map.center = coordinate
     }
@@ -30,34 +28,6 @@ MapView {
     function showTrack() {
         if (track.length > 1)
             map.fitViewportToGeoShape(trackLine.geoShape, 60)
-    }
-
-    map.plugin: Plugin {
-        name: "osm"
-
-        // The tile server requires a user agent that identifies the application.
-        PluginParameter {
-            name: "osm.useragent"
-            value: "GroundSeen/" + Application.version
-        }
-        PluginParameter {
-            name: "osm.mapping.custom.host"
-            value: "https://tile.openstreetmap.org/"
-        }
-        PluginParameter {
-            name: "osm.mapping.custom.datacopyright"
-            value: "<a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
-        }
-        // Skip Qt's own provider list: we only use the server above.
-        PluginParameter {
-            name: "osm.mapping.providersrepository.disabled"
-            value: true
-        }
-        // The tile server forbids loading tiles the user is not looking at.
-        PluginParameter {
-            name: "osm.mapping.prefetching_style"
-            value: "NoPrefetching"
-        }
     }
 
     // Default home position of the ArduPilot simulator.
@@ -97,6 +67,8 @@ MapView {
                     cursorShape: Qt.PointingHandCursor
                 }
                 TapHandler {
+                    // Takes the click for itself, the map under it gets nothing.
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: root.markerClicked(marker.index)
                 }
                 ToolTip.visible: hover.hovered
@@ -141,14 +113,9 @@ MapView {
     }
 
     Component.onCompleted: {
-        // MapView is not a Map itself, so its overlays have to be added by hand.
+        // The view is not a Map itself, so its overlays have to be added by hand.
         map.addMapItem(trackLine)
         map.addMapItemView(markerView)
         map.addMapItem(vehicleItem)
-
-        for (const mapType of map.supportedMapTypes) {
-            if (mapType.style === MapType.CustomMap)
-                map.activeMapType = mapType
-        }
     }
 }

@@ -27,6 +27,7 @@ add_subdirectory(src/coverage)
 add_subdirectory(src/mavlink)
 add_subdirectory(src/sources)
 add_subdirectory(src/models)
+add_subdirectory(src/map)
 add_subdirectory(qml)
 add_subdirectory(src/app)
 

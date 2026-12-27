@@ -29,7 +29,7 @@ groundseen_add_test(tst_event_text groundseen_models)
 groundseen_add_test(tst_flight_replay groundseen_models)
 groundseen_add_test(tst_flight_report groundseen_models)
 groundseen_add_test(tst_review_screen
-    Qt6::QuickTest groundseen_modelsplugin groundseen_uiplugin)
+    Qt6::QuickTest groundseen_mapplugin groundseen_modelsplugin groundseen_uiplugin)
 target_compile_definitions(tst_review_screen PRIVATE
     QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/ui")
 # A real window could lose keyboard focus to another program during the test.

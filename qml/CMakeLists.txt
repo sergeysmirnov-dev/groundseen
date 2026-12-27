@@ -20,6 +20,7 @@ qt_add_qml_module(groundseen_ui
         Timeline.qml
         TopBar.qml
     DEPENDENCIES
+        TARGET groundseen_map
         TARGET groundseen_models
 )
 target_link_libraries(groundseen_ui PRIVATE Qt6::Quick Qt6::Location Qt6::Positioning)
