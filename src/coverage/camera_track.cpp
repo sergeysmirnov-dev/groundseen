@@ -1,0 +1,155 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "coverage/camera_track.h"
+
+#include "core/link_quality.h"
+#include "coverage/ground.h"
+
+namespace groundseen {
+
+namespace {
+
+constexpr std::int64_t kStepUs = 200'000;
+// Lower than this the drone stands on the ground or has just left it.
+constexpr double kMinHeightM = 2;
+
+// The last sample before the moment, unless it is too old to be true.
+template <typename Sample>
+const Sample *freshAt(const TimeSeries<Sample> &series, std::int64_t timestampUs)
+{
+    const Sample *sample = series.latestAt(timestampUs);
+    return sample && timestampUs - sample->timestampUs < kLinkTimeoutUs ? sample : nullptr;
+}
+
+// Value between two neighbouring samples. A drone passes metres between two messages.
+template <typename Sample>
+std::optional<double> valueAt(const TimeSeries<Sample> &series, std::int64_t timestampUs,
+                              double Sample::*field)
+{
+    const Sample *before = series.latestAt(timestampUs);
+    if (!before)
+        return std::nullopt;
+    if (before->timestampUs == timestampUs)
+        return before->*field;
+    const Sample *after = series.nextAfter(timestampUs);
+    if (!after || after->timestampUs - before->timestampUs >= kLinkTimeoutUs)
+        return std::nullopt;
+    const double share = double(timestampUs - before->timestampUs)
+        / double(after->timestampUs - before->timestampUs);
+    return before->*field + (after->*field - before->*field) * share;
+}
+
+struct Place {
+    GroundPoint position;
+    double heightAboveHomeM = 0;
+};
+
+std::optional<Place> placeAt(const VehicleData &vehicle, const LocalFrame &frame, std::int64_t timestampUs)
+{
+    // Without a satellite fix the autopilot repeats an old position.
+    const GpsSample *gps = vehicle.gps.latestAt(timestampUs);
+    if (gps && !gps->hasFix)
+        return std::nullopt;
+    const auto latitudeDeg = valueAt(vehicle.positions, timestampUs, &PositionSample::latitudeDeg);
+    const auto longitudeDeg = valueAt(vehicle.positions, timestampUs, &PositionSample::longitudeDeg);
+    const auto heightM = valueAt(vehicle.motion, timestampUs, &MotionSample::altitudeAboveHomeM);
+    if (!latitudeDeg || !longitudeDeg || !heightM)
+        return std::nullopt;
+    return Place{.position = frame.toGround({*latitudeDeg, *longitudeDeg}), .heightAboveHomeM = *heightM};
+}
+
+std::optional<CameraAxes> axesAt(const VehicleData &vehicle, CameraMount mount, std::int64_t timestampUs)
+{
+    const AttitudeSample *attitude = freshAt(vehicle.attitudes, timestampUs);
+    switch (mount) {
+    case CameraMount::Gimbal: {
+        const CameraAngleSample *angle = freshAt(vehicle.cameraAngles, timestampUs);
+        if (!angle || (!angle->yawFromNorth && !attitude))
+            return std::nullopt;
+        const double headingDeg = angle->yawDeg + (angle->yawFromNorth ? 0 : attitude->headingDeg);
+        return axesOf(headingDeg, angle->pitchDeg, angle->rollDeg);
+    }
+    case CameraMount::StraightDown:
+        if (attitude)
+            return axesOf(attitude->headingDeg, -90, 0);
+        break;
+    case CameraMount::FixedDown:
+        if (attitude) {
+            const CameraAxes body = axesOf(attitude->headingDeg, attitude->pitchDeg, attitude->rollDeg);
+            const Vector3 &nose = body.forward;
+            return CameraAxes{.forward = body.down,
+                              .right = body.right,
+                              .down = {.east = -nose.east, .north = -nose.north, .up = -nose.up}};
+        }
+        break;
+    }
+    return std::nullopt;
+}
+
+CameraView viewOf(const VehicleData &vehicle, const CameraSettings &settings, const Place &place,
+                  const CameraAxes &axes, std::int64_t timestampUs)
+{
+    double fovDeg = settings.horizontalFovDeg;
+    if (settings.fovFromLog) {
+        if (const CameraFovSample *sample = vehicle.cameraFovs.latestAt(timestampUs))
+            fovDeg = sample->horizontalDeg;
+    }
+    return {
+        .timestampUs = timestampUs,
+        .position = place.position,
+        .heightAboveHomeM = place.heightAboveHomeM,
+        .axes = axes,
+        .focalPx = focalPxOf(fovDeg, settings.imageWidthPx),
+        .halfWidthPx = settings.imageWidthPx / 2.0,
+        .halfHeightPx = settings.imageHeightPx / 2.0,
+    };
+}
+
+bool isInAir(const Place &place)
+{
+    return place.heightAboveHomeM - groundHeightAboveHomeM(place.position) >= kMinHeightM;
+}
+
+} // namespace
+
+std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSettings &settings,
+                                 const LocalFrame &frame, std::int64_t timestampUs)
+{
+    const std::optional<Place> place = placeAt(vehicle, frame, timestampUs);
+    if (!place || !isInAir(*place))
+        return std::nullopt;
+    const std::optional<CameraAxes> axes = axesAt(vehicle, settings.mount, timestampUs);
+    if (!axes)
+        return std::nullopt;
+    return viewOf(vehicle, settings, *place, *axes, timestampUs);
+}
+
+CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings)
+{
+    CameraTrack track;
+    const std::optional<TimeRange> range = vehicle.timeRange();
+    if (!range || vehicle.positions.samples().empty())
+        return track;
+
+    const PositionSample &first = vehicle.positions.samples().front();
+    track.frame = LocalFrame({first.latitudeDeg, first.longitudeDeg});
+
+    constexpr double stepS = double(kStepUs) / 1e6;
+    for (std::int64_t timestampUs = range->startUs; timestampUs <= range->endUs; timestampUs += kStepUs) {
+        const std::optional<Place> place = placeAt(vehicle, track.frame, timestampUs);
+        if (!place) {
+            track.withoutPositionS += stepS;
+            continue;
+        }
+        if (!isInAir(*place))
+            continue;
+        if (const auto axes = axesAt(vehicle, settings.mount, timestampUs))
+            track.views.push_back(viewOf(vehicle, settings, *place, *axes, timestampUs));
+        else
+            track.withoutAngleS += stepS;
+    }
+    return track;
+}
+
+} // namespace groundseen

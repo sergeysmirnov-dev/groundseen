@@ -10,4 +10,31 @@ namespace groundseen {
 // Distance over the ground between two positions.
 [[nodiscard]] double distanceM(const PositionSample &a, const PositionSample &b);
 
+struct GeoPoint {
+    double latitudeDeg = 0;
+    double longitudeDeg = 0;
+};
+
+// A place on the ground in metres from the origin of a local frame.
+struct GroundPoint {
+    double eastM = 0;
+    double northM = 0;
+};
+
+// Replaces the Earth around the origin by a flat grid of metres. Good for distances up to
+// tens of kilometres.
+class LocalFrame
+{
+public:
+    LocalFrame() = default;
+    explicit LocalFrame(const GeoPoint &origin);
+
+    [[nodiscard]] GroundPoint toGround(const GeoPoint &point) const;
+    [[nodiscard]] GeoPoint toGeo(const GroundPoint &point) const;
+
+private:
+    GeoPoint m_origin;
+    double m_metersPerDegreeEast = 1;
+};
+
 } // namespace groundseen

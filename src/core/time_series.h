@@ -29,6 +29,13 @@ public:
         return next == m_samples.begin() ? nullptr : &*std::prev(next);
     }
 
+    // The first sample after the given moment, or nullptr.
+    [[nodiscard]] const Sample *nextAfter(std::int64_t timestampUs) const
+    {
+        const auto next = firstAfter(timestampUs);
+        return next == m_samples.end() ? nullptr : &*next;
+    }
+
     // The newest sample, to complete data that arrives in parts. The time must not be changed.
     [[nodiscard]] Sample *newest() { return m_samples.empty() ? nullptr : &m_samples.back(); }
 

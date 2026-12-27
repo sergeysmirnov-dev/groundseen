@@ -37,6 +37,7 @@ class TestFlightSummary : public QObject
 
 private slots:
     void distanceMatchesKnownValues();
+    void localFrameKeepsDistances();
     void hoveringAddsNoDistance();
     void extremesAndBatteryAreReported();
     void emptyFlightHasEmptySummary();
@@ -51,6 +52,17 @@ void TestFlightSummary::distanceMatchesKnownValues()
     QVERIFY(std::abs(distanceM({0, 60, 10}, {0, 60, 11}) - 55'597) < 5);
     QVERIFY(std::abs(distanceM({0, 10, 179.9999}, {0, 10, -179.9999}) - 21.9) < 0.1);
     QCOMPARE(distanceM(equator, equator), 0.0);
+}
+
+void TestFlightSummary::localFrameKeepsDistances()
+{
+    const LocalFrame frame({60, 179.999});
+    const GroundPoint point = frame.toGround({60.01, -179.991}); // across the 180 degree meridian
+    QVERIFY(std::abs(point.northM - distanceM({0, 60, 0}, {0, 60.01, 0})) < 0.01);
+    QVERIFY(std::abs(point.eastM - distanceM({0, 60, 0}, {0, 60, 0.01})) < 0.01);
+    const GeoPoint back = frame.toGeo(point);
+    QVERIFY(std::abs(back.latitudeDeg - 60.01) < 1e-9);
+    QVERIFY(std::abs(back.longitudeDeg + 179.991) < 1e-9);
 }
 
 void TestFlightSummary::hoveringAddsNoDistance()
