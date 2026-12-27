@@ -19,6 +19,7 @@ Pane {
     readonly property bool filmed: place.moments.length > 0
 
     signal momentSelected(real timeS)
+    signal markerRequested()
 
     width: 260
     height: Math.min(implicitHeight, maximumHeight)
@@ -74,6 +75,14 @@ Pane {
                 ? qsTr("Open the Coverage tab and confirm where the camera looked.")
                 : qsTr("This place was never in the frame.")
             wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+
+        Button {
+            objectName: "addMarkerButton"
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Add a marker…")
+            onClicked: root.markerRequested()
             Layout.fillWidth: true
         }
 

@@ -18,6 +18,8 @@ Rectangle {
     signal gapSelected(int index)
     signal outlineRequested()
     signal editingFinished()
+    signal markerSelected(int index)
+    signal markerEditRequested(int index)
 
     color: Theme.panel
     implicitWidth: 300
@@ -62,6 +64,10 @@ Rectangle {
             PanelTab {
                 objectName: "coverageTab"
                 text: qsTr("Coverage")
+            }
+            PanelTab {
+                objectName: "markersTab"
+                text: qsTr("Markers")
             }
             PanelTab {
                 objectName: "messagesTab"
@@ -142,6 +148,76 @@ Rectangle {
                 onOutlineRequested: root.outlineRequested()
                 onEditingFinished: root.editingFinished()
                 onGapSelected: index => root.gapSelected(index)
+            }
+
+            // Places that the user marked.
+            ListView {
+                id: markerList
+
+                objectName: "markerList"
+                clip: true
+                model: root.coverage.notes.markers
+
+                EmptyHint {
+                    visible: root.flight.loaded && markerList.count === 0
+                    text: qsTr("Click a place on the map to add a marker.")
+                }
+
+                delegate: ItemDelegate {
+                    id: markerRow
+
+                    required property int index
+                    required property markerItem modelData
+
+                    width: ListView.view.width
+                    padding: Theme.spacing
+                    focusPolicy: Qt.TabFocus
+                    onClicked: root.markerSelected(index)
+
+                    background: Rectangle {
+                        color: markerRow.hovered || markerRow.visualFocus ? Theme.panelRaised : "transparent"
+                    }
+                    contentItem: RowLayout {
+                        spacing: Theme.spacing
+
+                        ColumnLayout {
+                            spacing: 2
+                            Layout.alignment: Qt.AlignTop
+
+                            Label {
+                                text: (markerRow.index + 1) + ". " + (markerRow.modelData.name || qsTr("Marker"))
+                                textFormat: Text.PlainText
+                                font.pixelSize: Theme.fontNormal
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                visible: text !== ""
+                                text: markerRow.modelData.note
+                                maximumLineCount: 4
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                                color: Theme.textMuted
+                                font.pixelSize: Theme.fontSmall
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                        }
+                        Label {
+                            text: Theme.clock(markerRow.modelData.timeS)
+                            color: Theme.textMuted
+                            Layout.alignment: Qt.AlignTop
+                        }
+                        ToolButton {
+                            objectName: "editMarkerButton"
+                            focusPolicy: Qt.TabFocus
+                            text: "✎"
+                            Accessible.name: qsTr("Edit")
+                            onClicked: root.markerEditRequested(markerRow.index)
+                            Layout.alignment: Qt.AlignTop
+                        }
+                    }
+                }
             }
 
             // Everything the autopilot reported. The list follows the time cursor.

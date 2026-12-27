@@ -12,6 +12,9 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
+#include <algorithm>
+#include <cmath>
+
 namespace {
 
 QJsonArray toJson(const QGeoCoordinate &coordinate)
@@ -62,6 +65,39 @@ void FlightNotes::setCameraDirection(CameraDirection direction)
     save();
 }
 
+void FlightNotes::addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
+                            const QString &note)
+{
+    if (!coordinate.isValid() || !std::isfinite(timeS))
+        return;
+    const auto next = std::ranges::upper_bound(m_markers, timeS, {}, &MarkerItem::timeS);
+    m_markers.insert(next, {.timeS = timeS,
+                            .coordinate = coordinate,
+                            .name = name.trimmed(),
+                            .note = note.trimmed()});
+    emit markersChanged();
+    save();
+}
+
+void FlightNotes::changeMarker(int index, const QString &name, const QString &note)
+{
+    if (index < 0 || index >= m_markers.size())
+        return;
+    m_markers[index].name = name.trimmed();
+    m_markers[index].note = note.trimmed();
+    emit markersChanged();
+    save();
+}
+
+void FlightNotes::removeMarker(int index)
+{
+    if (index < 0 || index >= m_markers.size())
+        return;
+    m_markers.removeAt(index);
+    emit markersChanged();
+    save();
+}
+
 QString FlightNotes::filePath() const
 {
     const QString id = m_flight ? m_flight->flightId() : QString();
@@ -75,6 +111,7 @@ void FlightNotes::load()
 {
     m_site.clear();
     m_cameraDirection = NotConfirmed;
+    m_markers.clear();
     setErrorText({});
 
     QFile file(filePath());
@@ -97,9 +134,22 @@ void FlightNotes::load()
         bool known = false;
         const int value = QMetaEnum::fromType<CameraDirection>().keyToValue(direction.constData(), &known);
         m_cameraDirection = known ? CameraDirection(value) : NotConfirmed;
+
+        for (const QJsonValue marker : notes[QLatin1String("markers")].toArray()) {
+            const QGeoCoordinate coordinate = coordinateFrom(marker[QLatin1String("place")]);
+            const double timeS = marker[QLatin1String("timeS")].toDouble(qQNaN());
+            if (coordinate.isValid() && std::isfinite(timeS)) {
+                m_markers.append({.timeS = timeS,
+                                  .coordinate = coordinate,
+                                  .name = marker[QLatin1String("name")].toString(),
+                                  .note = marker[QLatin1String("note")].toString()});
+            }
+        }
+        std::ranges::stable_sort(m_markers, {}, &MarkerItem::timeS);
     }
     emit siteChanged();
     emit cameraDirectionChanged();
+    emit markersChanged();
     emit reloaded();
 }
 
@@ -112,11 +162,19 @@ void FlightNotes::save()
     QJsonArray site;
     for (const QGeoCoordinate &corner : std::as_const(m_site))
         site.append(toJson(corner));
+    QJsonArray markers;
+    for (const MarkerItem &marker : std::as_const(m_markers)) {
+        markers.append(QJsonObject{{QStringLiteral("timeS"), marker.timeS},
+                                   {QStringLiteral("place"), toJson(marker.coordinate)},
+                                   {QStringLiteral("name"), marker.name},
+                                   {QStringLiteral("note"), marker.note}});
+    }
     const QJsonObject notes{
         {QStringLiteral("version"), 1},
         {QStringLiteral("site"), site},
         {QStringLiteral("cameraDirection"),
          QString::fromLatin1(QMetaEnum::fromType<CameraDirection>().valueToKey(m_cameraDirection))},
+        {QStringLiteral("markers"), markers},
     };
 
     QDir().mkpath(QFileInfo(path).path());

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "models/coverage_items.h"
 #include "models/flight_replay.h"
 
 #include <QGeoCoordinate>
@@ -24,6 +25,7 @@ class FlightNotes : public QObject
     Q_PROPERTY(QList<QGeoCoordinate> site READ site WRITE setSite NOTIFY siteChanged)
     Q_PROPERTY(CameraDirection cameraDirection READ cameraDirection WRITE setCameraDirection NOTIFY
                    cameraDirectionChanged)
+    Q_PROPERTY(QList<MarkerItem> markers READ markers NOTIFY markersChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged)
 
 public:
@@ -38,6 +40,11 @@ public:
 
     explicit FlightNotes(QObject *parent = nullptr);
 
+    Q_INVOKABLE void addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
+                               const QString &note);
+    Q_INVOKABLE void changeMarker(int index, const QString &name, const QString &note);
+    Q_INVOKABLE void removeMarker(int index);
+
     FlightReplay *flight() const { return m_flight; }
     void setFlight(FlightReplay *flight);
 
@@ -45,6 +52,8 @@ public:
     void setSite(const QList<QGeoCoordinate> &corners);
     CameraDirection cameraDirection() const { return m_cameraDirection; }
     void setCameraDirection(CameraDirection direction);
+
+    QList<MarkerItem> markers() const { return m_markers; } // sorted by time
 
     QString errorText() const { return m_errorText; }
 
@@ -54,6 +63,7 @@ signals:
     void reloaded();
     void siteChanged();
     void cameraDirectionChanged();
+    void markersChanged();
     void errorTextChanged();
 
 private:
@@ -65,5 +75,6 @@ private:
     QPointer<FlightReplay> m_flight;
     QList<QGeoCoordinate> m_site;
     CameraDirection m_cameraDirection = NotConfirmed;
+    QList<MarkerItem> m_markers;
     QString m_errorText;
 };

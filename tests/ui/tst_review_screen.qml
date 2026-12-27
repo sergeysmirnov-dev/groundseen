@@ -47,6 +47,8 @@ Item {
             verify(replay.loaded)
             replay.playbackSpeed = 1
             flightNotes.site = []
+            while (flightNotes.markers.length > 0)
+                flightNotes.removeMarker(0)
             coverageCheck.clearPlace()
             clickItem("eventsTab")
             tryCompare(coverageCheck, "busy", false)
@@ -281,6 +283,47 @@ Item {
             compare(coverageCheck.place.coordinate, place)
             clickItem("closePlaceButton")
             verify(!coverageCheck.place.coordinate.isValid)
+        }
+
+        function test_markerIsAddedAndEdited() {
+            clickMap(0, -100)
+            clickItem("addMarkerButton")
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, "markerNameField") !== null)
+            const nameField = findChild(overlay, "markerNameField")
+            tryVerify(() => nameField.activeFocus)
+            for (const key of "Roof")
+                keyClick(key)
+            keyClick(Qt.Key_Return)
+            compare(flightNotes.markers.length, 1)
+            compare(flightNotes.markers[0].name, "Roof")
+            fuzzyCompare(flightNotes.markers[0].timeS, 193, 1)
+
+            // The sign on the map and the line in the list lead to the same moment.
+            coverageCheck.clearPlace()
+            tryVerify(() => !nameField.visible)
+            tryVerify(() => findChild(screen, "placeSign") !== null)
+            waitUntilArranged(findChild(screen, "placeSign"))
+            clickMap(0, -100)
+            fuzzyCompare(replay.positionS, 193, 1)
+            replay.seek(0)
+            clickItem("markersTab")
+            const list = findChild(screen, "markerList")
+            tryVerify(() => list.itemAtIndex(0) !== null)
+            waitUntilArranged(list.itemAtIndex(0))
+            mouseClick(list.itemAtIndex(0), 40, 20)
+            fuzzyCompare(replay.positionS, 193, 1)
+
+            clickItem("editMarkerButton")
+            tryVerify(() => nameField.activeFocus)
+            compare(nameField.text, "Roof")
+            const remove = findChild(overlay, "deleteMarkerButton")
+            waitUntilArranged(remove)
+            mouseClick(remove)
+            compare(flightNotes.markers.length, 0)
+            tryVerify(() => !remove.visible)
+            keyClick(Qt.Key_Space)
+            verify(replay.playing)
         }
 
         function test_eventMarkIsNotAPlace() {

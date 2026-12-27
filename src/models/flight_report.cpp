@@ -3,6 +3,8 @@
 
 #include "models/flight_report.h"
 
+#include "core/geo.h"
+
 #include <QCoreApplication>
 #include <QLineF>
 #include <QPageSize>
@@ -12,7 +14,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 
 using namespace groundseen;
 
@@ -21,6 +22,7 @@ namespace {
 constexpr int kDotsPerInch = 300;
 constexpr double kMarginMm = 15;
 constexpr double kFooterMm = 10;
+constexpr qsizetype kMaxGaps = 10;
 
 const QColor kTextColor(0x20, 0x24, 0x2a);
 const QColor kMutedColor(0x68, 0x70, 0x7a);
@@ -55,6 +57,45 @@ QString distanceText(double meters)
     return meters < 1000 ? tr("%1 m").arg(meters, 0, 'f', 0) : tr("%1 km").arg(meters / 1000, 0, 'f', 1);
 }
 
+QString areaText(double squareMeters)
+{
+    return squareMeters < 10'000 ? tr("%1 m²").arg(squareMeters, 0, 'f', 0)
+                                 : tr("%1 ha").arg(squareMeters / 10'000, 0, 'f', 1);
+}
+
+// Places the given coordinates into a frame on the page, north is up.
+class PageMap
+{
+public:
+    PageMap(const QList<QGeoCoordinate> &places, const QRectF &frame)
+        : m_frame({places.first().latitude(), places.first().longitude()})
+    {
+        QPolygonF points;
+        for (const QGeoCoordinate &place : places)
+            points.append(metersOf(place));
+        const QRectF bounds = points.boundingRect();
+        // The lower margin is wider: the scale bar is there.
+        const QRectF inside = frame.adjusted(mm(6), mm(6), -mm(6), -mm(12));
+        m_scale = std::min(inside.width() / std::max(bounds.width(), 10.0),
+                           inside.height() / std::max(bounds.height(), 10.0));
+        m_offset = inside.center() - bounds.center() * m_scale;
+    }
+
+    QPointF toPage(const QGeoCoordinate &place) const { return metersOf(place) * m_scale + m_offset; }
+    double dotsPerMeter() const { return m_scale; }
+
+private:
+    QPointF metersOf(const QGeoCoordinate &place) const
+    {
+        const GroundPoint point = m_frame.toGround({place.latitude(), place.longitude()});
+        return {point.eastM, -point.northM};
+    }
+
+    LocalFrame m_frame;
+    double m_scale = 1;
+    QPointF m_offset;
+};
+
 // Draws from top to bottom and starts a new page when the next part does not fit.
 class ReportPainter
 {
@@ -73,7 +114,10 @@ public:
         drawFacts();
         drawTrack();
         drawAltitude();
+        drawCoverage();
         drawEvents();
+        drawMarkers();
+        drawNote();
         return m_painter.end();
     }
 
@@ -199,6 +243,18 @@ private:
                            Qt::AlignCenter, QString::number(number));
     }
 
+    void drawMarkerSign(const QPointF &center, qsizetype number)
+    {
+        const double radius = kMarkRadius;
+        const QRectF area(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius);
+        m_painter.setPen(QPen(Qt::white, mm(0.3)));
+        m_painter.setBrush(kTrackColor);
+        m_painter.drawRect(area);
+        m_painter.setBrush(Qt::NoBrush);
+        setFont(7, Qt::white, true);
+        m_painter.drawText(area, Qt::AlignCenter, QString::number(number));
+    }
+
     void drawTrack()
     {
         const double height = mm(75);
@@ -213,29 +269,14 @@ private:
             return;
         }
 
-        // Metres east and north of the first point. Exact enough for one flight.
-        const QGeoCoordinate origin = m_report.track.first();
-        const double metersPerDegree = 6'371'000 * std::numbers::pi / 180;
-        const double eastScale = std::cos(origin.latitude() * std::numbers::pi / 180);
-        const auto metersOf = [&](const QGeoCoordinate &coordinate) {
-            // Crossing the 180th meridian must not send the line around the world.
-            const double longitude = std::remainder(coordinate.longitude() - origin.longitude(), 360.0);
-            return QPointF(longitude * metersPerDegree * eastScale,
-                           -(coordinate.latitude() - origin.latitude()) * metersPerDegree);
-        };
+        // Both lists together: a marker may lie away from the track.
+        QList<QGeoCoordinate> places = m_report.track;
+        for (const MarkerItem &marker : m_report.markers)
+            places.append(marker.coordinate);
+        const PageMap map(places, frame);
         QPolygonF line;
         for (const QGeoCoordinate &coordinate : m_report.track)
-            line.append(metersOf(coordinate));
-
-        const QRectF bounds = line.boundingRect();
-        const QRectF inside = frame.adjusted(mm(6), mm(6), -mm(6), -mm(12));
-        const double scale = std::min(inside.width() / std::max(bounds.width(), 10.0),
-                                      inside.height() / std::max(bounds.height(), 10.0));
-        const auto toPage = [&](const QPointF &meters) {
-            return inside.center() + (meters - bounds.center()) * scale;
-        };
-        for (QPointF &point : line)
-            point = toPage(point);
+            line.append(map.toPage(coordinate));
         m_painter.setPen(QPen(kTrackColor, mm(0.5), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         m_painter.drawPolyline(line);
 
@@ -244,7 +285,7 @@ private:
             const EventItem &event = m_report.events[i];
             if (!event.coordinate.isValid())
                 continue;
-            QPointF center = toPage(metersOf(event.coordinate));
+            QPointF center = map.toPage(event.coordinate);
             // Marks at the same place stand side by side, as far as the frame allows.
             const auto isTaken = [&](const QPointF &mark) {
                 return QLineF(mark, center).length() < 1.9 * kMarkRadius;
@@ -254,7 +295,9 @@ private:
             marks.append(center);
             drawMark(center, i + 1, event.warning);
         }
-        drawScaleBar(frame, scale);
+        for (qsizetype i = 0; i < m_report.markers.size(); ++i)
+            drawMarkerSign(map.toPage(m_report.markers[i].coordinate), i + 1);
+        drawScaleBar(frame, map.dotsPerMeter());
     }
 
     void drawScaleBar(const QRectF &frame, double dotsPerMeter)
@@ -316,35 +359,151 @@ private:
 
     void drawEvents()
     {
-        drawSectionTitle(tr("Events"), mm(12));
+        drawSectionTitle(tr("Events"), mm(14));
         if (m_report.events.isEmpty()) {
             setFont(10, kMutedColor);
             m_painter.drawText(QRectF(0, m_y, pageWidth(), mm(6)), Qt::AlignLeft, tr("Nothing unusual found."));
             m_y += mm(6);
         }
-        const double textX = mm(26);
-        const double textWidth = pageWidth() - textX;
         for (qsizetype i = 0; i < m_report.events.size(); ++i) {
             const EventItem &event = m_report.events[i];
-            setFont(10, kTextColor, true);
-            const double titleHeight = textHeight(event.title, textWidth);
-            setFont(9, kMutedColor);
-            const double detailHeight = event.detail.isEmpty() ? 0 : textHeight(event.detail, textWidth);
-            const double rowHeight = titleHeight + detailHeight + mm(3);
-            ensureSpace(rowHeight);
-
-            drawMark({mm(3), m_y + titleHeight / 2}, i + 1, event.warning);
-            setFont(10, kMutedColor);
-            m_painter.drawText(QRectF(mm(8), m_y, mm(17), titleHeight), Qt::AlignLeft | Qt::AlignTop,
-                               clockText(event.timeS));
-            setFont(10, kTextColor, true);
-            m_painter.drawText(QRectF(textX, m_y, textWidth, titleHeight), Qt::TextWordWrap, event.title);
-            setFont(9, kMutedColor);
-            m_painter.drawText(QRectF(textX, m_y + titleHeight, textWidth, detailHeight), Qt::TextWordWrap,
-                               event.detail);
-            m_y += rowHeight;
+            drawRow(event.timeS, event.title, event.detail,
+                    [&](const QPointF &center) { drawMark(center, i + 1, event.warning); });
         }
+    }
 
+    void drawParagraph(const QString &text)
+    {
+        setFont(9, kMutedColor);
+        const double height = textHeight(text, pageWidth());
+        ensureSpace(height + mm(2));
+        setFont(9, kMutedColor); // a new page has drawn its footer with another font
+        m_painter.drawText(QRectF(0, m_y, pageWidth(), height), Qt::TextWordWrap, text);
+        m_y += height + mm(2);
+    }
+
+    void drawCoverage()
+    {
+        const CoverageReport &coverage = m_report.coverage;
+        if (coverage.site.isEmpty())
+            return;
+        const double height = mm(75);
+        drawSectionTitle(tr("Coverage of the site"), height + mm(30));
+        const QRectF frame(0, m_y, pageWidth(), height);
+        const PageMap map(coverage.site, frame);
+        const QPointF corner = map.toPage(coverage.image.northWest);
+        const QGeoCoordinate east(coverage.image.northWest.latitude(),
+                                  coverage.image.northWest.longitude() + coverage.image.longitudeSpanDeg);
+        const QSizeF cells = coverage.image.image.size();
+        const double width = map.toPage(east).x() - corner.x();
+        m_painter.drawImage(QRectF(corner, QSizeF(width, width * cells.height() / cells.width())),
+                            coverage.image.image);
+        QPolygonF outline;
+        for (const QGeoCoordinate &place : coverage.site)
+            outline.append(map.toPage(place));
+        m_painter.setPen(QPen(kTextColor, mm(0.3)));
+        m_painter.drawPolygon(outline);
+        m_painter.setPen(QPen(kLineColor, mm(0.2)));
+        m_painter.drawRect(frame);
+        for (qsizetype i = 0; i < std::min(coverage.gaps.size(), kMaxGaps); ++i) {
+            setFont(9, kTextColor, true);
+            const QPointF center = map.toPage(coverage.gaps[i].coordinate);
+            const QRectF label(center.x() - mm(4), center.y() - mm(2.5), mm(8), mm(5));
+            m_painter.fillRect(label, Qt::white);
+            m_painter.drawText(label, Qt::AlignCenter, QString::number(i + 1));
+        }
+        drawScaleBar(frame, map.dotsPerMeter());
+        m_y += height + mm(3);
+
+        const double siteM2 = coverage.detailedM2 + coverage.coarseM2 + coverage.missedM2;
+        const auto drawPart = [&](const QColor &color, const QString &name, double areaM2) {
+            m_painter.fillRect(QRectF(0, m_y + mm(1), mm(3), mm(3)), color);
+            setFont(10, kTextColor);
+            m_painter.drawText(QRectF(mm(5), m_y, mm(95), mm(5)), Qt::AlignLeft | Qt::AlignVCenter, name);
+            m_painter.drawText(QRectF(mm(100), m_y, mm(50), mm(5)), Qt::AlignLeft | Qt::AlignVCenter,
+                               tr("%1%, %2").arg(QString::number(100 * areaM2 / std::max(siteM2, 1.0), 'f', 0),
+                                                 areaText(areaM2)));
+            m_y += mm(6);
+        };
+        const QString detail = tr("Filmed with %1 cm per pixel or finer").arg(coverage.requiredCmPerPixel);
+        drawPart(CoverageColors::detailed, detail, coverage.detailedM2);
+        drawPart(CoverageColors::coarse, tr("Filmed with less detail"), coverage.coarseM2);
+        drawPart(CoverageColors::missed, tr("Never in the frame"), coverage.missedM2);
+        m_y += mm(2);
+
+        if (!coverage.gaps.isEmpty()) {
+            QStringList gaps;
+            for (qsizetype i = 0; i < std::min(coverage.gaps.size(), kMaxGaps); ++i)
+                gaps.append(tr("%1: %2").arg(QString::number(i + 1), areaText(coverage.gaps[i].areaM2)));
+            QString text = tr("Gaps in the required detail: %1.").arg(gaps.join(QStringLiteral(", ")));
+            if (coverage.gaps.size() > kMaxGaps)
+                text += QLatin1Char(' ') + tr("Smaller ones: %1.").arg(coverage.gaps.size() - kMaxGaps);
+            drawParagraph(text);
+        }
+        QString conditions = coverage.cameraText;
+        if (coverage.withoutPositionS >= 1) {
+            conditions += QLatin1Char(' ')
+                + tr("%1 s without coordinates are not counted.").arg(std::round(coverage.withoutPositionS));
+        }
+        if (coverage.withoutAngleS >= 1) {
+            conditions += QLatin1Char(' ')
+                + tr("%1 s without a camera angle are not counted.").arg(std::round(coverage.withoutAngleS));
+        }
+        drawParagraph(conditions);
+        drawParagraph(tr("Calculated from telemetry for flat ground: on slopes the error can be large. The "
+                         "camera is considered on for the whole flight. Trees, shadows and blur are not known."));
+    }
+
+    void drawMarkers()
+    {
+        if (m_report.markers.isEmpty())
+            return;
+        drawSectionTitle(tr("Markers"), mm(14));
+        for (qsizetype i = 0; i < m_report.markers.size(); ++i) {
+            const MarkerItem &marker = m_report.markers[i];
+            const QString name = marker.name.isEmpty() ? tr("Marker") : marker.name;
+            QString detail = tr("%1, %2").arg(marker.coordinate.latitude(), 0, 'f', 6)
+                                 .arg(marker.coordinate.longitude(), 0, 'f', 6);
+            if (!marker.note.isEmpty())
+                detail += QLatin1Char('\n') + marker.note;
+            drawRow(marker.timeS, name, detail, [&](const QPointF &center) { drawMarkerSign(center, i + 1); });
+        }
+    }
+
+    // A line of a list: sign, time, title and details below it.
+    template <typename DrawSign>
+    void drawRow(double timeS, const QString &title, const QString &detail, DrawSign drawSign)
+    {
+        const double textX = mm(26);
+        const double textWidth = pageWidth() - textX;
+        setFont(10, kTextColor, true);
+        const double titleHeight = textHeight(title, textWidth);
+        setFont(9, kMutedColor);
+        // A long note may continue on the next page, but its first line stays with the title.
+        const QStringList lines = detail.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        const double firstLineHeight = lines.isEmpty() ? 0 : textHeight(lines.first(), textWidth);
+        ensureSpace(titleHeight + firstLineHeight);
+
+        drawSign(QPointF(mm(3), m_y + titleHeight / 2));
+        setFont(10, kMutedColor);
+        m_painter.drawText(QRectF(mm(8), m_y, mm(17), titleHeight), Qt::AlignLeft | Qt::AlignTop,
+                           clockText(timeS));
+        setFont(10, kTextColor, true);
+        m_painter.drawText(QRectF(textX, m_y, textWidth, titleHeight), Qt::TextWordWrap, title);
+        m_y += titleHeight;
+        for (const QString &line : lines) {
+            setFont(9, kMutedColor);
+            const double height = textHeight(line, textWidth);
+            ensureSpace(height);
+            setFont(9, kMutedColor); // a new page has drawn its footer with another font
+            m_painter.drawText(QRectF(textX, m_y, textWidth, height), Qt::TextWordWrap, line);
+            m_y += height;
+        }
+        m_y += mm(3);
+    }
+
+    void drawNote()
+    {
         const QString note = tr("Times are counted from the start of the log. Heights are above the takeoff point, "
                                 "not above the ground below. Found automatically in the telemetry log: check "
                                 "important conclusions against the original data.");

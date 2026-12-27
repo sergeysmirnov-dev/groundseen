@@ -41,6 +41,8 @@ private slots:
     void nothingIsSavedWithoutAFlight();
     void brokenFileIsKeptAside();
     void siteNeedsThreeCorners();
+    void markersAreSortedAndSaved();
+    void markersCanBeChangedAndRemoved();
 };
 
 void TestFlightNotes::initTestCase()
@@ -153,6 +155,45 @@ void TestFlightNotes::siteNeedsThreeCorners()
     FlightNotes notes;
     notes.setSite(kSite.first(2));
     QVERIFY(notes.site().isEmpty());
+}
+
+void TestFlightNotes::markersAreSortedAndSaved()
+{
+    {
+        FlightReplay replay;
+        FlightNotes notes;
+        notes.setFlight(&replay);
+        QVERIFY(openAndWait(replay, kSurveyFlight));
+        notes.addMarker(kSite[1], 300, "Later", "");
+        notes.addMarker(kSite[0], 60.5, "  Крыша ", "Line 1\nLine 2");
+        notes.addMarker(QGeoCoordinate(), 60, "No place", "");
+        notes.addMarker(kSite[0], qQNaN(), "No time", "");
+    }
+    FlightReplay replay;
+    FlightNotes notes;
+    notes.setFlight(&replay);
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    const QList<MarkerItem> markers = notes.markers();
+    QCOMPARE(markers.size(), 2);
+    QCOMPARE(markers[0].name, "Крыша");
+    QCOMPARE(markers[0].note, "Line 1\nLine 2");
+    QCOMPARE(markers[0].timeS, 60.5);
+    QCOMPARE(markers[0].coordinate, kSite[0]);
+    QCOMPARE(markers[1].name, "Later");
+}
+
+void TestFlightNotes::markersCanBeChangedAndRemoved()
+{
+    FlightNotes notes;
+    notes.addMarker(kSite[0], 1, "A", "");
+    notes.addMarker(kSite[1], 2, "B", "");
+    notes.changeMarker(1, "C", "note");
+    notes.changeMarker(5, "D", "");
+    notes.removeMarker(-1);
+    notes.removeMarker(0);
+    QCOMPARE(notes.markers().size(), 1);
+    QCOMPARE(notes.markers().first().name, "C");
+    QCOMPARE(notes.markers().first().note, "note");
 }
 
 QTEST_GUILESS_MAIN(TestFlightNotes)

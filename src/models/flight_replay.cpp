@@ -8,7 +8,6 @@
 #include "core/link_quality.h"
 #include "core/mode_spans.h"
 #include "models/event_text.h"
-#include "models/flight_report.h"
 
 #include <QDateTime>
 #include <QFuture>
@@ -188,7 +187,12 @@ void FlightReplay::open(const QUrl &file)
 
 void FlightReplay::clearError()
 {
-    m_errorText.clear();
+    showError({});
+}
+
+void FlightReplay::showError(const QString &text)
+{
+    m_errorText = text;
     emit loadingChanged();
 }
 
@@ -229,29 +233,6 @@ void FlightReplay::finishLoading(LoadedFlight flight, const QString &logName)
 QDateTime FlightReplay::startTime() const
 {
     return QDateTime::fromMSecsSinceEpoch(m_range.startUs / 1000, QTimeZone::UTC);
-}
-
-QString FlightReplay::reportName() const
-{
-    return startTime().toString(QStringLiteral("'flight_'yyyy-MM-dd_HHmm'.pdf'"));
-}
-
-bool FlightReplay::saveReport(const QUrl &file)
-{
-    if (!m_vehicle)
-        return false;
-    const QString error = writePdf({.title = m_title,
-                                    .logName = m_logName,
-                                    .durationS = durationS(),
-                                    .skippedBytes = skippedBytes(),
-                                    .summary = summaryOf(*m_vehicle),
-                                    .events = m_events,
-                                    .track = m_track,
-                                    .altitudeChart = m_altitudeChart},
-                                   file.toLocalFile());
-    m_errorText = error.isEmpty() ? QString() : tr("Cannot save the report: %1").arg(error);
-    emit loadingChanged();
-    return error.isEmpty();
 }
 
 void FlightReplay::findEvents()

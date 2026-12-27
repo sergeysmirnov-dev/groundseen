@@ -14,6 +14,7 @@ qt_add_qml_module(groundseen_ui
         LimitsDialog.qml
         LineChart.qml
         Main.qml
+        MarkerDialog.qml
         OutlineBar.qml
         PlaceCard.qml
         ReadoutBar.qml

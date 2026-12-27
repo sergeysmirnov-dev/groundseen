@@ -91,13 +91,15 @@ public:
     QList<GapItem> gaps() const { return m_gaps; }
     double withoutPositionS() const { return m_track->withoutPositionS; }
     double withoutAngleS() const { return m_track->withoutAngleS; }
+    // Camera settings in one line, for the report.
+    QString cameraText() const;
 
     QList<QGeoCoordinate> frame() const { return m_frame; }
     PlaceItem place() const { return m_place; }
 
-    static QColor detailedColor() { return QColor(0x1b, 0xaf, 0x7a); }
-    static QColor coarseColor() { return QColor(0x8b, 0x6f, 0xe0); }
-    static QColor missedColor() { return QColor(0xe8, 0x59, 0x0c); }
+    static QColor detailedColor() { return CoverageColors::detailed; }
+    static QColor coarseColor() { return CoverageColors::coarse; }
+    static QColor missedColor() { return CoverageColors::missed; }
 
 signals:
     void notesChanged();

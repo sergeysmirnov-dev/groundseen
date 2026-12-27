@@ -25,6 +25,8 @@ BaseMap {
     // Ground area that the camera sees at the moment.
     property var cameraFrame: []
     property var place: QtPositioning.coordinate()
+    // Marked by the user: objects with "coordinate" and "name".
+    property alias places: placeView.model
 
     // The user is outlining a site: clicks add corners. The editor itself stays inside,
     // because the debug build of Qt 6.12.1 may stop when another file reads its properties.
@@ -32,6 +34,7 @@ BaseMap {
 
     signal markerClicked(int index)
     signal placeClicked(var coordinate)
+    signal placeMarkerClicked(int index)
     signal outlineFinished(var corners)
 
     function startOutline() {
@@ -186,6 +189,50 @@ BaseMap {
         }
     }
 
+    MapItemView {
+        id: placeView
+
+        delegate: MapQuickItem {
+            id: placeMarker
+
+            required property int index
+            required property var modelData
+
+            coordinate: modelData.coordinate
+            anchorPoint: Qt.point(11, 11)
+            z: 1
+
+            sourceItem: Rectangle {
+                objectName: "placeSign"
+                width: 22
+                height: 22
+                radius: 3
+                color: Theme.accent
+                border.color: Theme.background
+                border.width: 2
+
+                Text {
+                    anchors.centerIn: parent
+                    text: placeMarker.index + 1
+                    color: Theme.background
+                    font.pixelSize: 12
+                    font.bold: true
+                }
+                HoverHandler {
+                    id: placeHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    enabled: !root.outlining
+                    onTapped: root.placeMarkerClicked(placeMarker.index)
+                }
+                ToolTip.visible: placeHover.hovered && placeMarker.modelData.name !== ""
+                ToolTip.text: placeMarker.modelData.name
+            }
+        }
+    }
+
     MapQuickItem {
         id: vehicleItem
 
@@ -228,6 +275,7 @@ BaseMap {
         map.addMapItem(frameItem)
         map.addMapItem(trackLine)
         map.addMapItemView(markerView)
+        map.addMapItemView(placeView)
         map.addMapItem(vehicleItem)
         map.addMapItem(placeItem)
     }

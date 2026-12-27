@@ -70,15 +70,12 @@ public:
     // the new one has been read successfully.
     Q_INVOKABLE void open(const QUrl &file);
     Q_INVOKABLE void clearError();
+    // Shows a problem that has nothing to do with reading the file.
+    Q_INVOKABLE void showError(const QString &text);
     Q_INVOKABLE void seek(double timeS);
     Q_INVOKABLE void togglePlaying();
     // Moves the time cursor while playing. The screen calls it for every frame.
     Q_INVOKABLE void advance(double elapsedS);
-
-    // Writes a PDF. On failure returns false and sets errorText.
-    Q_INVOKABLE bool saveReport(const QUrl &file);
-    // File name to suggest for the report.
-    Q_INVOKABLE QString reportName() const;
 
     // Values at any moment, for reading a chart. NaN while the link is lost
     // and when the moment itself is NaN.
@@ -100,6 +97,8 @@ public:
 
     bool isLoaded() const { return m_vehicle != nullptr; }
     QString title() const { return m_title; }
+    QString logName() const { return m_logName; }
+    QDateTime startTime() const;
     double durationS() const;
     double skippedBytes() const { return double(m_flight.stats.skippedByteCount); }
     QList<QGeoCoordinate> track() const { return m_track; }
@@ -149,7 +148,6 @@ signals:
 private:
     void finishLoading(LoadedFlight flight, const QString &logName);
     void findEvents();
-    QDateTime startTime() const;
     void setPlaying(bool playing);
     groundseen::VehicleState receivedStateAt(double timeS) const;
     void moveTo(std::int64_t timestampUs);

@@ -60,6 +60,13 @@ FocusScope {
             map.showCoordinate(event.coordinate)
     }
 
+    function showMarker(index: int) {
+        const marker = coverage.notes.markers[index]
+        flight.seek(marker.timeS)
+        map.showCoordinate(marker.coordinate)
+        coverage.selectPlace(marker.coordinate)
+    }
+
     FrameAnimation {
         running: root.flight.playing
         onTriggered: root.flight.advance(frameTime)
@@ -82,9 +89,26 @@ FocusScope {
         defaultSuffix: "pdf"
         nameFilters: [qsTr("PDF documents (*.pdf)")]
         onAccepted: {
-            if (root.flight.saveReport(selectedFile))
+            const problem = report.save(selectedFile)
+            if (problem === "")
                 Qt.openUrlExternally(selectedFile)
+            else
+                root.flight.showError(qsTr("Cannot save the report: %1").arg(problem))
         }
+    }
+
+    ReportWriter {
+        id: report
+
+        coverage: root.coverage
+    }
+
+    MarkerDialog {
+        id: markerDialog
+
+        anchors.centerIn: parent
+        notes: root.coverage.notes
+        onClosed: root.takeFocus()
     }
 
     LimitsDialog {
@@ -118,7 +142,7 @@ FocusScope {
             onOpenRequested: openDialog.open()
             onLimitsRequested: limitsDialog.open()
             onReportRequested: {
-                reportDialog.selectedFile = reportDialog.currentFolder + "/" + root.flight.reportName()
+                reportDialog.selectedFile = reportDialog.currentFolder + "/" + report.suggestedName()
                 reportDialog.open()
             }
         }
@@ -136,6 +160,8 @@ FocusScope {
                     map.showCoordinate(coordinate)
                     root.coverage.selectPlace(coordinate)
                 }
+                onMarkerSelected: index => root.showMarker(index)
+                onMarkerEditRequested: index => markerDialog.edit(index)
                 onOutlineRequested: {
                     root.coverage.clearPlace()
                     map.startOutline()
@@ -159,7 +185,9 @@ FocusScope {
                     site: root.coverage.notes.site
                     cameraFrame: root.coverage.frame
                     place: root.coverage.place.coordinate
+                    places: root.coverage.notes.markers
                     onMarkerClicked: index => root.showEvent(index)
+                    onPlaceMarkerClicked: index => root.showMarker(index)
                     onOutlineFinished: corners => root.coverage.notes.site = corners
                     onClicked: root.takeFocus()
                     onPlaceClicked: coordinate => {
@@ -175,6 +203,12 @@ FocusScope {
                         anchors.margins: Theme.spacing
                         maximumHeight: parent.height - 4 * Theme.spacing
                         onMomentSelected: timeS => root.flight.seek(timeS)
+                        onMarkerRequested: {
+                            const place = root.coverage.place
+                            // A place that was never filmed gets the moment on the screen.
+                            const timeS = place.moments.length > 0 ? place.moments[0].bestS : root.flight.positionS
+                            markerDialog.add(place.coordinate, timeS)
+                        }
                     }
 
                     Label {

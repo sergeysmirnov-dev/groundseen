@@ -35,10 +35,10 @@ QRgb translucent(QColor color, int alpha)
 // Missed cells are striped, so that they differ from the others not only in color.
 QImage imageOf(const CoverageGrid &grid, double requiredCmPerPixel, bool showMissed)
 {
-    const QRgb detailed = translucent(CoverageCheck::detailedColor(), 105);
-    const QRgb coarse = translucent(CoverageCheck::coarseColor(), 120);
-    const QRgb missed[] = {translucent(CoverageCheck::missedColor(), 190),
-                           translucent(CoverageCheck::missedColor(), 90)};
+    const QRgb detailed = translucent(CoverageColors::detailed, 105);
+    const QRgb coarse = translucent(CoverageColors::coarse, 120);
+    const QRgb missed[] = {translucent(CoverageColors::missed, 190),
+                           translucent(CoverageColors::missed, 90)};
 
     QImage image(grid.columns, grid.rows, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
@@ -119,6 +119,29 @@ FlightNotes::CameraDirection CoverageCheck::cameraDirection() const
 {
     const auto chosen = m_notes ? m_notes->cameraDirection() : FlightNotes::NotConfirmed;
     return chosen == FlightNotes::NotConfirmed && anglesInLog() ? FlightNotes::FromLog : chosen;
+}
+
+QString CoverageCheck::cameraText() const
+{
+    QString direction;
+    switch (cameraDirection()) {
+    case FlightNotes::NotConfirmed:
+        return tr("The camera direction is not known.");
+    case FlightNotes::FromLog:
+        direction = tr("camera angles from the log");
+        break;
+    case FlightNotes::StraightDown:
+        direction = tr("camera straight down, as stated by the operator");
+        break;
+    case FlightNotes::FixedDown:
+        direction = tr("camera fixed to the drone and facing down, as stated by the operator");
+        break;
+    }
+    const QString angle = m_camera.fovFromLog && fovInLog()
+        ? tr("horizontal view angle from the log")
+        : tr("horizontal view angle %1°").arg(m_camera.horizontalFovDeg);
+    return tr("Video %1 x %2, %3, %4.")
+        .arg(QString::number(m_camera.imageWidthPx), QString::number(m_camera.imageHeightPx), angle, direction);
 }
 
 void CoverageCheck::setHorizontalFovDeg(double fovDeg)

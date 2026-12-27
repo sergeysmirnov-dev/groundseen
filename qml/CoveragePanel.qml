@@ -214,6 +214,10 @@ ScrollView {
             }
         }
 
+        Note {
+            visible: root.coverage.busy
+            text: qsTr("Calculating…")
+        }
         Heading {
             visible: root.coverage.available
             text: root.hasSite ? qsTr("Site, %1").arg(Theme.area(root.areaM2)) : qsTr("Filmed area")

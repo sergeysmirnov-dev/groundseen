@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <QColor>
 #include <QGeoCoordinate>
 #include <QImage>
 #include <QList>
@@ -10,6 +11,13 @@
 #include <QtQml/qqmlregistration.h>
 
 // Results of the coverage check, ready for QML. Times are seconds from the start of the flight.
+
+// The same on the map, in the panel and in the report.
+struct CoverageColors {
+    static constexpr QColor detailed{0x1b, 0xaf, 0x7a};
+    static constexpr QColor coarse{0x8b, 0x6f, 0xe0};
+    static constexpr QColor missed{0xe8, 0x59, 0x0c};
+};
 
 // Colored cells over the ground, north is up.
 struct CoverageImage {
@@ -57,6 +65,22 @@ public:
     bool detailed = false; // has the required detail
 
     bool operator==(const MomentItem &) const = default; // needed for a list property
+};
+
+// A place that the user marked, with a moment of the flight that shows it.
+struct MarkerItem {
+    Q_GADGET
+    QML_VALUE_TYPE(markerItem)
+    Q_PROPERTY(double timeS MEMBER timeS)
+    Q_PROPERTY(QGeoCoordinate coordinate MEMBER coordinate)
+    Q_PROPERTY(QString name MEMBER name)
+    Q_PROPERTY(QString note MEMBER note)
+
+public:
+    double timeS = 0;
+    QGeoCoordinate coordinate;
+    QString name;
+    QString note;
 };
 
 // A place that the user clicked on the map.

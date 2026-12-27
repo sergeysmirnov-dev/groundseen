@@ -5,11 +5,26 @@
 
 #include "core/flight_summary.h"
 #include "models/chart_data.h"
+#include "models/coverage_items.h"
 #include "models/timeline_items.h"
 
 #include <QGeoCoordinate>
 #include <QList>
 #include <QString>
+
+// How well the outlined site was filmed. Left out of the report when there is no site.
+struct CoverageReport {
+    QList<QGeoCoordinate> site;
+    CoverageImage image;
+    double requiredCmPerPixel = 0;
+    double detailedM2 = 0;
+    double coarseM2 = 0;
+    double missedM2 = 0;
+    QList<GapItem> gaps;
+    double withoutPositionS = 0;
+    double withoutAngleS = 0;
+    QString cameraText;
+};
 
 struct FlightReport {
     QString title; // date and time of the flight
@@ -20,6 +35,8 @@ struct FlightReport {
     QList<EventItem> events;
     QList<QGeoCoordinate> track;
     ChartData altitudeChart;
+    QList<MarkerItem> markers;
+    CoverageReport coverage;
 };
 
 // Writes the report as an A4 PDF. Returns an empty string or the reason of a failure.

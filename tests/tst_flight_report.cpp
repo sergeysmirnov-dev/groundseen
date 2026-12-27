@@ -1,10 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "models/coverage_check.h"
+#include "models/flight_notes.h"
 #include "models/flight_replay.h"
 #include "models/flight_report.h"
+#include "models/report_writer.h"
 
+#include <QDir>
 #include <QFile>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -29,6 +34,8 @@ class TestFlightReport : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase();
+    void cleanupTestCase();
     void surveyFlightIsSaved();
     void emptyReportIsSaved();
     void manyEventsTakeMorePages();
@@ -36,22 +43,50 @@ private slots:
     void failureIsReported();
 };
 
+void TestFlightReport::initTestCase()
+{
+    QStandardPaths::setTestModeEnabled(true);
+    // Two builds may run the same test at once and must not share a folder.
+    QCoreApplication::setApplicationName(
+        QStringLiteral("TestFlightReport-") + QDir(QCoreApplication::applicationDirPath()).dirName());
+}
+
+void TestFlightReport::cleanupTestCase()
+{
+    QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
+}
+
 void TestFlightReport::surveyFlightIsSaved()
 {
     QTemporaryDir folder;
     const QUrl file = QUrl::fromLocalFile(folder.filePath("report.pdf"));
     FlightReplay replay;
-    QVERIFY(!replay.saveReport(file));
+    FlightNotes notes;
+    notes.setFlight(&replay);
+    CoverageCheck coverage;
+    coverage.setNotes(&notes);
+    ReportWriter writer;
+    QVERIFY(!writer.save(file).isEmpty());
+    writer.setProperty("coverage", QVariant::fromValue(&coverage));
+    QVERIFY(!writer.save(file).isEmpty()); // no flight yet
 
     replay.open(QUrl::fromLocalFile(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog")));
     QVERIFY(QTest::qWaitFor([&replay] { return !replay.isLoading(); }));
-    QCOMPARE(replay.reportName(), "flight_2026-05-12_1030.pdf");
-    QVERIFY(replay.saveReport(file));
-    QVERIFY(pageCount(file.toLocalFile()) >= 1);
-    QVERIFY(replay.errorText().isEmpty());
+    QCOMPARE(writer.suggestedName(), "flight_2026-05-12_1030.pdf");
+    QCOMPARE(writer.save(file), QString());
+    const int plainPages = pageCount(file.toLocalFile());
+    QVERIFY(plainPages >= 1);
 
-    QVERIFY(!replay.saveReport(QUrl::fromLocalFile(folder.filePath("missing/report.pdf"))));
-    QVERIFY(!replay.errorText().isEmpty());
+    // A site and a marker add their own parts.
+    const QGeoCoordinate corner(-35.3633, 149.1652);
+    notes.setSite({corner, corner.atDistanceAndAzimuth(100, 90), corner.atDistanceAndAzimuth(100, 0)});
+    notes.addMarker(corner, 60, "Roof", "Look again");
+    QVERIFY(!writer.save(file).isEmpty()); // the numbers are not ready
+    QVERIFY(QTest::qWaitFor([&coverage] { return !coverage.isBusy(); }, 20'000));
+    QCOMPARE(writer.save(file), QString());
+    QVERIFY(pageCount(file.toLocalFile()) > plainPages);
+
+    QVERIFY(!writer.save(QUrl::fromLocalFile(folder.filePath("missing/report.pdf"))).isEmpty());
 }
 
 void TestFlightReport::emptyReportIsSaved()
