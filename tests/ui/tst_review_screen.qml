@@ -118,6 +118,7 @@ Item {
                 const russian = item === "russianItem"
                 compare(speech.code, russian ? "ru" : "en")
                 compare(findChild(screen, "limitsButton").text, russian ? "Пороги…" : "Limits…")
+                compare(findChild(screen, "detailBox").displayText, russian ? "5,0" : "5.0")
                 compare(replay.events[0].title === eventTitle, !russian)
                 compare(replay.phases[0].name === phaseName, !russian)
                 compare(replay.title === flightTitle, !russian)
@@ -306,6 +307,7 @@ Item {
             clickItem("outlineButton")
             const map = findChild(screen, "flightMap")
             verify(map.outlining)
+            verify(!findChild(screen, "mapButton").visible)
             clickMap(-150, -90)
             clickMap(200, -90)
             clickMap(200, 80)

@@ -252,6 +252,7 @@ FocusScope {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.margins: Theme.spacing
+                        visible: !map.outlining // in a narrow window the hint needs this place
                         focusPolicy: Qt.TabFocus
                         text: qsTr("Map…")
                         onClicked: mapPanel.visible ? mapPanel.close() : mapPanel.open()

@@ -182,6 +182,8 @@ ScrollView {
             to: 1000
             stepSize: value < 20 ? 1 : 5
             value: Math.round(root.coverage.requiredCmPerPixel * 10)
+            // Nothing but a new locale makes the box write its text again after a change of language.
+            locale: Qt.locale(Theme.decimalMark === "," ? "ru" : "en")
             textFromValue: value => Theme.number(value / 10, 1)
             valueFromText: text => Math.round(Number(text.replace(",", ".")) * 10)
             validator: RegularExpressionValidator {
