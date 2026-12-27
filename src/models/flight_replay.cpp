@@ -7,6 +7,7 @@
 #include "core/flight_summary.h"
 #include "core/link_quality.h"
 #include "core/mode_spans.h"
+#include "mavlink/message_decoder.h"
 #include "models/event_text.h"
 
 #include <QDateTime>
@@ -31,6 +32,7 @@ constexpr double kUnknown = std::numeric_limits<double>::quiet_NaN();
 constexpr std::size_t kChartIntervals = 600;
 constexpr double kMinTrackStepM = 1;
 constexpr int kMaxTimeMarks = 10;
+constexpr std::int64_t kRefreshIntervalUs = 1'000'000;
 
 double secondsBetween(std::int64_t startUs, std::int64_t endUs)
 {
@@ -40,14 +42,6 @@ double secondsBetween(std::int64_t startUs, std::int64_t endUs)
 QGeoCoordinate coordinateOf(const PositionSample &sample)
 {
     return QGeoCoordinate(sample.latitudeDeg, sample.longitudeDeg);
-}
-
-QList<QGeoCoordinate> trackOf(const VehicleData &vehicle)
-{
-    QList<QGeoCoordinate> track;
-    for (const PositionSample &sample : simplifiedTrack(vehicle.positions.samples(), kMinTrackStepM))
-        track.append(coordinateOf(sample));
-    return track;
 }
 
 // valueOf returns NaN for samples that should not be drawn. Gaps are sorted by time.
@@ -167,6 +161,8 @@ FlightReplay::FlightReplay(QObject *parent) : QObject(parent) {}
 
 void FlightReplay::open(const QUrl &file)
 {
+    if (m_live)
+        return;
     const int request = ++m_lastRequest;
     m_loading = true;
     m_errorText.clear();
@@ -205,12 +201,29 @@ void FlightReplay::finishLoading(LoadedFlight flight, const QString &logName)
         m_flight = std::move(flight);
         m_logName = logName;
         m_vehicle = m_flight.store.mainVehicle();
-        m_range = m_vehicle->timeRange().value_or(TimeRange{});
-        m_track = trackOf(*m_vehicle);
-        m_modes = modesOf(*m_vehicle, m_range.startUs);
-        m_messages = messagesOf(*m_vehicle, m_range.startUs);
+        showFlight();
+    }
+    emit loadingChanged();
+}
+
+// Shows another flight from its beginning, or an empty screen.
+void FlightReplay::showFlight()
+{
+    m_range = m_vehicle ? m_vehicle->timeRange().value_or(TimeRange{}) : TimeRange{};
+    m_positionUs = m_range.startUs;
+    m_state = m_vehicle ? stateAt(*m_vehicle, m_positionUs) : VehicleState{};
+    showData();
+    emit flightChanged();
+    emit flightIdChanged();
+    emit positionChanged();
+}
+
+void FlightReplay::showData()
+{
+    if (m_vehicle) {
         const std::vector<TimeRange> gaps = linkGaps(*m_vehicle);
         const auto &motion = m_vehicle->motion.samples();
+        m_modes = modesOf(*m_vehicle, m_range.startUs);
         m_altitudeChart = chartOf(motion, m_range, gaps, [](const MotionSample &sample) {
             return sample.altitudeAboveHomeM;
         });
@@ -219,18 +232,120 @@ void FlightReplay::finishLoading(LoadedFlight flight, const QString &logName)
         m_batteryChart = chartOf(m_vehicle->batteries.samples(), m_range, gaps, percentOf);
         m_linkChart = chartOf(linkSamplesOf(*m_vehicle, m_range), m_range, gaps,
                               [](const LinkSample &sample) { return sample.percent; });
-        m_positionUs = m_range.startUs;
-        m_state = stateAt(*m_vehicle, m_positionUs);
-        makeTexts();
-        emit flightChanged();
-        findEvents();
-        emit positionChanged();
+    } else {
+        m_modes.clear();
+        m_altitudeChart = m_speedChart = m_batteryChart = m_linkChart = {};
     }
+    makeTexts();
+    emit dataChanged();
+
+    // A list on the screen loses its place when it is replaced, so only real changes count.
+    const QList<MessageItem> messages =
+        m_vehicle ? messagesOf(*m_vehicle, m_range.startUs) : QList<MessageItem>();
+    if (m_messages != messages) {
+        m_messages = messages;
+        emit messagesChanged();
+    }
+    findEvents();
+}
+
+void FlightReplay::startLive()
+{
+    if (m_live)
+        return;
+    ++m_lastRequest; // a file that is still being read is not needed any more
+    m_loading = false;
+    m_errorText.clear();
     emit loadingChanged();
+    setPlaying(false);
+    m_live = true;
+    emit liveChanged();
+    m_flight = {};
+    m_logName.clear();
+    m_vehicle = m_liveVehicle = nullptr;
+    showFlight();
+    setFollowing(true);
+}
+
+void FlightReplay::addLive(const std::vector<ReceivedMessage> &messages, std::int64_t nowUs)
+{
+    if (!m_live)
+        return;
+    for (const ReceivedMessage &received : messages)
+        decodeMessage(received.timestampUs, received.message, m_flight.store);
+
+    const bool isFirst = !m_vehicle;
+    if (isFirst) {
+        // The first drone stays even when another one sends more.
+        for (const auto &[systemId, vehicle] : m_flight.store.vehicles()) {
+            if (!vehicle.heartbeats.samples().empty()) {
+                m_vehicle = m_liveVehicle = &m_flight.store.vehicle(systemId);
+                break;
+            }
+        }
+        if (!m_vehicle)
+            return;
+    }
+    m_liveVehicle->listenedUntilUs = nowUs;
+    if (isFirst) {
+        showFlight();
+    } else {
+        m_range = m_vehicle->timeRange().value_or(TimeRange{});
+    }
+    // Also when the cursor stays: the state points to samples, and they have moved in memory.
+    moveTo(m_following ? m_range.endUs : m_positionUs);
+
+    if (nowUs < m_nextRefreshUs)
+        return;
+    if (!isFirst)
+        showData();
+    m_nextRefreshUs = nowUs + kRefreshIntervalUs;
+}
+
+void FlightReplay::setLiveId(const QString &id)
+{
+    if (!m_live || m_flight.id == id)
+        return;
+    m_flight.id = id;
+    emit flightIdChanged();
+}
+
+void FlightReplay::finishLive()
+{
+    if (!m_live)
+        return;
+    m_live = false;
+    setFollowing(false);
+    m_nextRefreshUs = 0;
+    if (m_vehicle) {
+        // From here on the flight is the same as after opening its log.
+        m_liveVehicle->listenedUntilUs = silenceEndUs(*m_vehicle, m_liveVehicle->listenedUntilUs);
+        m_liveVehicle = nullptr;
+        m_range = m_vehicle->timeRange().value_or(TimeRange{});
+        moveTo(m_positionUs);
+        showData();
+    }
+    emit liveChanged();
+}
+
+QList<QGeoCoordinate> FlightReplay::track() const
+{
+    QList<QGeoCoordinate> track;
+    if (m_vehicle) {
+        for (const PositionSample &sample : simplifiedTrack(m_vehicle->positions.samples(), kMinTrackStepM))
+            track.append(coordinateOf(sample));
+    }
+    return track;
 }
 
 void FlightReplay::makeTexts()
 {
+    if (!m_vehicle) {
+        m_title.clear();
+        m_phases.clear();
+        emit textsChanged();
+        return;
+    }
     m_title = QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
     m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
     emit textsChanged();
@@ -251,11 +366,11 @@ QDateTime FlightReplay::startTime() const
 
 void FlightReplay::findEvents()
 {
-    m_events.clear();
+    QList<EventItem> items;
     if (m_vehicle) {
         const std::vector<FlightEvent> events = analyseFlight(*m_vehicle, m_settings);
         for (const FlightEvent &event : events) {
-            m_events.append({
+            items.append({
                 .timeS = secondsBetween(m_range.startUs, event.range.startUs),
                 .endS = secondsBetween(m_range.startUs, event.range.endUs),
                 .warning = event.severity == Severity::Warning,
@@ -265,6 +380,9 @@ void FlightReplay::findEvents()
             });
         }
     }
+    if (m_events == items)
+        return;
+    m_events = items;
     emit eventsChanged();
 }
 
@@ -305,8 +423,10 @@ void FlightReplay::moveTo(std::int64_t timestampUs)
 
 void FlightReplay::seek(double timeS)
 {
-    if (!std::isnan(timeS))
-        moveTo(timestampAt(timeS));
+    if (std::isnan(timeS))
+        return;
+    moveTo(timestampAt(timeS));
+    setFollowing(m_live && m_positionUs >= m_range.endUs);
 }
 
 std::int64_t FlightReplay::timestampAt(double timeS) const
@@ -364,16 +484,30 @@ void FlightReplay::advance(double elapsedS)
         return;
     seek(positionS() + elapsedS * m_playbackSpeed);
     if (m_positionUs >= m_range.endUs)
-        setPlaying(false);
+        setPlaying(false); // a live flight is followed from here
 }
 
 void FlightReplay::togglePlaying()
 {
     if (!m_vehicle)
         return;
+    if (m_following) {
+        setFollowing(false);
+        return;
+    }
     if (!m_playing && m_positionUs >= m_range.endUs)
         moveTo(m_range.startUs);
     setPlaying(!m_playing);
+}
+
+void FlightReplay::setFollowing(bool following)
+{
+    if (following)
+        setPlaying(false);
+    if (m_following == following)
+        return;
+    m_following = following;
+    emit followingChanged();
 }
 
 void FlightReplay::setPlaying(bool playing)

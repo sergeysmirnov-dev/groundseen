@@ -29,10 +29,10 @@ void TestLanguage::textsAndNumbersFollowTheLanguage()
 
     Language language;
     language.setCode(QStringLiteral("ru"));
-    QCOMPARE(eventTitle(event), QStringLiteral("GPS пропал до конца записи"));
+    QCOMPARE(eventTitle(event), QStringLiteral("GPS пропал и не вернулся"));
     QCOMPARE(numberText(12345.5, 1), QStringLiteral("12345,5"));
     language.setCode(QStringLiteral("en"));
-    QCOMPARE(eventTitle(event), QStringLiteral("GPS lost until the end of the log"));
+    QCOMPARE(eventTitle(event), QStringLiteral("GPS lost and not regained"));
     QCOMPARE(numberText(12345.5, 1), QStringLiteral("12345.5"));
 }
 

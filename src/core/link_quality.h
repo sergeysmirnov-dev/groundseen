@@ -19,8 +19,12 @@ inline constexpr std::int64_t kLinkTimeoutUs = 3'000'000;
 [[nodiscard]] std::optional<double> linkQualityPercent(const VehicleData &vehicle,
                                                        std::int64_t timestampUs);
 
-// Periods longer than the timeout without a single packet, from the last packet
-// before the gap to the first one after it.
+// Periods longer than the timeout without a single packet, from the last packet before
+// the gap to the first one after it, or to the moment when the station stopped listening.
 [[nodiscard]] std::vector<TimeRange> linkGaps(const VehicleData &vehicle);
+
+// How much of the silence after the last packet belongs to the flight. A few seconds show
+// that a flying vehicle was lost; after landing it is simply switched off.
+[[nodiscard]] std::int64_t silenceEndUs(const VehicleData &vehicle, std::int64_t listenedUntilUs);
 
 } // namespace groundseen

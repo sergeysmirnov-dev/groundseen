@@ -39,6 +39,8 @@ private slots:
     void silenceHasNoQuality();
     void longSilenceIsAGap();
     void shortSilenceIsNotAGap();
+    void silenceAtTheEndIsAGap();
+    void onlyAFlyingDroneIsMissed();
     void modeLastsUntilTheNextOne();
 };
 
@@ -107,6 +109,31 @@ void TestLinkQuality::shortSilenceIsNotAGap()
     addPacket(vehicle, 1, 0);
     addPacket(vehicle, 4, 1);
     QVERIFY(linkGaps(vehicle).empty());
+}
+
+void TestLinkQuality::silenceAtTheEndIsAGap()
+{
+    VehicleData vehicle;
+    addPacket(vehicle, 0, 0);
+    vehicle.listenedUntilUs = 3 * kSecondUs;
+    QVERIFY(linkGaps(vehicle).empty());
+    vehicle.listenedUntilUs = 4 * kSecondUs;
+    QCOMPARE(linkGaps(vehicle).size(), 1u);
+    QCOMPARE(linkGaps(vehicle).front(), (TimeRange{0, 4 * kSecondUs}));
+    QCOMPARE(vehicle.timeRange()->endUs, 4 * kSecondUs);
+}
+
+void TestLinkQuality::onlyAFlyingDroneIsMissed()
+{
+    VehicleData vehicle;
+    QCOMPARE(silenceEndUs(vehicle, 100 * kSecondUs), 0);
+    addPacket(vehicle, 5, 0);
+    vehicle.heartbeats.append({.timestampUs = 5 * kSecondUs, .modeName = "LAND", .armed = true});
+    QCOMPARE(silenceEndUs(vehicle, 100 * kSecondUs), 15 * kSecondUs);
+    QCOMPARE(silenceEndUs(vehicle, 9 * kSecondUs), 9 * kSecondUs);
+    addPacket(vehicle, 6, 1);
+    vehicle.heartbeats.append({.timestampUs = 6 * kSecondUs, .modeName = "LAND", .armed = false});
+    QCOMPARE(silenceEndUs(vehicle, 100 * kSecondUs), 0);
 }
 
 void TestLinkQuality::modeLastsUntilTheNextOne()

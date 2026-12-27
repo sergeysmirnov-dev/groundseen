@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "live_flight.h"
 #include "models/flight_replay.h"
 
 #include <QLocale>
@@ -44,6 +45,10 @@ private slots:
     void seekStaysInsideTheFlight();
     void failedOpenKeepsTheFlight();
     void lastOpenedFileWins();
+    void liveFlightEqualsItsLog();
+    void liveFlightIsFollowed();
+    void silenceOfALiveFlightIsShown();
+    void liveFlightReplacesTheOpenOne();
 };
 
 void TestFlightReplay::emptyReplayIsHarmless()
@@ -299,6 +304,106 @@ void TestFlightReplay::lastOpenedFileWins()
     QVERIFY(replay.isLoaded());
     QVERIFY(replay.errorText().isEmpty());
     QCOMPARE(flightChanged.count(), 1);
+}
+
+void TestFlightReplay::liveFlightEqualsItsLog()
+{
+    FlightReplay recorded;
+    QVERIFY(openAndWait(recorded, kSurveyFlight));
+
+    FlightReplay live;
+    LiveFlight flight(kSurveyFlight);
+    live.startLive();
+    QVERIFY(live.isLive());
+    QVERIFY(!live.isLoaded());
+    flight.sendUntil(live, recorded.durationS());
+    live.finishLive();
+
+    QVERIFY(!live.isLive());
+    QCOMPARE(live.durationS(), recorded.durationS());
+    QCOMPARE(live.title(), recorded.title());
+    QCOMPARE(live.altitudeChart().segments, recorded.altitudeChart().segments);
+    QCOMPARE(live.linkChart().segments, recorded.linkChart().segments);
+    QCOMPARE(live.modes(), recorded.modes());
+    QCOMPARE(live.phases(), recorded.phases());
+    QCOMPARE(live.messages(), recorded.messages());
+    QCOMPARE(live.events(), recorded.events());
+    QCOMPARE(live.track(), recorded.track());
+}
+
+void TestFlightReplay::liveFlightIsFollowed()
+{
+    FlightReplay replay;
+    LiveFlight flight(kSurveyFlight);
+    replay.startLive();
+    flight.sendUntil(replay, 100);
+    QVERIFY(replay.isLoaded());
+    QVERIFY(replay.isFollowing());
+    QCOMPARE(replay.positionS(), 100.0);
+    QCOMPARE(replay.mode(), QStringLiteral("AUTO"));
+
+    // Looking back does not stop the flight.
+    replay.seek(20);
+    QVERIFY(!replay.isFollowing());
+    flight.sendUntil(replay, 110);
+    QCOMPARE(replay.positionS(), 20.0);
+    QCOMPARE(replay.durationS(), 110.0);
+    QCOMPARE(replay.mode(), QStringLiteral("GUIDED"));
+
+    // Playing catches up with the flight and follows it again.
+    replay.togglePlaying();
+    QVERIFY(replay.isPlaying());
+    replay.advance(200);
+    QVERIFY(!replay.isPlaying());
+    QVERIFY(replay.isFollowing());
+
+    // The pause button keeps the current moment on the screen.
+    replay.togglePlaying();
+    QVERIFY(!replay.isFollowing());
+    flight.sendUntil(replay, 115);
+    QCOMPARE(replay.positionS(), 110.0);
+
+    replay.finishLive();
+    replay.seek(replay.durationS());
+    QVERIFY(!replay.isFollowing());
+}
+
+void TestFlightReplay::silenceOfALiveFlightIsShown()
+{
+    const auto isLoss = [](const EventItem &event) { return event.title.startsWith("Link lost"); };
+    FlightReplay replay;
+    LiveFlight flight(kSurveyFlight);
+    replay.startLive();
+    flight.sendUntil(replay, 702.5); // the link is lost at 700 s
+    QVERIFY(!replay.isLinkLost());
+    QVERIFY(std::ranges::none_of(replay.events(), isLoss));
+    flight.sendUntil(replay, 706);
+    QVERIFY(replay.isLinkLost());
+    QCOMPARE(replay.positionS(), 706.0);
+    QVERIFY(std::ranges::any_of(replay.events(), isLoss));
+    flight.sendUntil(replay, 712);
+    QVERIFY(!replay.isLinkLost());
+    QVERIFY(std::ranges::none_of(replay.events(), isLoss));
+}
+
+void TestFlightReplay::liveFlightReplacesTheOpenOne()
+{
+    FlightReplay replay;
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    replay.seek(100);
+    replay.startLive();
+    QVERIFY(!replay.isLoaded());
+    QCOMPARE(replay.title(), QString());
+    QVERIFY(replay.events().isEmpty());
+    QVERIFY(replay.messages().isEmpty());
+    QCOMPARE(replay.positionS(), 0.0);
+    // A file would throw the flight away.
+    replay.open(QUrl::fromLocalFile(kSurveyFlight));
+    QVERIFY(!replay.isLoading());
+    replay.finishLive();
+    QVERIFY(!replay.isLoaded());
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    QVERIFY(replay.isLoaded());
 }
 
 QTEST_GUILESS_MAIN(TestFlightReplay)

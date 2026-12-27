@@ -73,10 +73,11 @@ QString eventTitle(const FlightEvent &event)
     case EventType::LowBattery:
         return EventText::tr("Battery below %1%").arg(wholeNumber(event.threshold));
     case EventType::GpsLost:
-        return event.lastsToEnd ? EventText::tr("GPS lost until the end of the log")
+        return event.lastsToEnd ? EventText::tr("GPS lost and not regained")
                                 : EventText::tr("GPS lost for %1").arg(durationText(event));
     case EventType::LinkLost:
-        return EventText::tr("No link for %1").arg(durationText(event));
+        return event.lastsToEnd ? EventText::tr("Link lost and not regained")
+                                : EventText::tr("No link for %1").arg(durationText(event));
     case EventType::AutopilotError:
         return EventText::tr("Autopilot: %1").arg(text(event.text));
     case EventType::ModeChange:
@@ -107,7 +108,9 @@ QString eventDetail(const FlightEvent &event, const std::vector<FlightEvent> &al
         return warning.isEmpty() ? before : before + QStringLiteral(". ") + warning;
     }
     case EventType::HighAltitude:
-        return EventText::tr("Up to %1 m, lasted %2").arg(wholeNumber(event.value), durationText(event));
+        return event.lastsToEnd
+            ? EventText::tr("Up to %1 m").arg(wholeNumber(event.value))
+            : EventText::tr("Up to %1 m, lasted %2").arg(wholeNumber(event.value), durationText(event));
     }
     return {};
 }

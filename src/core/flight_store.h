@@ -96,6 +96,8 @@ struct VehicleData {
     TimeSeries<HeartbeatSample> heartbeats;
     TimeSeries<MessageSample> messages;
     TimeSeries<PacketSample> packets;
+    // The station was still listening at this moment. Makes silence at the end visible.
+    std::int64_t listenedUntilUs = 0;
 
     // Empty when the vehicle sent nothing we understand.
     [[nodiscard]] std::optional<TimeRange> timeRange() const;

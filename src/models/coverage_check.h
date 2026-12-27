@@ -12,6 +12,7 @@
 #include <QGeoCoordinate>
 #include <QList>
 #include <QObject>
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QtQml/qqmlregistration.h>
 
@@ -82,7 +83,7 @@ public:
     bool fovInLog() const;
     FlightNotes::CameraDirection cameraDirection() const;
 
-    bool isBusy() const { return m_updatePending || m_running; }
+    bool isBusy() const { return m_updatePending || (m_running && !m_growing); }
     bool isAvailable() const { return !m_grid.cmPerPixel.empty(); }
     CoverageImage coverage() const { return m_coverage; }
     double detailedM2() const { return m_summary.detailedM2; }
@@ -114,6 +115,8 @@ signals:
 
 private:
     const groundseen::VehicleData *vehicle() const;
+    void followFlight();
+    void followData();
     void requestUpdate();
     void update();
     void startWorker();
@@ -137,4 +140,8 @@ private:
     bool m_updatePending = false; // waits for the event loop, so that several changes count as one
     bool m_running = false;
     bool m_outdated = false; // something changed while the worker was running
+    bool m_growing = false; // the worker only adds new data of a live flight
+    QElapsedTimer m_sinceStart;
+    QElapsedTimer m_sinceFinish;
+    qint64 m_lastDurationMs = 0;
 };

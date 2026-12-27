@@ -130,10 +130,16 @@ std::vector<FlightEvent> LinkLostRule::findEvents(const VehicleData &vehicle) co
 {
     std::vector<FlightEvent> events;
     const auto &positions = vehicle.positions.samples();
+    const auto &heartbeats = vehicle.heartbeats.samples();
     for (const TimeRange &gap : linkGaps(vehicle)) {
+        const bool lastsToEnd = gap.endUs == vehicle.listenedUntilUs;
+        // A drone that has landed is switched off sooner or later.
+        if (lastsToEnd && !heartbeats.empty() && !heartbeats.back().armed)
+            continue;
         FlightEvent event;
         event.type = EventType::LinkLost;
         event.range = gap;
+        event.lastsToEnd = lastsToEnd;
         const PositionSample *before = vehicle.positions.latestAt(gap.startUs);
         const auto after = std::ranges::lower_bound(positions, gap.endUs, {}, &PositionSample::timestampUs);
         if (before && after != positions.end())

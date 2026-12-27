@@ -55,7 +55,19 @@ std::vector<TimeRange> linkGaps(const VehicleData &vehicle)
             gaps.push_back({previous->timestampUs, packet.timestampUs});
         previous = &packet;
     }
+    if (previous && vehicle.listenedUntilUs - previous->timestampUs > kLinkTimeoutUs)
+        gaps.push_back({previous->timestampUs, vehicle.listenedUntilUs});
     return gaps;
+}
+
+std::int64_t silenceEndUs(const VehicleData &vehicle, std::int64_t listenedUntilUs)
+{
+    constexpr std::int64_t maxSilenceUs = 10'000'000;
+    const auto &packets = vehicle.packets.samples();
+    const auto &heartbeats = vehicle.heartbeats.samples();
+    if (packets.empty() || heartbeats.empty() || !heartbeats.back().armed)
+        return 0;
+    return std::min(listenedUntilUs, packets.back().timestampUs + maxSilenceUs);
 }
 
 } // namespace groundseen

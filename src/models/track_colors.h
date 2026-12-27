@@ -48,6 +48,8 @@ class TrackColors : public QObject
     Q_PROPERTY(FlightReplay *flight READ flight WRITE setFlight NOTIFY flightChanged REQUIRED)
     Q_PROPERTY(ColorBy colorBy READ colorBy WRITE setColorBy NOTIFY colorByChanged)
     Q_PROPERTY(QList<TrackPieceItem> pieces READ pieces NOTIFY piecesChanged)
+    // The newest part of a live flight. The pieces change only now and then.
+    Q_PROPERTY(TrackPieceItem tail READ tail NOTIFY tailChanged)
     // Empty when the track has one color.
     Q_PROPERTY(QList<LegendItem> legend READ legend NOTIFY piecesChanged)
 
@@ -66,19 +68,24 @@ public:
     Q_INVOKABLE void retranslate() { update(); }
 
     QList<TrackPieceItem> pieces() const { return m_pieces; }
+    TrackPieceItem tail() const { return m_tail; }
     QList<LegendItem> legend() const { return m_legend; }
 
 signals:
     void flightChanged();
     void colorByChanged();
     void piecesChanged();
+    void tailChanged();
 
 private:
     void update();
+    void followData();
     void addPiece(std::span<const groundseen::PositionSample> positions, const QColor &color);
 
     QPointer<FlightReplay> m_flight;
     ColorBy m_colorBy = OneColor;
     QList<TrackPieceItem> m_pieces;
+    TrackPieceItem m_tail;
+    std::size_t m_drawnCount = 0; // positions that are already in the pieces
     QList<LegendItem> m_legend;
 };

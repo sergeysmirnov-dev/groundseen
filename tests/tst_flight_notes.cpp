@@ -104,17 +104,17 @@ void TestFlightNotes::otherFlightHasItsOwnNotes()
     QTemporaryDir folder;
     QFile original(kSurveyFlight);
     QVERIFY(original.open(QIODevice::ReadOnly));
-    QFile shorter(folder.filePath("shorter.tlog"));
-    QVERIFY(shorter.open(QIODevice::WriteOnly));
-    shorter.write(original.readAll().first(100'000));
-    shorter.close();
+    QFile later(folder.filePath("later.tlog"));
+    QVERIFY(later.open(QIODevice::WriteOnly));
+    later.write(original.readAll().sliced(100'000));
+    later.close();
 
     FlightReplay replay;
     FlightNotes notes;
     notes.setFlight(&replay);
     QVERIFY(openAndWait(replay, kSurveyFlight));
     notes.setSite(kSite);
-    QVERIFY(openAndWait(replay, shorter.fileName()));
+    QVERIFY(openAndWait(replay, later.fileName()));
     QVERIFY(notes.site().isEmpty());
     QVERIFY(openAndWait(replay, kSurveyFlight));
     QCOMPARE(notes.site(), kSite);

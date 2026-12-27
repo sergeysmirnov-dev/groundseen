@@ -22,6 +22,8 @@ public:
     QString name;
     double startS = 0;
     double endS = 0;
+
+    bool operator==(const TimelineSpan &) const = default;
 };
 
 struct EventItem {
@@ -41,6 +43,8 @@ public:
     QString title;
     QString detail;
     QGeoCoordinate coordinate; // invalid when unknown
+
+    bool operator==(const EventItem &) const = default;
 };
 
 struct MessageItem {
@@ -54,4 +58,6 @@ public:
     double timeS = 0;
     bool warning = false;
     QString text;
+
+    bool operator==(const MessageItem &) const = default;
 };

@@ -21,6 +21,7 @@ constexpr std::array<QColor, 5> kStepColors = {
     QColor(0x17, 0x57, 0xac), QColor(0x23, 0x70, 0xcd), QColor(0x33, 0x8c, 0xed),
     QColor(0x6a, 0xab, 0xf1), QColor(0xb6, 0xd5, 0xf8),
 };
+constexpr double kMinStepM = 1;
 constexpr QColor kUnknownColor(0x8c, 0x8c, 0x8c);
 constexpr QColor kOneColor(0x17, 0x69, 0xc4);
 
@@ -57,8 +58,11 @@ void TrackColors::setFlight(FlightReplay *flight)
     if (m_flight)
         m_flight->disconnect(this);
     m_flight = flight;
-    if (m_flight)
+    if (m_flight) {
         connect(m_flight, &FlightReplay::flightChanged, this, &TrackColors::update);
+        connect(m_flight, &FlightReplay::liveChanged, this, &TrackColors::update);
+        connect(m_flight, &FlightReplay::dataChanged, this, &TrackColors::followData);
+    }
     emit flightChanged();
     update();
 }
@@ -74,7 +78,6 @@ void TrackColors::setColorBy(ColorBy colorBy)
 
 void TrackColors::addPiece(std::span<const PositionSample> positions, const QColor &color)
 {
-    constexpr double kMinStepM = 1;
     constexpr qsizetype kMaxPoints = 500;
     std::vector<PositionSample> points = simplifiedTrack(positions, kMinStepM);
     points.push_back(positions.back()); // the next piece starts here
@@ -89,6 +92,28 @@ void TrackColors::addPiece(std::span<const PositionSample> positions, const QCol
     }
     if (path.size() > 1)
         m_pieces.append({.path = path, .color = color});
+}
+
+void TrackColors::followData()
+{
+    constexpr std::int64_t kTailUs = 30'000'000;
+    const VehicleData *vehicle = m_flight->vehicle();
+    if (!m_flight->isLive() || !vehicle)
+        return;
+    const std::span<const PositionSample> positions = vehicle->positions.samples();
+    if (positions.size() <= m_drawnCount)
+        return;
+    // The tail starts with the last point that is already drawn.
+    const std::size_t first = m_drawnCount > 0 ? m_drawnCount - 1 : 0;
+    if (positions.back().timestampUs - positions[first].timestampUs > kTailUs) {
+        update();
+        return;
+    }
+    m_tail.path.clear();
+    for (const PositionSample &position : simplifiedTrack(positions.subspan(first), kMinStepM))
+        m_tail.path.append(QGeoCoordinate(position.latitudeDeg, position.longitudeDeg));
+    m_tail.color = m_colorBy == OneColor ? kOneColor : m_pieces.isEmpty() ? kUnknownColor : m_pieces.last().color;
+    emit tailChanged();
 }
 
 void TrackColors::update()
@@ -118,5 +143,8 @@ void TrackColors::update()
         if (std::ranges::any_of(coloring.pieces, [](const TrackPiece &piece) { return piece.step < 0; }))
             m_legend.append({.text = tr("no data"), .color = kUnknownColor});
     }
+    m_drawnCount = vehicle ? vehicle->positions.samples().size() : 0;
+    m_tail = {};
     emit piecesChanged();
+    emit tailChanged();
 }

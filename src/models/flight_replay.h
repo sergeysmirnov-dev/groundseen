@@ -8,6 +8,7 @@
 #include "core/vehicle_state.h"
 #include "models/flight_loader.h"
 #include "models/timeline_items.h"
+#include "sources/udp_link.h"
 
 #include <QDateTime>
 #include <QGeoCoordinate>
@@ -15,8 +16,11 @@
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
-// A recorded flight for QML: the whole flight as track and charts, and the state
-// of the drone at the time cursor. Unknown numbers are NaN, an unknown count is -1.
+#include <vector>
+
+// A flight for QML: the whole flight as track and charts, and the state of the drone at the
+// time cursor. It comes from a log or grows while the drone is in the air.
+// Unknown numbers are NaN, an unknown count is -1.
 class FlightReplay : public QObject
 {
     Q_OBJECT
@@ -27,17 +31,17 @@ class FlightReplay : public QObject
 
     Q_PROPERTY(bool loaded READ isLoaded NOTIFY flightChanged)
     Q_PROPERTY(QString title READ title NOTIFY textsChanged)
-    Q_PROPERTY(double durationS READ durationS NOTIFY flightChanged)
-    Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY flightChanged)
-    Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY flightChanged)
+    Q_PROPERTY(double durationS READ durationS NOTIFY dataChanged)
+    Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY dataChanged)
+    Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY dataChanged)
     Q_PROPERTY(QList<TimelineSpan> phases READ phases NOTIFY textsChanged)
-    Q_PROPERTY(QList<MessageItem> messages READ messages NOTIFY flightChanged)
-    Q_PROPERTY(QList<TimelineSpan> modes READ modes NOTIFY flightChanged)
-    Q_PROPERTY(double timeMarkStepS READ timeMarkStepS NOTIFY flightChanged)
-    Q_PROPERTY(ChartData altitudeChart READ altitudeChart NOTIFY flightChanged)
-    Q_PROPERTY(ChartData speedChart READ speedChart NOTIFY flightChanged)
-    Q_PROPERTY(ChartData batteryChart READ batteryChart NOTIFY flightChanged)
-    Q_PROPERTY(ChartData linkChart READ linkChart NOTIFY flightChanged)
+    Q_PROPERTY(QList<MessageItem> messages READ messages NOTIFY messagesChanged)
+    Q_PROPERTY(QList<TimelineSpan> modes READ modes NOTIFY dataChanged)
+    Q_PROPERTY(double timeMarkStepS READ timeMarkStepS NOTIFY dataChanged)
+    Q_PROPERTY(ChartData altitudeChart READ altitudeChart NOTIFY dataChanged)
+    Q_PROPERTY(ChartData speedChart READ speedChart NOTIFY dataChanged)
+    Q_PROPERTY(ChartData batteryChart READ batteryChart NOTIFY dataChanged)
+    Q_PROPERTY(ChartData linkChart READ linkChart NOTIFY dataChanged)
 
     Q_PROPERTY(QList<EventItem> events READ events NOTIFY eventsChanged)
     Q_PROPERTY(int warningCount READ warningCount NOTIFY eventsChanged)
@@ -45,6 +49,10 @@ class FlightReplay : public QObject
     Q_PROPERTY(int batteryLimitPercent READ batteryLimitPercent WRITE setBatteryLimitPercent NOTIFY limitsChanged)
     Q_PROPERTY(int altitudeLimitM READ altitudeLimitM WRITE setAltitudeLimitM NOTIFY limitsChanged)
 
+    // New data keeps arriving.
+    Q_PROPERTY(bool live READ isLive NOTIFY liveChanged)
+    // The time cursor moves together with the live data.
+    Q_PROPERTY(bool following READ isFollowing NOTIFY followingChanged)
     Q_PROPERTY(bool playing READ isPlaying NOTIFY playingChanged)
     Q_PROPERTY(double playbackSpeed READ playbackSpeed WRITE setPlaybackSpeed NOTIFY playbackSpeedChanged)
 
@@ -67,17 +75,26 @@ public:
     explicit FlightReplay(QObject *parent = nullptr);
 
     // Reads the file in the background. A flight that is already open stays until
-    // the new one has been read successfully.
+    // the new one has been read successfully. Does nothing during a live flight.
     Q_INVOKABLE void open(const QUrl &file);
     Q_INVOKABLE void clearError();
     // Shows a problem that has nothing to do with reading the file.
     Q_INVOKABLE void showError(const QString &text);
     // Makes the texts of the flight again in the current language.
     Q_INVOKABLE void retranslate();
+    // Stops following a live flight, except for a jump to its end.
     Q_INVOKABLE void seek(double timeS);
     Q_INVOKABLE void togglePlaying();
     // Moves the time cursor while playing. The screen calls it for every frame.
     Q_INVOKABLE void advance(double elapsedS);
+
+    // Closes the open flight and shows the first drone that sends something.
+    void startLive();
+    // Messages in the order of arrival. The time goes on also when there are none.
+    void addLive(const std::vector<groundseen::ReceivedMessage> &messages, std::int64_t nowUs);
+    void setLiveId(const QString &id);
+    // The flight stays open for review.
+    void finishLive();
 
     // Values at any moment, for reading a chart. NaN while the link is lost
     // and when the moment itself is NaN.
@@ -90,6 +107,8 @@ public:
     const groundseen::VehicleData *vehicle() const { return m_vehicle; }
     // Tells one recording from another.
     QString flightId() const { return m_vehicle ? m_flight.id : QString(); }
+    bool isLive() const { return m_live; }
+    bool isFollowing() const { return m_following; }
     // Conversion between seconds of the flight and time of the samples.
     std::int64_t timestampAt(double timeS) const;
     double secondsAt(std::int64_t timestampUs) const;
@@ -103,7 +122,7 @@ public:
     QDateTime startTime() const;
     double durationS() const;
     double skippedBytes() const { return double(m_flight.stats.skippedByteCount); }
-    QList<QGeoCoordinate> track() const { return m_track; }
+    QList<QGeoCoordinate> track() const;
     QList<TimelineSpan> phases() const { return m_phases; }
     QList<MessageItem> messages() const { return m_messages; }
     QList<TimelineSpan> modes() const { return m_modes; }
@@ -140,8 +159,13 @@ public:
 
 signals:
     void loadingChanged();
-    void flightChanged();
-    void textsChanged(); // together with flightChanged and after a change of the language
+    void flightChanged(); // another flight, or none
+    void flightIdChanged(); // a new recording gets its id a little later
+    void dataChanged(); // together with flightChanged and about once a second while live
+    void messagesChanged();
+    void liveChanged();
+    void followingChanged();
+    void textsChanged(); // together with dataChanged and after a change of the language
     void eventsChanged();
     void limitsChanged();
     void playingChanged();
@@ -150,9 +174,12 @@ signals:
 
 private:
     void finishLoading(LoadedFlight flight, const QString &logName);
+    void showFlight();
+    void showData();
     void makeTexts();
     void findEvents();
     void setPlaying(bool playing);
+    void setFollowing(bool following);
     groundseen::VehicleState receivedStateAt(double timeS) const;
     void moveTo(std::int64_t timestampUs);
 
@@ -161,7 +188,6 @@ private:
     const groundseen::VehicleData *m_vehicle = nullptr; // points into m_flight
     groundseen::TimeRange m_range;
     QString m_title;
-    QList<QGeoCoordinate> m_track;
     ChartData m_altitudeChart;
     ChartData m_speedChart;
     ChartData m_batteryChart;
@@ -171,6 +197,11 @@ private:
     QList<MessageItem> m_messages;
     QList<EventItem> m_events;
     groundseen::AnalysisSettings m_settings;
+
+    bool m_live = false;
+    bool m_following = false;
+    groundseen::VehicleData *m_liveVehicle = nullptr; // the same as m_vehicle
+    std::int64_t m_nextRefreshUs = 0;
 
     std::int64_t m_positionUs = 0;
     groundseen::VehicleState m_state;

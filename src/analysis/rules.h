@@ -36,7 +36,8 @@ public:
     std::vector<FlightEvent> findEvents(const VehicleData &vehicle) const override;
 };
 
-// Nothing arrived from the vehicle for longer than the link timeout.
+// Nothing arrived from the vehicle for longer than the link timeout. Silence at the end
+// counts only while the motors were running.
 class LinkLostRule : public AnalysisRule
 {
 public:

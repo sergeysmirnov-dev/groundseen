@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "live_flight.h"
 #include "models/coverage_check.h"
 
 #include <QDir>
@@ -93,6 +94,7 @@ private slots:
     void frameFollowsTheTimeCursor();
     void placeKnowsItsMoments();
     void lastChangeWins();
+    void liveFlightFillsTheMap();
 };
 
 void TestCoverageCheck::initTestCase()
@@ -254,6 +256,31 @@ void TestCoverageCheck::lastChangeWins()
     check.notes.setSite(small);
     QVERIFY(check.wait());
     QVERIFY(std::abs(areaOf(check.coverage) - 100) < 5);
+}
+
+void TestCoverageCheck::liveFlightFillsTheMap()
+{
+    Check recorded;
+    QVERIFY(recorded.open(kSurveyFlight));
+    recorded.notes.setSite(kSite);
+    QVERIFY(recorded.wait());
+
+    Check live;
+    LiveFlight flight(kSurveyFlight);
+    live.flight.startLive();
+    flight.sendUntil(live.flight, 200);
+    live.notes.setSite(kSite);
+    QTRY_VERIFY(live.coverage.isAvailable());
+    const double missedM2 = live.coverage.missedM2();
+    flight.sendUntil(live.flight, 400);
+    // Grows by itself, and the user is not told about every calculation.
+    double timeS = 400;
+    QTRY_VERIFY((flight.sendUntil(live.flight, timeS += 1), live.coverage.missedM2() < missedM2));
+    flight.sendUntil(live.flight, recorded.flight.durationS());
+    live.flight.finishLive();
+    QTRY_VERIFY(!live.coverage.isBusy());
+    QCOMPARE(live.coverage.missedM2(), recorded.coverage.missedM2());
+    QCOMPARE(live.coverage.detailedM2(), recorded.coverage.detailedM2());
 }
 
 QTEST_GUILESS_MAIN(TestCoverageCheck)

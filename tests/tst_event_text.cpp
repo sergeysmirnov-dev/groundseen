@@ -49,7 +49,7 @@ void TestEventText::unfinishedLossIsSaidPlainly()
 {
     FlightEvent event = eventOf(EventType::GpsLost, 0, 6);
     event.lastsToEnd = true;
-    QCOMPARE(eventTitle(event), "GPS lost until the end of the log");
+    QCOMPARE(eventTitle(event), "GPS lost and not regained");
 }
 
 void TestEventText::longDurationIsInMinutes()

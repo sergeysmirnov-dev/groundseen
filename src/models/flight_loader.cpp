@@ -3,15 +3,24 @@
 
 #include "models/flight_loader.h"
 
+#include "core/link_quality.h"
 #include "mavlink/message_decoder.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
 
+#include <algorithm>
 #include <span>
 
 using namespace groundseen;
+
+QString flightIdOf(QByteArrayView recording)
+{
+    const QByteArrayView start = recording.first(std::min(recording.size(), kFlightIdBytes));
+    const QByteArray hash = QCryptographicHash::hash(start, QCryptographicHash::Sha256);
+    return QString::fromLatin1(hash.first(16).toHex());
+}
 
 LoadedFlight loadFlight(const QString &path)
 {
@@ -24,14 +33,16 @@ LoadedFlight loadFlight(const QString &path)
     }
 
     const QByteArray content = file.readAll();
-    const QByteArray hash = QCryptographicHash::hash(content, QCryptographicHash::Sha256);
-    flight.id = QString::fromLatin1(hash.first(16).toHex());
+    flight.id = flightIdOf(content);
     const std::span data(reinterpret_cast<const std::uint8_t *>(content.constData()),
                          std::size_t(content.size()));
-    flight.stats =
-        readTlog(data, [&flight](std::int64_t timestampUs, const mavlink_message_t &message) {
-            decodeMessage(timestampUs, message, flight.store);
-        });
+    std::int64_t lastRecordUs = 0;
+    flight.stats = readTlog(data, [&](std::int64_t timestampUs, const mavlink_message_t &message) {
+        lastRecordUs = std::max(lastRecordUs, timestampUs);
+        decodeMessage(timestampUs, message, flight.store);
+    });
+    for (const auto &[systemId, vehicle] : flight.store.vehicles())
+        flight.store.vehicle(systemId).listenedUntilUs = silenceEndUs(vehicle, lastRecordUs);
 
     if (flight.stats.messageCount == 0)
         flight.error = QCoreApplication::translate("FlightLoader", "This is not a telemetry log.");

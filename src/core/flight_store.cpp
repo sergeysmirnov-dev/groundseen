@@ -3,6 +3,8 @@
 
 #include "core/flight_store.h"
 
+#include <algorithm>
+
 namespace groundseen {
 
 std::optional<TimeRange> VehicleData::timeRange() const
@@ -25,6 +27,8 @@ std::optional<TimeRange> VehicleData::timeRange() const
     include(heartbeats);
     include(messages);
     include(packets);
+    if (range)
+        range->endUs = std::max(range->endUs, listenedUntilUs);
     return range;
 }
 

@@ -40,7 +40,7 @@ void FlightNotes::setFlight(FlightReplay *flight)
         m_flight->disconnect(this);
     m_flight = flight;
     if (m_flight)
-        connect(m_flight, &FlightReplay::flightChanged, this, &FlightNotes::load);
+        connect(m_flight, &FlightReplay::flightIdChanged, this, &FlightNotes::followFlight);
     emit flightChanged();
     load();
 }
@@ -105,6 +105,16 @@ QString FlightNotes::filePath() const
         return {};
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     return folder + QStringLiteral("/flights/") + id + QStringLiteral(".json");
+}
+
+void FlightNotes::followFlight()
+{
+    // The first notes of a live flight may be older than the id of its recording.
+    const bool hasNotes = !m_site.isEmpty() || m_cameraDirection != NotConfirmed || !m_markers.isEmpty();
+    if (m_flight->isLive() && !m_flight->flightId().isEmpty() && hasNotes)
+        save();
+    else
+        load();
 }
 
 void FlightNotes::load()

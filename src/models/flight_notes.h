@@ -68,6 +68,7 @@ signals:
 
 private:
     QString filePath() const;
+    void followFlight();
     void load();
     void save();
     void setErrorText(const QString &text);

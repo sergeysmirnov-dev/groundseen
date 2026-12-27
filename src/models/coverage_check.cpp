@@ -86,19 +86,39 @@ void CoverageCheck::setNotes(FlightNotes *notes)
         connect(m_notes, &FlightNotes::siteChanged, this, &CoverageCheck::requestUpdate);
         connect(m_notes, &FlightNotes::cameraDirectionChanged, this, &CoverageCheck::requestUpdate);
         connect(m_notes, &FlightNotes::cameraDirectionChanged, this, &CoverageCheck::directionChanged);
-        const auto followFlight = [this] {
-            if (m_notes->flight()) {
-                connect(m_notes->flight(), &FlightReplay::positionChanged, this, &CoverageCheck::updateFrame,
-                        Qt::UniqueConnection);
-            }
-        };
-        connect(m_notes, &FlightNotes::flightChanged, this, followFlight);
+        connect(m_notes, &FlightNotes::flightChanged, this, &CoverageCheck::followFlight);
         followFlight();
     }
     emit notesChanged();
     emit flightChanged();
     emit directionChanged();
     requestUpdate();
+}
+
+void CoverageCheck::followFlight()
+{
+    FlightReplay *flight = m_notes->flight();
+    if (!flight)
+        return;
+    connect(flight, &FlightReplay::positionChanged, this, &CoverageCheck::updateFrame, Qt::UniqueConnection);
+    connect(flight, &FlightReplay::dataChanged, this, &CoverageCheck::followData, Qt::UniqueConnection);
+    connect(flight, &FlightReplay::liveChanged, this, &CoverageCheck::requestUpdate, Qt::UniqueConnection);
+}
+
+// Calculates a live flight again and again, with a rest that depends on how long it takes.
+void CoverageCheck::followData()
+{
+    constexpr qint64 minRestMs = 2'000;
+    if (!m_notes->flight()->isLive())
+        return;
+    // The first camera angles may arrive long after the first packet.
+    emit flightChanged();
+    emit directionChanged();
+    if (m_updatePending || m_running
+        || (m_sinceFinish.isValid() && m_sinceFinish.elapsed() < std::max(minRestMs, 2 * m_lastDurationMs)))
+        return;
+    m_growing = true;
+    update();
 }
 
 const VehicleData *CoverageCheck::vehicle() const
@@ -201,6 +221,7 @@ void CoverageCheck::requestUpdate()
 {
     if (m_updatePending)
         return;
+    m_growing = false;
     m_updatePending = true;
     emit busyChanged();
     QMetaObject::invokeMethod(this, &CoverageCheck::update, Qt::QueuedConnection);
@@ -230,6 +251,7 @@ void CoverageCheck::update()
 void CoverageCheck::startWorker()
 {
     m_outdated = false;
+    m_sinceStart.start();
     std::vector<GroundPoint> site;
     if (m_notes) {
         for (const QGeoCoordinate &corner : m_notes->site())
@@ -245,6 +267,8 @@ void CoverageCheck::startWorker()
     auto promise = std::make_shared<QPromise<CoverageGrid>>();
     promise->future().then(this, [this](QFuture<CoverageGrid> result) {
         m_running = false;
+        m_lastDurationMs = m_sinceStart.elapsed();
+        m_sinceFinish.start();
         // A waiting update starts the worker again by itself.
         if (m_outdated && !m_updatePending) {
             startWorker();

@@ -201,12 +201,16 @@
         <translation>Заряд ниже %1%</translation>
     </message>
     <message>
-        <source>GPS lost until the end of the log</source>
-        <translation>GPS пропал до конца записи</translation>
+        <source>GPS lost and not regained</source>
+        <translation>GPS пропал и не вернулся</translation>
     </message>
     <message>
         <source>GPS lost for %1</source>
         <translation>GPS пропал на %1</translation>
+    </message>
+    <message>
+        <source>Link lost and not regained</source>
+        <translation>Связь пропала и не вернулась</translation>
     </message>
     <message>
         <source>No link for %1</source>
@@ -247,6 +251,10 @@
     <message>
         <source>Was %1</source>
         <translation>Был %1</translation>
+    </message>
+    <message>
+        <source>Up to %1 m</source>
+        <translation>До %1 м</translation>
     </message>
     <message>
         <source>Up to %1 m, lasted %2</source>
