@@ -29,6 +29,41 @@
     </message>
 </context>
 <context>
+    <name>ConnectDialog</name>
+    <message>
+        <source>Connect to a drone</source>
+        <translation>Подключение к дрону</translation>
+    </message>
+    <message>
+        <source>UDP port</source>
+        <translation>Порт UDP</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Адрес этого компьютера</translation>
+    </message>
+    <message>
+        <source>Cannot use this port: %1</source>
+        <translation>Этот порт не подходит: %1</translation>
+    </message>
+    <message>
+        <source>Set the radio, the companion computer or the simulator to send MAVLink to this port. The program only listens and sends nothing to the drone.</source>
+        <translation>Настройте радиомодем, бортовой компьютер или симулятор так, чтобы они отправляли MAVLink на этот порт. Программа только слушает и ничего не отправляет дрону.</translation>
+    </message>
+    <message>
+        <source>The flight is recorded to %1</source>
+        <translation>Полёт записывается в папку %1</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Подключиться</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
     <name>CoverageCheck</name>
     <message>
         <source>The camera direction is not known.</source>
@@ -481,6 +516,13 @@
     </message>
 </context>
 <context>
+    <name>LiveLink</name>
+    <message>
+        <source>The flight is not being recorded: %1</source>
+        <translation>Полёт не записывается: %1</translation>
+    </message>
+</context>
+<context>
     <name>MapOptions</name>
     <message>
         <source>The address needs {z}, {x} and {y}: the server puts the zoom and the place there.</source>
@@ -799,6 +841,10 @@
         <translation>Карта…</translation>
     </message>
     <message>
+        <source>Follow the drone</source>
+        <translation>Следить за дроном</translation>
+    </message>
+    <message>
         <source>Height above takeoff point</source>
         <translation>Высота от точки взлёта</translation>
     </message>
@@ -819,12 +865,20 @@
         <translation>Чтение записи…</translation>
     </message>
     <message>
-        <source>Open a flight log to start</source>
-        <translation>Откройте запись полёта</translation>
+        <source>Waiting for data from a drone on port %1…</source>
+        <translation>Ожидание данных от дрона, порт %1…</translation>
+    </message>
+    <message>
+        <source>Open a flight log or connect to a drone</source>
+        <translation>Откройте запись полёта или подключитесь к дрону</translation>
     </message>
     <message>
         <source>Open log…</source>
         <translation>Открыть…</translation>
+    </message>
+    <message>
+        <source>Connect…</source>
+        <translation>Подключиться…</translation>
     </message>
     <message>
         <source>Close</source>
@@ -901,6 +955,10 @@
         <translation>Пуск</translation>
     </message>
     <message>
+        <source>Back to live</source>
+        <translation>К текущему</translation>
+    </message>
+    <message>
         <source>Fewer charts</source>
         <translation>Меньше графиков</translation>
     </message>
@@ -928,12 +986,12 @@
 <context>
     <name>TopBar</name>
     <message>
-        <source>Flight of %1</source>
-        <translation>Полёт %1</translation>
+        <source>Live</source>
+        <translation>Сейчас</translation>
     </message>
     <message>
-        <source>Duration %1</source>
-        <translation>Длительность %1</translation>
+        <source>Flight of %1</source>
+        <translation>Полёт %1</translation>
     </message>
     <message numerus="yes">
         <source>%n warning(s)</source>
@@ -950,6 +1008,14 @@
     <message>
         <source>Open log…</source>
         <translation>Открыть…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Отключиться</translation>
+    </message>
+    <message>
+        <source>Connect…</source>
+        <translation>Подключиться…</translation>
     </message>
     <message>
         <source>Limits…</source>

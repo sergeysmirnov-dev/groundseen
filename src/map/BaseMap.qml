@@ -28,6 +28,8 @@ MapView {
     property real backgroundSaturation: 0
 
     signal clicked(var coordinate)
+    // The user moved the map by hand.
+    signal dragged()
 
     clip: true
 
@@ -57,6 +59,15 @@ MapView {
     }
     map.color: "transparent"
     maximumZoomLevel: 19
+
+    // Only watches: the map itself still gets the movement.
+    PointHandler {
+        acceptedButtons: Qt.LeftButton
+        onTranslationChanged: {
+            if (active && Math.hypot(translation.x, translation.y) > 10)
+                root.dragged()
+        }
+    }
 
     TapHandler {
         onTapped: eventPoint => root.clicked(root.map.toCoordinate(eventPoint.position, false))

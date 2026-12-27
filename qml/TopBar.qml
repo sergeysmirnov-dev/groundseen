@@ -12,9 +12,11 @@ Rectangle {
     id: root
 
     required property FlightReplay flight
+    required property LiveLink link
     required property Language language
 
     signal openRequested()
+    signal connectRequested()
     signal limitsRequested()
     signal reportRequested()
     signal aboutRequested()
@@ -41,14 +43,25 @@ Rectangle {
         anchors.rightMargin: Theme.spacing
         spacing: Theme.spacing * 2
 
+        Rectangle {
+            objectName: "liveSign"
+            visible: root.flight.live
+            color: "transparent"
+            border.color: Theme.accent
+            radius: 3
+            implicitWidth: liveText.implicitWidth + 12
+            implicitHeight: liveText.implicitHeight + 6
+
+            Label {
+                id: liveText
+
+                anchors.centerIn: parent
+                text: qsTr("Live")
+            }
+        }
         Label {
             text: root.flight.loaded ? qsTr("Flight of %1").arg(root.flight.title) : Application.name
             font.pixelSize: Theme.fontNormal
-        }
-        Label {
-            visible: root.flight.loaded
-            text: qsTr("Duration %1").arg(Theme.clock(root.flight.durationS))
-            color: Theme.textMuted
         }
         RowLayout {
             visible: root.flight.warningCount > 0
@@ -65,6 +78,8 @@ Rectangle {
             visible: root.flight.skippedBytes > 0
             text: qsTr("Damaged data skipped: %1 KB").arg(Math.ceil(root.flight.skippedBytes / 1024))
             color: Theme.warning
+            elide: Text.ElideRight
+            Layout.fillWidth: true
         }
         Item {
             Layout.fillWidth: true
@@ -72,13 +87,15 @@ Rectangle {
         Button {
             focusPolicy: Qt.TabFocus
             text: qsTr("Open log…")
+            enabled: !root.link.active
+            opacity: enabled ? 1 : 0.5
             onClicked: root.openRequested()
         }
         Button {
-            objectName: "limitsButton"
+            objectName: "linkButton"
             focusPolicy: Qt.TabFocus
-            text: qsTr("Limits…")
-            onClicked: root.limitsRequested()
+            text: root.link.active ? qsTr("Disconnect") : qsTr("Connect…")
+            onClicked: root.link.active ? root.link.stop() : root.connectRequested()
         }
         Button {
             focusPolicy: Qt.TabFocus
@@ -105,6 +122,12 @@ Rectangle {
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
                 onClosed: root.menuClosed()
 
+                MenuItem {
+                    objectName: "limitsItem"
+                    text: qsTr("Limits…")
+                    onTriggered: root.limitsRequested()
+                }
+                MenuSeparator {}
                 // Names of languages are not translated: everyone has to find their own.
                 LanguageItem {
                     objectName: "englishItem"

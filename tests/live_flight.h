@@ -9,7 +9,6 @@
 #include <QFile>
 
 #include <algorithm>
-#include <functional>
 
 // Gives a recorded flight to the replay in small parts, as if it were in the air now.
 class LiveFlight
@@ -33,10 +32,9 @@ public:
             m_startUs = m_nowUs = first->timestampUs;
     }
 
-    // Calls afterStep every half a second of the flight.
-    void sendUntil(FlightReplay &replay, double timeS, const std::function<void()> &afterStep = {})
+    void sendUntil(FlightReplay &replay, double timeS, double stepS = 0.5)
     {
-        constexpr std::int64_t stepUs = 500'000;
+        const auto stepUs = std::int64_t(stepS * 1e6);
         const std::int64_t endUs = m_startUs + std::int64_t(timeS * 1e6);
         while (m_nowUs < endUs) {
             m_nowUs = std::min(m_nowUs + stepUs, endUs);
@@ -44,8 +42,6 @@ public:
             for (; m_next < m_messages.size() && m_messages[m_next].timestampUs <= m_nowUs; ++m_next)
                 part.push_back(m_messages[m_next]);
             replay.addLive(part, m_nowUs);
-            if (afterStep)
-                afterStep();
         }
     }
 

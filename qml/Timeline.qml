@@ -116,7 +116,7 @@ Rectangle {
                 Button {
                     objectName: "playButton"
                     focusPolicy: Qt.TabFocus
-                    text: root.flight.playing ? qsTr("Pause") : qsTr("Play")
+                    text: root.flight.playing || root.flight.following ? qsTr("Pause") : qsTr("Play")
                     Layout.preferredWidth: 72
                     enabled: root.flight.loaded
                     onClicked: root.flight.togglePlaying()
@@ -132,8 +132,19 @@ Rectangle {
                 }
             }
             Label {
+                visible: !nowButton.visible
                 text: Theme.clock(root.flight.positionS) + " / " + Theme.clock(root.flight.durationS)
                 font.pixelSize: Theme.fontNormal
+            }
+            Button {
+                id: nowButton
+
+                objectName: "nowButton"
+                visible: root.flight.live && root.flight.loaded && !root.flight.following
+                focusPolicy: Qt.TabFocus
+                text: qsTr("Back to live")
+                Layout.fillWidth: true
+                onClicked: root.flight.seek(root.flight.durationS)
             }
             Button {
                 objectName: "chartsButton"

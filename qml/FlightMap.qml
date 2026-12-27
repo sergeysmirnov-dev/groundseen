@@ -16,6 +16,8 @@ BaseMap {
 
     // Objects with "path" and "color".
     property var trackPieces: []
+    // The newest part of the track, one such object.
+    property trackPieceItem trackTail
     // A dark edge keeps light colors readable.
     property bool trackEdgeVisible: false
     // Objects with "coordinate", "warning" and "title".
@@ -182,6 +184,15 @@ BaseMap {
         }
     }
 
+    MapPolyline {
+        id: tailItem
+
+        path: root.trackTail.path
+        visible: root.trackVisible && root.trackTail.path.length > 1
+        line.width: root.trackEdgeVisible ? 4 : 3
+        line.color: root.trackTail.color
+    }
+
     MapItemView {
         id: markerView
 
@@ -306,6 +317,7 @@ BaseMap {
         map.addMapItem(frameItem)
         map.addMapItemView(edgeView)
         map.addMapItemView(pieceView)
+        map.addMapItem(tailItem)
         map.addMapItemView(markerView)
         map.addMapItemView(placeView)
         map.addMapItem(vehicleItem)

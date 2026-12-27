@@ -33,6 +33,12 @@ Item {
         id: options
     }
 
+    LiveLink {
+        id: liveLink
+
+        flight: replay
+    }
+
     Language {
         id: speech
 
@@ -45,6 +51,7 @@ Item {
         anchors.fill: parent
         flight: replay
         coverage: coverageCheck
+        link: liveLink
         mapOptions: options
         language: speech
     }
@@ -70,6 +77,47 @@ Item {
             clickItem("eventsTab")
             tryCompare(coverageCheck, "busy", false)
             screen.forceActiveFocus()
+        }
+
+        function test_liveFlight() {
+            const map = findChild(screen, "flightMap")
+            const statusText = findChild(screen, "statusText")
+            drone.startFlight(replay)
+            verify(statusText.visible)
+            verify(statusText.text.startsWith("Waiting"))
+            verify(findChild(screen, "liveSign").visible)
+            drone.flyUntil(replay, 60)
+            verify(!statusText.visible)
+            compare(findChild(screen, "playButton").text, "Pause")
+            fuzzyCompare(map.map.center.latitude, replay.coordinate.latitude, 1e-9)
+
+            // Looking around stops the map but not the flight.
+            const follow = findChild(screen, "followButton")
+            const now = findChild(screen, "nowButton")
+            verify(!follow.visible)
+            verify(!now.visible)
+            mouseDrag(map, 400, 200, 120, 60)
+            tryVerify(() => follow.visible)
+            const center = map.map.center
+            drone.flyUntil(replay, 62)
+            compare(map.map.center, center)
+            compare(replay.positionS, 62)
+            mouseClick(follow)
+            drone.flyUntil(replay, 63)
+            fuzzyCompare(map.map.center.latitude, replay.coordinate.latitude, 1e-9)
+
+            // Looking back in time.
+            clickItem("seekArea")
+            verify(!replay.following)
+            verify(now.visible)
+            compare(findChild(screen, "playButton").text, "Play")
+            mouseClick(now)
+            verify(replay.following)
+            verify(!now.visible)
+
+            replay.finishLive()
+            verify(!findChild(screen, "liveSign").visible)
+            verify(replay.loaded)
         }
 
         function test_playButton() {
@@ -117,7 +165,7 @@ Item {
                 mouseClick(findChild(screen.Overlay.overlay, item))
                 const russian = item === "russianItem"
                 compare(speech.code, russian ? "ru" : "en")
-                compare(findChild(screen, "limitsButton").text, russian ? "Пороги…" : "Limits…")
+                compare(findChild(screen, "mapButton").text, russian ? "Карта…" : "Map…")
                 compare(findChild(screen, "detailBox").displayText, russian ? "5,0" : "5.0")
                 compare(replay.events[0].title === eventTitle, !russian)
                 compare(replay.phases[0].name === phaseName, !russian)
@@ -129,10 +177,8 @@ Item {
         }
 
         function test_aboutDialog() {
-            mouseClick(findChild(screen, "menuButton"))
+            openMenuItem("aboutItem")
             const overlay = screen.Overlay.overlay
-            tryVerify(() => findChild(overlay, "aboutItem")?.width > 0)
-            mouseClick(findChild(overlay, "aboutItem"))
             tryVerify(() => findChild(overlay, "versionLabel")?.visible)
             verify(findChild(overlay, "licenseText").text.includes("https://www.gnu.org/licenses/gpl-3.0.html"))
             tryVerify(() => !findChild(overlay, "aboutItem")?.visible)
@@ -178,7 +224,7 @@ Item {
         }
 
         function test_limitChangesEvents() {
-            mouseClick(findChild(screen, "limitsButton"))
+            openMenuItem("limitsItem")
             const box = findChild(screen.Overlay.overlay, "altitudeLimitBox")
             tryVerify(() => box.visible)
             mouseClick(box.up.indicator)
@@ -295,6 +341,13 @@ Item {
             const item = findChild(screen, name)
             waitUntilArranged(item)
             mouseClick(item)
+        }
+
+        function openMenuItem(name: string) {
+            mouseClick(findChild(screen, "menuButton"))
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, name)?.width > 0)
+            mouseClick(findChild(overlay, name))
         }
 
         function openCoverageTab() {

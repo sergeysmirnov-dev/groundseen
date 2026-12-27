@@ -100,9 +100,11 @@ void TestUdpLink::timeGoesOnInSilence()
     const qint64 earlierUs = listener.nowUs;
     QTRY_VERIFY(listener.nowUs > earlierUs + 1'100'000);
     QVERIFY(listener.messages.empty());
-    listener.link.close();
     // The own heartbeat of the station marks the time in the log.
     QVERIFY(QFileInfo(path).size() > 0);
+    listener.link.close();
+    // Nobody needs a log without a drone.
+    QVERIFY(!QFileInfo::exists(path));
 }
 
 void TestUdpLink::busyPortIsReported()

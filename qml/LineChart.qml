@@ -23,11 +23,7 @@ Item {
             fillColor: "transparent"
 
             PathMultiline {
-                paths: root.durationS <= 0 ? [] : root.chartData.segments.map(
-                    segment => segment.map(point => Qt.point(
-                        point.x / root.durationS * root.width,
-                        root.height * (root.chartData.maximum - point.y)
-                            / (root.chartData.maximum - root.chartData.minimum))))
+                paths: root.chartData.pathsIn(root.durationS, root.width, root.height)
             }
         }
     }

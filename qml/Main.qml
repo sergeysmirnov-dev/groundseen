@@ -36,6 +36,12 @@ Window {
         notes: flightNotes
     }
 
+    LiveLink {
+        id: liveLink
+
+        flight: replay
+    }
+
     Language {
         id: speech
     }
@@ -46,6 +52,7 @@ Window {
 
     Settings {
         property alias language: speech.code
+        property alias livePort: liveLink.port
         property alias batteryLimitPercent: replay.batteryLimitPercent
         property alias altitudeLimitM: replay.altitudeLimitM
         property alias cameraFovDeg: coverageCheck.horizontalFovDeg
@@ -66,6 +73,7 @@ Window {
         anchors.fill: parent
         flight: replay
         coverage: coverageCheck
+        link: liveLink
         mapOptions: mapLook
         language: speech
     }

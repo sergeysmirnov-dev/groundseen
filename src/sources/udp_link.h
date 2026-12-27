@@ -22,6 +22,7 @@ struct ReceivedMessage {
 };
 
 // Listens to telemetry on a UDP port and saves every packet to a .tlog file. Sends nothing.
+// When nobody was heard, no file is left behind.
 // Made for a worker thread: writing to a slow disk must not stop the screen.
 class UdpLink : public QObject
 {
@@ -37,6 +38,9 @@ public:
 signals:
     void opened(quint16 port);
     void openFailed(const QString &reason);
+    void closed();
+    // The beginning of the file, enough to tell this recording from others.
+    void recordingStarted(const QByteArray &firstBytes);
     // The flight goes on without a recording.
     void recordingFailed(const QString &reason);
     // Several times a second, also when nothing arrived: then only the time moves on.
@@ -47,10 +51,14 @@ private:
     void deliver();
     void recordPacket(std::int64_t timestampUs, std::span<const std::uint8_t> packet);
     void recordOwnHeartbeat();
+    void finishRecording();
     std::int64_t nowUs() const;
 
     QUdpSocket m_socket;
     QFile m_log;
+    QByteArray m_logStart;
+    bool m_startReported = false;
+    bool m_heardAnyone = false;
     PacketStream m_stream;
     std::vector<ReceivedMessage> m_messages;
     QTimer m_deliveryTimer;

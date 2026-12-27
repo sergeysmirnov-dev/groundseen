@@ -22,6 +22,8 @@ qt_add_qml_module(groundseen_models
         flight_report.h
         language.cpp
         language.h
+        live_link.cpp
+        live_link.h
         map_options.cpp
         map_options.h
         number_text.h

@@ -268,15 +268,15 @@ void TestCoverageCheck::liveFlightFillsTheMap()
     Check live;
     LiveFlight flight(kSurveyFlight);
     live.flight.startLive();
-    flight.sendUntil(live.flight, 200);
+    flight.sendUntil(live.flight, 200, 5);
     live.notes.setSite(kSite);
     QTRY_VERIFY(live.coverage.isAvailable());
     const double missedM2 = live.coverage.missedM2();
-    flight.sendUntil(live.flight, 400);
+    flight.sendUntil(live.flight, 400, 5);
     // Grows by itself, and the user is not told about every calculation.
     double timeS = 400;
     QTRY_VERIFY((flight.sendUntil(live.flight, timeS += 1), live.coverage.missedM2() < missedM2));
-    flight.sendUntil(live.flight, recorded.flight.durationS());
+    flight.sendUntil(live.flight, recorded.flight.durationS(), 5);
     live.flight.finishLive();
     QTRY_VERIFY(!live.coverage.isBusy());
     QCOMPARE(live.coverage.missedM2(), recorded.coverage.missedM2());

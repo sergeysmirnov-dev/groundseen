@@ -21,4 +21,20 @@ public:
     QList<QList<QPointF>> segments;
     double minimum = 0;
     double maximum = 1;
+
+    // The curve in pixels, with the whole flight across the full width. Counted here because
+    // a script in QML is too slow to do it every second of a live flight.
+    Q_INVOKABLE QList<QList<QPointF>> pathsIn(double durationS, double width, double height) const
+    {
+        if (durationS <= 0)
+            return {};
+        QList<QList<QPointF>> paths = segments;
+        for (QList<QPointF> &path : paths) {
+            for (QPointF &point : path) {
+                point = {point.x() / durationS * width,
+                         (maximum - point.y()) / (maximum - minimum) * height};
+            }
+        }
+        return paths;
+    }
 };

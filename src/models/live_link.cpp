@@ -1,0 +1,113 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "models/live_link.h"
+
+#include <QDateTime>
+#include <QNetworkInterface>
+#include <QStandardPaths>
+
+#include <algorithm>
+
+using namespace groundseen;
+
+LiveLink::LiveLink(QObject *parent)
+    : QObject(parent),
+      m_logFolder(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
+                  + QStringLiteral("/GroundSeen")),
+      m_link(new UdpLink)
+{
+    m_link->moveToThread(&m_thread);
+    connect(&m_thread, &QThread::finished, m_link, &QObject::deleteLater);
+
+    connect(m_link, &UdpLink::opened, this, [this] {
+        setActive(true);
+        if (m_flight)
+            m_flight->startLive();
+    });
+    connect(m_link, &UdpLink::openFailed, this, &LiveLink::setProblem);
+    connect(m_link, &UdpLink::received, this, [this](const std::vector<ReceivedMessage> &messages, qint64 nowUs) {
+        if (m_flight)
+            m_flight->addLive(messages, nowUs);
+    });
+    connect(m_link, &UdpLink::recordingStarted, this, [this](const QByteArray &firstBytes) {
+        if (m_flight)
+            m_flight->setLiveId(flightIdOf(firstBytes));
+    });
+    connect(m_link, &UdpLink::recordingFailed, this, [this](const QString &reason) {
+        if (m_flight)
+            m_flight->showError(tr("The flight is not being recorded: %1").arg(reason));
+    });
+    connect(m_link, &UdpLink::closed, this, [this] {
+        if (m_flight)
+            m_flight->finishLive();
+        setActive(false);
+    });
+    m_thread.start();
+}
+
+LiveLink::~LiveLink()
+{
+    // Finishes the recording properly.
+    QMetaObject::invokeMethod(m_link, &UdpLink::close, Qt::BlockingQueuedConnection);
+    m_thread.quit();
+    m_thread.wait();
+}
+
+void LiveLink::start()
+{
+    if (m_active)
+        return;
+    setProblem({});
+    const QString name = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss'.tlog'"));
+    const QString path = m_logFolder + QLatin1Char('/') + name;
+    QMetaObject::invokeMethod(m_link, [link = m_link, port = std::uint16_t(m_port), path] {
+        link->open(port, path);
+    });
+}
+
+void LiveLink::stop()
+{
+    QMetaObject::invokeMethod(m_link, &UdpLink::close);
+}
+
+QStringList LiveLink::addresses()
+{
+    QStringList addresses;
+    for (const QNetworkInterface &network : QNetworkInterface::allInterfaces()) {
+        const auto flags = network.flags();
+        if (!flags.testFlag(QNetworkInterface::IsRunning) || flags.testFlag(QNetworkInterface::IsLoopBack))
+            continue;
+        for (const QNetworkAddressEntry &entry : network.addressEntries()) {
+            const QHostAddress address = entry.ip();
+            if (address.protocol() == QAbstractSocket::IPv4Protocol && !address.isLinkLocal())
+                addresses.append(address.toString());
+        }
+    }
+    return addresses;
+}
+
+void LiveLink::setPort(int port)
+{
+    port = std::clamp(port, 1, 65'535);
+    if (m_port == port)
+        return;
+    m_port = port;
+    emit portChanged();
+}
+
+void LiveLink::setActive(bool active)
+{
+    if (m_active == active)
+        return;
+    m_active = active;
+    emit activeChanged();
+}
+
+void LiveLink::setProblem(const QString &problem)
+{
+    if (m_problem == problem)
+        return;
+    m_problem = problem;
+    emit problemChanged();
+}

@@ -94,7 +94,7 @@ public:
     void addLive(const std::vector<groundseen::ReceivedMessage> &messages, std::int64_t nowUs);
     void setLiveId(const QString &id);
     // The flight stays open for review.
-    void finishLive();
+    Q_INVOKABLE void finishLive();
 
     // Values at any moment, for reading a chart. NaN while the link is lost
     // and when the moment itself is NaN.

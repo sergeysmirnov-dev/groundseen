@@ -13,8 +13,12 @@ FocusScope {
 
     required property FlightReplay flight
     required property CoverageCheck coverage
+    required property LiveLink link
     required property MapOptions mapOptions
     required property Language language
+
+    // The map moves with a live drone until the user moves it by hand.
+    property bool mapFollows: true
 
     focus: true
 
@@ -57,6 +61,7 @@ FocusScope {
 
     function showEvent(index: int) {
         const event = flight.events[index]
+        mapFollows = false
         flight.seek(event.timeS)
         if (event.coordinate.isValid)
             map.showCoordinate(event.coordinate)
@@ -64,6 +69,7 @@ FocusScope {
 
     function showMarker(index: int) {
         const marker = coverage.notes.markers[index]
+        mapFollows = false
         flight.seek(marker.timeS)
         map.showCoordinate(marker.coordinate)
         coverage.selectPlace(marker.coordinate)
@@ -133,6 +139,7 @@ FocusScope {
 
         anchors.centerIn: parent
         flight: root.flight
+        onClosed: root.takeFocus()
     }
 
     AboutDialog {
@@ -142,8 +149,17 @@ FocusScope {
         onClosed: root.takeFocus()
     }
 
+    ConnectDialog {
+        id: connectDialog
+
+        anchors.centerIn: parent
+        link: root.link
+        onClosed: root.takeFocus()
+    }
+
     Shortcut {
         sequences: [StandardKey.Open]
+        enabled: !root.link.active
         onActivated: openDialog.open()
     }
 
@@ -153,6 +169,11 @@ FocusScope {
         function onFlightChanged() {
             map.cancelOutline()
             map.showPath(root.flight.track)
+            root.mapFollows = true
+        }
+        function onPositionChanged() {
+            if (root.flight.live && root.mapFollows && root.flight.coordinate.isValid)
+                map.showCoordinate(root.flight.coordinate)
         }
     }
 
@@ -171,14 +192,16 @@ FocusScope {
 
         TopBar {
             flight: root.flight
+            link: root.link
             language: root.language
             Layout.fillWidth: true
             onMenuClosed: {
-                if (!aboutDialog.visible)
+                if (!aboutDialog.visible && !limitsDialog.visible)
                     root.takeFocus()
             }
             onAboutRequested: aboutDialog.open()
             onOpenRequested: openDialog.open()
+            onConnectRequested: connectDialog.open()
             onLimitsRequested: limitsDialog.open()
             onReportRequested: {
                 reportDialog.selectedFile = reportDialog.currentFolder + "/" + report.suggestedName()
@@ -196,6 +219,7 @@ FocusScope {
                 onEditingFinished: root.takeFocus()
                 onGapSelected: index => {
                     const coordinate = root.coverage.gaps[index].coordinate
+                    root.mapFollows = false
                     map.showCoordinate(coordinate)
                     root.coverage.selectPlace(coordinate)
                 }
@@ -225,6 +249,7 @@ FocusScope {
                     place: root.coverage.place.coordinate
                     places: root.coverage.notes.markers
                     trackPieces: trackColors.pieces
+                    trackTail: trackColors.tail
                     trackEdgeVisible: trackColors.legend.length > 0
                     trackVisible: root.mapOptions.trackVisible
                     markersVisible: root.mapOptions.eventsVisible
@@ -240,6 +265,7 @@ FocusScope {
                     onPlaceMarkerClicked: index => root.showMarker(index)
                     onOutlineFinished: corners => root.coverage.notes.site = corners
                     onClicked: root.takeFocus()
+                    onDragged: root.mapFollows = false
                     onPlaceClicked: coordinate => {
                         if (root.flight.loaded)
                             root.coverage.selectPlace(coordinate)
@@ -268,6 +294,17 @@ FocusScope {
                                 serverDialog.open()
                             }
                         }
+                    }
+
+                    Button {
+                        objectName: "followButton"
+                        anchors.left: mapButton.left
+                        anchors.top: mapButton.bottom
+                        anchors.topMargin: Theme.spacing / 2
+                        visible: mapButton.visible && root.flight.live && !root.mapFollows
+                        focusPolicy: Qt.TabFocus
+                        text: qsTr("Follow the drone")
+                        onClicked: root.mapFollows = true
                     }
 
                     PlaceCard {
@@ -327,7 +364,8 @@ FocusScope {
                                 objectName: "statusText"
                                 text: root.flight.loading ? qsTr("Reading the log…")
                                     : root.flight.errorText !== "" ? root.flight.errorText
-                                    : qsTr("Open a flight log to start")
+                                    : root.flight.live ? qsTr("Waiting for data from a drone on port %1…").arg(root.link.port)
+                                    : qsTr("Open a flight log or connect to a drone")
                                 font.pixelSize: Theme.fontNormal
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
@@ -342,13 +380,20 @@ FocusScope {
                                 Button {
                                     focusPolicy: Qt.TabFocus
                                     text: qsTr("Open log…")
+                                    visible: !root.link.active
                                     onClicked: openDialog.open()
+                                }
+                                Button {
+                                    focusPolicy: Qt.TabFocus
+                                    text: qsTr("Connect…")
+                                    visible: !root.link.active && root.flight.errorText === ""
+                                    onClicked: connectDialog.open()
                                 }
                                 Button {
                                     objectName: "closeErrorButton"
                                     focusPolicy: Qt.TabFocus
                                     text: qsTr("Close")
-                                    visible: root.flight.loaded
+                                    visible: root.flight.errorText !== "" && (root.flight.loaded || root.flight.live)
                                     onClicked: root.flight.clearError()
                                 }
                             }

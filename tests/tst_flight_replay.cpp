@@ -316,7 +316,7 @@ void TestFlightReplay::liveFlightEqualsItsLog()
     live.startLive();
     QVERIFY(live.isLive());
     QVERIFY(!live.isLoaded());
-    flight.sendUntil(live, recorded.durationS());
+    flight.sendUntil(live, recorded.durationS(), 5);
     live.finishLive();
 
     QVERIFY(!live.isLive());

@@ -17,7 +17,7 @@ struct LoadedFlight {
 };
 
 // Tells one recording from another, also when the file was renamed. Only the beginning counts,
-// so a flight has its id while it is still being recorded.
+// so a flight has its id while it is still being recorded: UdpLink reports as many bytes.
 inline constexpr qsizetype kFlightIdBytes = 4096;
 [[nodiscard]] QString flightIdOf(QByteArrayView recording);
 

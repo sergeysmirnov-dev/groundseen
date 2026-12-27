@@ -9,6 +9,7 @@ qt_add_qml_module(groundseen_ui
     OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml_modules/GroundSeen
     QML_FILES
         AboutDialog.qml
+        ConnectDialog.qml
         CoveragePanel.qml
         EventIcon.qml
         FlightMap.qml
