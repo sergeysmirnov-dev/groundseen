@@ -11,3 +11,8 @@ target_link_libraries(groundseen PRIVATE
     groundseen_uiplugin
     groundseen_warnings
 )
+if(WIN32)
+    # Icon of the file and of the window, version in the file properties.
+    configure_file(groundseen.rc.in groundseen.rc @ONLY)
+    target_sources(groundseen PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/groundseen.rc)
+endif()
