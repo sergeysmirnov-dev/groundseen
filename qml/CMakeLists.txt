@@ -8,6 +8,7 @@ qt_add_qml_module(groundseen_ui
     # QML tools expect the module directory to be named after the URI.
     OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml_modules/GroundSeen
     QML_FILES
+        AboutDialog.qml
         CoveragePanel.qml
         EventIcon.qml
         FlightMap.qml

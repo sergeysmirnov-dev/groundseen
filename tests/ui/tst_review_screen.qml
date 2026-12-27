@@ -127,6 +127,20 @@ Item {
             verify(replay.playing)
         }
 
+        function test_aboutDialog() {
+            mouseClick(findChild(screen, "menuButton"))
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, "aboutItem")?.width > 0)
+            mouseClick(findChild(overlay, "aboutItem"))
+            tryVerify(() => findChild(overlay, "versionLabel")?.visible)
+            verify(findChild(overlay, "licenseText").text.includes("https://www.gnu.org/licenses/gpl-3.0.html"))
+            tryVerify(() => !findChild(overlay, "aboutItem")?.visible)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !findChild(overlay, "versionLabel")?.visible)
+            keyClick(Qt.Key_Space)
+            verify(replay.playing)
+        }
+
         function test_timelineSeeks() {
             const area = findChild(screen, "seekArea")
             mouseClick(area, area.width / 2, 40)

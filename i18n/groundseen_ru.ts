@@ -2,6 +2,33 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru_RU">
 <context>
+    <name>AboutDialog</name>
+    <message>
+        <source>About %1</source>
+        <translation>О программе %1</translation>
+    </message>
+    <message>
+        <source>Review of civil drone flights: what was filmed, in how much detail, what was missed and what went wrong.</source>
+        <translation>Разбор полётов гражданских дронов: что снято, насколько подробно, что пропущено и что пошло не так.</translation>
+    </message>
+    <message>
+        <source>Demo project, civil use only. Not tested with a real aircraft. If you connect one, you do so at your own risk: the author is not liable for crashes, damage or injury.</source>
+        <translation>Демонстрационный проект, только для гражданского применения. На настоящем дроне не проверялся. Подключая дрон, вы действуете на свой риск: автор не отвечает за аварии, ущерб и травмы.</translation>
+    </message>
+    <message>
+        <source>Free software under the %1, version 3 or later. You may share and change it under the same license. It comes with no warranty.</source>
+        <translation>Свободная программа под лицензией %1 версии 3 или новее. Её можно распространять и изменять на тех же условиях. Гарантий нет.</translation>
+    </message>
+    <message>
+        <source>Source code: %1</source>
+        <translation>Исходный код: %1</translation>
+    </message>
+    <message>
+        <source>Uses %1 under the LGPLv3 and %2 under the MIT license. Map data © %3.</source>
+        <translation>Использует %1 под LGPLv3 и %2 под лицензией MIT. Данные карты © %3.</translation>
+    </message>
+</context>
+<context>
     <name>CoverageCheck</name>
     <message>
         <source>The camera direction is not known.</source>
@@ -927,6 +954,10 @@
     <message>
         <source>Menu</source>
         <translation>Меню</translation>
+    </message>
+    <message>
+        <source>About %1…</source>
+        <translation>О программе %1…</translation>
     </message>
 </context>
 <context>

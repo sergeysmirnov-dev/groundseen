@@ -17,6 +17,7 @@ Rectangle {
     signal openRequested()
     signal limitsRequested()
     signal reportRequested()
+    signal aboutRequested()
     // The keyboard is free again.
     signal menuClosed()
 
@@ -114,6 +115,12 @@ Rectangle {
                     objectName: "russianItem"
                     text: "Русский"
                     code: "ru"
+                }
+                MenuSeparator {}
+                MenuItem {
+                    objectName: "aboutItem"
+                    text: qsTr("About %1…").arg(Application.name)
+                    onTriggered: root.aboutRequested()
                 }
             }
         }

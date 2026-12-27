@@ -135,6 +135,13 @@ FocusScope {
         flight: root.flight
     }
 
+    AboutDialog {
+        id: aboutDialog
+
+        anchors.centerIn: parent
+        onClosed: root.takeFocus()
+    }
+
     Shortcut {
         sequences: [StandardKey.Open]
         onActivated: openDialog.open()
@@ -166,7 +173,11 @@ FocusScope {
             flight: root.flight
             language: root.language
             Layout.fillWidth: true
-            onMenuClosed: root.takeFocus()
+            onMenuClosed: {
+                if (!aboutDialog.visible)
+                    root.takeFocus()
+            }
+            onAboutRequested: aboutDialog.open()
             onOpenRequested: openDialog.open()
             onLimitsRequested: limitsDialog.open()
             onReportRequested: {
