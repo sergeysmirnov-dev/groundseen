@@ -45,7 +45,7 @@ QGeoCoordinate coordinateOf(const PositionSample &sample)
 QList<QGeoCoordinate> trackOf(const VehicleData &vehicle)
 {
     QList<QGeoCoordinate> track;
-    for (const PositionSample &sample : simplifiedTrack(vehicle, kMinTrackStepM))
+    for (const PositionSample &sample : simplifiedTrack(vehicle.positions.samples(), kMinTrackStepM))
         track.append(coordinateOf(sample));
     return track;
 }

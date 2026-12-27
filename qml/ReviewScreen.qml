@@ -13,6 +13,7 @@ FocusScope {
 
     required property FlightReplay flight
     required property CoverageCheck coverage
+    required property MapOptions mapOptions
 
     focus: true
 
@@ -111,6 +112,21 @@ FocusScope {
         onClosed: root.takeFocus()
     }
 
+    MapServerDialog {
+        id: serverDialog
+
+        anchors.centerIn: parent
+        options: root.mapOptions
+        onClosed: root.takeFocus()
+    }
+
+    TrackColors {
+        id: trackColors
+
+        flight: root.flight
+        colorBy: root.mapOptions.trackColorBy
+    }
+
     LimitsDialog {
         id: limitsDialog
 
@@ -128,7 +144,7 @@ FocusScope {
 
         function onFlightChanged() {
             map.cancelOutline()
-            map.showTrack()
+            map.showPath(root.flight.track)
         }
     }
 
@@ -175,7 +191,6 @@ FocusScope {
                     id: map
 
                     objectName: "flightMap"
-                    track: root.flight.track
                     markers: root.flight.events
                     vehicle: root.flight.coordinate
                     headingDeg: isNaN(root.flight.headingDeg) ? 0 : root.flight.headingDeg
@@ -186,6 +201,18 @@ FocusScope {
                     cameraFrame: root.coverage.frame
                     place: root.coverage.place.coordinate
                     places: root.coverage.notes.markers
+                    trackPieces: trackColors.pieces
+                    trackEdgeVisible: trackColors.legend.length > 0
+                    trackVisible: root.mapOptions.trackVisible
+                    markersVisible: root.mapOptions.eventsVisible
+                    placesVisible: root.mapOptions.markersVisible
+                    coverageVisible: root.mapOptions.coverageVisible
+                    cameraFrameVisible: root.mapOptions.cameraFrameVisible
+                    backgroundBrightness: root.mapOptions.brightness
+                    backgroundContrast: root.mapOptions.contrast
+                    backgroundSaturation: root.mapOptions.saturation
+                    tileUrl: root.mapOptions.tileUrl || defaultTileUrl
+                    attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
                     onMarkerClicked: index => root.showEvent(index)
                     onPlaceMarkerClicked: index => root.showMarker(index)
                     onOutlineFinished: corners => root.coverage.notes.site = corners
@@ -193,6 +220,30 @@ FocusScope {
                     onPlaceClicked: coordinate => {
                         if (root.flight.loaded)
                             root.coverage.selectPlace(coordinate)
+                    }
+
+                    Button {
+                        id: mapButton
+
+                        objectName: "mapButton"
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.margins: Theme.spacing
+                        focusPolicy: Qt.TabFocus
+                        text: qsTr("Map…")
+                        onClicked: mapPanel.visible ? mapPanel.close() : mapPanel.open()
+
+                        MapOptionsPanel {
+                            id: mapPanel
+
+                            y: mapButton.height + 4
+                            options: root.mapOptions
+                            onClosed: root.takeFocus()
+                            onServerRequested: {
+                                close()
+                                serverDialog.open()
+                            }
+                        }
                     }
 
                     PlaceCard {
@@ -211,7 +262,21 @@ FocusScope {
                         }
                     }
 
+                    TrackLegend {
+                        objectName: "trackLegend"
+                        anchors.left: parent.left
+                        anchors.bottom: accuracyNote.visible ? accuracyNote.top : parent.bottom
+                        anchors.margins: Theme.spacing / 2
+                        visible: trackColors.legend.length > 0 && root.mapOptions.trackVisible
+                        legend: trackColors.legend
+                        title: trackColors.colorBy === TrackColors.Altitude ? qsTr("Height above takeoff point")
+                             : trackColors.colorBy === TrackColors.Speed ? qsTr("Speed")
+                             : qsTr("GPS error, estimated by the receiver")
+                    }
+
                     Label {
+                        id: accuracyNote
+
                         objectName: "accuracyNote"
                         anchors.left: parent.left
                         anchors.bottom: parent.bottom

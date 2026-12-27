@@ -14,7 +14,10 @@ import GroundSeen.Models
 BaseMap {
     id: root
 
-    property alias track: trackLine.path
+    // Objects with "path" and "color".
+    property var trackPieces: []
+    // A dark edge keeps light colors readable.
+    property bool trackEdgeVisible: false
     // Objects with "coordinate", "warning" and "title".
     property alias markers: markerView.model
     property var vehicle: QtPositioning.coordinate()
@@ -27,6 +30,12 @@ BaseMap {
     property var place: QtPositioning.coordinate()
     // Marked by the user: objects with "coordinate" and "name".
     property alias places: placeView.model
+
+    property bool trackVisible: true
+    property bool markersVisible: true
+    property bool coverageVisible: true
+    property bool cameraFrameVisible: true
+    property bool placesVisible: true
 
     // The user is outlining a site: clicks add corners. The editor itself stays inside,
     // because the debug build of Qt 6.12.1 may stop when another file reads its properties.
@@ -64,9 +73,9 @@ BaseMap {
         map.center = coordinate
     }
 
-    function showTrack() {
-        if (track.length > 1)
-            map.fitViewportToGeoShape(trackLine.geoShape, 60)
+    function showPath(path) {
+        if (path.length > 1)
+            map.fitViewportToGeoShape(QtPositioning.rectangle(path), 60)
     }
 
     // Default home position of the ArduPilot simulator.
@@ -97,14 +106,14 @@ BaseMap {
         coordinate: root.coverage.northWest
         image: root.coverage.image
         longitudeSpanDeg: root.coverage.longitudeSpanDeg
-        visible: root.coverage.northWest.isValid
+        visible: root.coverageVisible && root.coverage.northWest.isValid
     }
 
     MapPolygon {
         id: siteItem
 
         path: root.site
-        visible: root.site.length > 2 && !editor.active
+        visible: root.coverageVisible && root.site.length > 2 && !editor.active
         color: "transparent"
         border.width: 2
         border.color: "#202020"
@@ -114,7 +123,7 @@ BaseMap {
         id: frameItem
 
         path: root.cameraFrame
-        visible: root.cameraFrame.length > 2
+        visible: root.cameraFrameVisible && root.cameraFrame.length > 2
         color: "#40ffffff"
         border.width: 2
         border.color: "#ffffff"
@@ -145,11 +154,32 @@ BaseMap {
         }
     }
 
-    MapPolyline {
-        id: trackLine
+    MapItemView {
+        id: edgeView
 
-        line.width: 3
-        line.color: "#1769c4"
+        model: root.trackPieces
+        delegate: MapPolyline {
+            required property trackPieceItem modelData
+
+            path: modelData.path
+            visible: root.trackVisible && root.trackEdgeVisible
+            line.width: 7
+            line.color: Theme.background
+        }
+    }
+
+    MapItemView {
+        id: pieceView
+
+        model: root.trackPieces
+        delegate: MapPolyline {
+            required property trackPieceItem modelData
+
+            path: modelData.path
+            visible: root.trackVisible
+            line.width: root.trackEdgeVisible ? 4 : 3
+            line.color: modelData.color
+        }
     }
 
     MapItemView {
@@ -162,7 +192,7 @@ BaseMap {
             required property var modelData
 
             coordinate: modelData.coordinate
-            visible: coordinate.isValid
+            visible: root.markersVisible && coordinate.isValid
             anchorPoint: Qt.point(dot.width / 2, dot.height / 2)
 
             sourceItem: EventIcon {
@@ -199,6 +229,7 @@ BaseMap {
             required property var modelData
 
             coordinate: modelData.coordinate
+            visible: root.placesVisible
             anchorPoint: Qt.point(11, 11)
             z: 1
 
@@ -273,7 +304,8 @@ BaseMap {
         map.addMapItem(coverageItem)
         map.addMapItem(siteItem)
         map.addMapItem(frameItem)
-        map.addMapItem(trackLine)
+        map.addMapItemView(edgeView)
+        map.addMapItemView(pieceView)
         map.addMapItemView(markerView)
         map.addMapItemView(placeView)
         map.addMapItem(vehicleItem)

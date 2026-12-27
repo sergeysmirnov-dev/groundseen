@@ -49,6 +49,10 @@ Window {
         notes: flightNotes
     }
 
+    MapOptions {
+        id: mapLook
+    }
+
     Settings {
         property alias batteryLimitPercent: replay.batteryLimitPercent
         property alias altitudeLimitM: replay.altitudeLimitM
@@ -57,12 +61,20 @@ Window {
         property alias cameraWidthPx: coverageCheck.imageWidthPx
         property alias cameraHeightPx: coverageCheck.imageHeightPx
         property alias requiredCmPerPixel: coverageCheck.requiredCmPerPixel
+        // The layers are not saved: a hidden one would look like missing data next time.
+        property alias trackColorBy: mapLook.trackColorBy
+        property alias mapBrightness: mapLook.brightness
+        property alias mapContrast: mapLook.contrast
+        property alias mapSaturation: mapLook.saturation
+        property alias mapTileUrl: mapLook.tileUrl
+        property alias mapAttribution: mapLook.attribution
     }
 
     ReviewScreen {
         anchors.fill: parent
         flight: replay
         coverage: coverageCheck
+        mapOptions: mapLook
     }
 
     Component.onCompleted: {

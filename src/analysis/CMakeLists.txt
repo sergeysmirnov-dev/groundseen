@@ -7,6 +7,8 @@ add_library(groundseen_analysis STATIC
     flight_event.h
     rules.cpp
     rules.h
+    track_coloring.cpp
+    track_coloring.h
 )
 target_include_directories(groundseen_analysis PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(groundseen_analysis

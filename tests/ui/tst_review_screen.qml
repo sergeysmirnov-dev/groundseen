@@ -28,12 +28,17 @@ Item {
         notes: flightNotes
     }
 
+    MapOptions {
+        id: options
+    }
+
     ReviewScreen {
         id: screen
 
         anchors.fill: parent
         flight: replay
         coverage: coverageCheck
+        mapOptions: options
     }
 
     TestCase {
@@ -50,6 +55,9 @@ Item {
             while (flightNotes.markers.length > 0)
                 flightNotes.removeMarker(0)
             coverageCheck.clearPlace()
+            options.trackColorBy = TrackColors.OneColor
+            options.coverageVisible = true
+            options.tileUrl = ""
             clickItem("eventsTab")
             tryCompare(coverageCheck, "busy", false)
             screen.forceActiveFocus()
@@ -173,11 +181,25 @@ Item {
 
         function test_wholeTrackIsVisible() {
             const view = findChild(screen, "flightMap")
+            for (const zoomLevel of [5, 19]) {
+                view.map.zoomLevel = zoomLevel
+                replay.open(Qt.resolvedUrl("../data/survey_flight.tlog"))
+                tryCompare(replay, "loading", false)
+                checkTrackFits(view)
+            }
+        }
+
+        function checkTrackFits(view: Item) {
+            let left = view.width
+            let right = 0
             for (const coordinate of replay.track) {
                 const point = view.map.fromCoordinate(coordinate, false)
                 if (point.x < 0 || point.y < 0 || point.x > view.width || point.y > view.height)
                     fail("outside of the map: " + coordinate)
+                left = Math.min(left, point.x)
+                right = Math.max(right, point.x)
             }
+            verify(right - left > view.width / 2)
         }
 
         function test_failedOpenShowsReason() {
@@ -324,6 +346,54 @@ Item {
             tryVerify(() => !remove.visible)
             keyClick(Qt.Key_Space)
             verify(replay.playing)
+        }
+
+        function openMapPanel() {
+            clickItem("mapButton")
+            const box = findChild(screen.Overlay.overlay, "coverageLayerBox")
+            tryVerify(() => box.visible)
+            waitUntilArranged(box)
+            return box
+        }
+
+        function test_mapPanel() {
+            const box = openMapPanel()
+            mouseClick(box)
+            verify(!options.coverageVisible)
+            keyClick(Qt.Key_Space) // the panel does not take the keyboard
+            verify(replay.playing)
+
+            const legend = findChild(screen, "trackLegend")
+            verify(!legend.visible)
+            options.trackColorBy = TrackColors.Altitude
+            verify(legend.visible)
+
+            clickItem("mapButton")
+            tryVerify(() => !box.visible)
+        }
+
+        function test_mapServer() {
+            openMapPanel()
+            const overlay = screen.Overlay.overlay
+            mouseClick(findChild(overlay, "serverButton"))
+            tryVerify(() => findChild(overlay, "tileUrlField") !== null)
+            const url = findChild(overlay, "tileUrlField")
+            const save = findChild(overlay, "saveServerButton")
+            tryVerify(() => url.activeFocus)
+
+            url.text = "https://example.com/tiles.png"
+            verify(findChild(overlay, "tileUrlProblem").visible)
+            verify(!save.enabled)
+
+            url.text = "http://127.0.0.1:9/{z}/{x}/{y}.png"
+            findChild(overlay, "creditField").text = "Our own tiles"
+            waitUntilArranged(save)
+            mouseClick(save)
+            compare(options.tileUrl, "http://127.0.0.1:9/{z}/{x}/{y}.png")
+            compare(findChild(screen, "attribution").text, "Our own tiles")
+
+            options.tileUrl = ""
+            verify(findChild(screen, "attribution").text.includes("OpenStreetMap"))
         }
 
         function test_eventMarkIsNotAPlace() {

@@ -14,6 +14,8 @@ qt_add_qml_module(groundseen_ui
         LimitsDialog.qml
         LineChart.qml
         Main.qml
+        MapOptionsPanel.qml
+        MapServerDialog.qml
         MarkerDialog.qml
         OutlineBar.qml
         PlaceCard.qml
@@ -23,6 +25,7 @@ qt_add_qml_module(groundseen_ui
         Theme.qml
         Timeline.qml
         TopBar.qml
+        TrackLegend.qml
     DEPENDENCIES
         TARGET groundseen_map
         TARGET groundseen_models

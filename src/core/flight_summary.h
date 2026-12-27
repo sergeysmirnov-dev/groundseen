@@ -6,13 +6,15 @@
 #include "core/flight_store.h"
 
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace groundseen {
 
 // Positions without those closer than the given step to the previous one:
 // a hovering drone adds thousands of points that nobody can see.
-[[nodiscard]] std::vector<PositionSample> simplifiedTrack(const VehicleData &vehicle, double minStepM);
+[[nodiscard]] std::vector<PositionSample> simplifiedTrack(std::span<const PositionSample> positions,
+                                                          double minStepM);
 
 struct FlightSummary {
     double distanceM = 0;

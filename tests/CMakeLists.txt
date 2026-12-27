@@ -20,6 +20,7 @@ groundseen_add_test(tst_flight_summary groundseen_core)
 groundseen_add_test(tst_analysis groundseen_analysis)
 groundseen_add_test(tst_camera_view groundseen_coverage)
 groundseen_add_test(tst_coverage groundseen_coverage)
+groundseen_add_test(tst_track_coloring groundseen_analysis)
 groundseen_add_test(tst_link_quality groundseen_core)
 groundseen_add_test(tst_chart_series groundseen_core)
 groundseen_add_test(tst_message_decoder groundseen_mavlink)
@@ -30,6 +31,7 @@ groundseen_add_test(tst_flight_replay groundseen_models)
 groundseen_add_test(tst_flight_report groundseen_models)
 groundseen_add_test(tst_flight_notes groundseen_models)
 groundseen_add_test(tst_coverage_check groundseen_models)
+groundseen_add_test(tst_map_options groundseen_models)
 groundseen_add_test(tst_review_screen
     Qt6::QuickTest groundseen_mapplugin groundseen_modelsplugin groundseen_uiplugin)
 target_compile_definitions(tst_review_screen PRIVATE
@@ -44,7 +46,8 @@ if(WIN32)
         ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:${font_dir}")
 endif()
 
-foreach(name tst_tlog_reader tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check)
+foreach(name tst_tlog_reader tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
+        tst_map_options)
     target_compile_definitions(${name} PRIVATE
         GROUNDSEEN_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 endforeach()

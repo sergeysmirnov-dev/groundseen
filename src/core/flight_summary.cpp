@@ -42,10 +42,10 @@ std::optional<std::int64_t> climbEndUs(const VehicleData &vehicle)
 
 } // namespace
 
-std::vector<PositionSample> simplifiedTrack(const VehicleData &vehicle, double minStepM)
+std::vector<PositionSample> simplifiedTrack(std::span<const PositionSample> positions, double minStepM)
 {
     std::vector<PositionSample> track;
-    for (const PositionSample &sample : vehicle.positions.samples()) {
+    for (const PositionSample &sample : positions) {
         if (track.empty() || distanceM(track.back(), sample) >= minStepM)
             track.push_back(sample);
     }
@@ -55,7 +55,7 @@ std::vector<PositionSample> simplifiedTrack(const VehicleData &vehicle, double m
 FlightSummary summaryOf(const VehicleData &vehicle)
 {
     FlightSummary summary;
-    const std::vector<PositionSample> track = simplifiedTrack(vehicle, kTrackStepM);
+    const std::vector<PositionSample> track = simplifiedTrack(vehicle.positions.samples(), kTrackStepM);
     for (std::size_t i = 1; i < track.size(); ++i)
         summary.distanceM += distanceM(track[i - 1], track[i]);
 

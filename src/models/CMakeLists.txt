@@ -20,9 +20,13 @@ qt_add_qml_module(groundseen_models
         flight_replay.h
         flight_report.cpp
         flight_report.h
+        map_options.cpp
+        map_options.h
         report_writer.cpp
         report_writer.h
         timeline_items.h
+        track_colors.cpp
+        track_colors.h
 )
 # The generated type registration includes our headers by file name only.
 target_include_directories(groundseen_models

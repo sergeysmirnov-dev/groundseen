@@ -70,7 +70,7 @@ void TestFlightSummary::hoveringAddsNoDistance()
     VehicleData vehicle;
     for (int i = 0; i < 1'000; ++i)
         vehicle.positions.append({i, 45 + (i % 2) * 1e-6, 10}); // trembles by 11 cm
-    QCOMPARE(simplifiedTrack(vehicle, 1).size(), 1u);
+    QCOMPARE(simplifiedTrack(vehicle.positions.samples(), 1).size(), 1u);
     QCOMPARE(summaryOf(vehicle).distanceM, 0.0);
 }
 
