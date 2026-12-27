@@ -60,7 +60,6 @@ Dialog {
 
             objectName: "markerNameField"
             placeholderText: qsTr("Name")
-            placeholderTextColor: Theme.textMuted
             maximumLength: 80
             onAccepted: root.accept()
             Layout.fillWidth: true
@@ -74,7 +73,6 @@ Dialog {
 
                 objectName: "markerNoteField"
                 placeholderText: qsTr("Note")
-                placeholderTextColor: Theme.textMuted
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
                 background: Rectangle {

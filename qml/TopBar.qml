@@ -25,8 +25,8 @@ Rectangle {
         spacing: Theme.spacing * 2
 
         Label {
-            text: root.flight.loaded ? root.flight.title : Application.name
-            font.pixelSize: Theme.fontLarge
+            text: root.flight.loaded ? qsTr("Flight of %1").arg(root.flight.title) : Application.name
+            font.pixelSize: Theme.fontNormal
         }
         Label {
             visible: root.flight.loaded

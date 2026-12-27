@@ -11,6 +11,7 @@ import GroundSeen.Models
 Item {
     width: 1280
     height: 800
+    palette: Theme.controls
 
     FlightReplay {
         id: replay
@@ -85,6 +86,17 @@ Item {
             tryVerify(() => !box.popup.visible)
             keyClick(Qt.Key_Space)
             verify(replay.playing)
+        }
+
+        function test_currentRowOfListIsReadable() {
+            const box = findChild(screen, "speedBox")
+            mouseClick(box)
+            tryVerify(() => box.popup.opened)
+            const row = box.popup.contentItem.itemAtIndex(box.currentIndex)
+            verify(row.highlighted)
+            verify(row.contentItem.color.hslLightness - row.background.color.hslLightness > 0.5)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !box.popup.visible)
         }
 
         function test_timelineSeeks() {

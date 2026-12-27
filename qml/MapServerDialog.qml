@@ -46,7 +46,6 @@ Dialog {
 
             objectName: "tileUrlField"
             placeholderText: "https://example.com/{z}/{x}/{y}.png?key=…"
-            placeholderTextColor: Theme.textMuted
             Layout.fillWidth: true
         }
         Label {

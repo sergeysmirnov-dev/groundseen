@@ -6,6 +6,8 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    id: root
+
     readonly property color background: "#14181d"
     readonly property color panel: "#1c2229"
     readonly property color panelRaised: "#28303a"
@@ -17,6 +19,23 @@ QtObject {
     // Orange is reserved for warnings.
     readonly property color accent: "#4aa8ff"
     readonly property color warning: "#ffab3d"
+
+    readonly property Palette controls: Palette {
+        window: root.panel
+        windowText: root.text
+        base: root.panel
+        text: root.text
+        placeholderText: root.textMuted
+        button: root.panelRaised
+        buttonText: root.text
+        light: root.panelRaised
+        midlight: root.border
+        mid: root.border
+        dark: root.text
+        // The same light text is used in the current row of a list, which is dark.
+        highlight: "#3572b8"
+        highlightedText: "#ffffff"
+    }
 
     readonly property int spacing: 12
     readonly property int fontSmall: 12

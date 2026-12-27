@@ -18,20 +18,7 @@ Window {
     title: Application.name
     color: Theme.border
 
-    palette {
-        window: Theme.panel
-        windowText: Theme.text
-        base: Theme.panel
-        text: Theme.text
-        button: Theme.panelRaised
-        buttonText: Theme.text
-        light: Theme.panelRaised
-        midlight: Theme.border
-        mid: Theme.border
-        dark: Theme.text
-        highlight: Theme.accent
-        highlightedText: Theme.background
-    }
+    palette: Theme.controls
 
     FlightReplay {
         id: replay
