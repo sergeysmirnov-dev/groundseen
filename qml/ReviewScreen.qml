@@ -59,19 +59,21 @@ FocusScope {
         }
     }
 
+    function showMoment(timeS: real, coordinate) {
+        mapFollows = false
+        flight.seek(timeS)
+        if (coordinate.isValid)
+            map.showCoordinate(coordinate)
+    }
+
     function showEvent(index: int) {
         const event = flight.events[index]
-        mapFollows = false
-        flight.seek(event.timeS)
-        if (event.coordinate.isValid)
-            map.showCoordinate(event.coordinate)
+        showMoment(event.timeS, event.coordinate)
     }
 
     function showMarker(index: int) {
         const marker = coverage.notes.markers[index]
-        mapFollows = false
-        flight.seek(marker.timeS)
-        map.showCoordinate(marker.coordinate)
+        showMoment(marker.timeS, marker.coordinate)
         coverage.selectPlace(marker.coordinate)
     }
 
@@ -132,6 +134,14 @@ FocusScope {
 
         flight: root.flight
         colorBy: root.mapOptions.trackColorBy
+    }
+
+    FlightAlerts {
+        id: flightAlerts
+
+        flight: root.flight
+        // The operator may be looking at another window.
+        onRaised: root.Window.window?.alert(0)
     }
 
     LimitsDialog {
@@ -399,6 +409,12 @@ FocusScope {
                             }
                         }
                     }
+                }
+                AlertStrip {
+                    objectName: "alertStrip"
+                    alerts: flightAlerts
+                    Layout.fillWidth: true
+                    onAlertSelected: (timeS, coordinate) => root.showMoment(timeS, coordinate)
                 }
                 ReadoutBar {
                     flight: root.flight

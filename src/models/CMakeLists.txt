@@ -12,6 +12,8 @@ qt_add_qml_module(groundseen_models
         coverage_items.h
         event_text.cpp
         event_text.h
+        flight_alerts.cpp
+        flight_alerts.h
         flight_loader.cpp
         flight_loader.h
         flight_notes.cpp

@@ -37,6 +37,7 @@ struct EventItem {
     Q_PROPERTY(QGeoCoordinate coordinate MEMBER coordinate)
 
 public:
+    QString key; // the same for one event, while its other values grow in a live flight
     double timeS = 0;
     double endS = 0;
     bool warning = false;

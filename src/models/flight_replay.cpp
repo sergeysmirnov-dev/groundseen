@@ -371,6 +371,7 @@ void FlightReplay::findEvents()
         const std::vector<FlightEvent> events = analyseFlight(*m_vehicle, m_settings);
         for (const FlightEvent &event : events) {
             items.append({
+                .key = QStringLiteral("%1-%2").arg(int(event.type)).arg(event.range.startUs),
                 .timeS = secondsBetween(m_range.startUs, event.range.startUs),
                 .endS = secondsBetween(m_range.startUs, event.range.endUs),
                 .warning = event.severity == Severity::Warning,

@@ -115,6 +115,14 @@ Item {
             verify(replay.following)
             verify(!now.visible)
 
+            // A warning waits for the operator.
+            const strip = findChild(screen, "alertStrip")
+            verify(!strip.visible)
+            drone.flyUntil(replay, 270)
+            verify(strip.visible)
+            clickItem("closeAlertsButton")
+            verify(!strip.visible)
+
             replay.finishLive()
             verify(!findChild(screen, "liveSign").visible)
             verify(replay.loaded)

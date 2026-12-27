@@ -31,6 +31,7 @@ groundseen_add_test(tst_udp_link groundseen_sources)
 groundseen_add_test(tst_event_text groundseen_models)
 groundseen_add_test(tst_language groundseen_models)
 groundseen_add_test(tst_flight_replay groundseen_models)
+groundseen_add_test(tst_flight_alerts groundseen_models)
 groundseen_add_test(tst_flight_report groundseen_models)
 groundseen_add_test(tst_flight_notes groundseen_models)
 groundseen_add_test(tst_coverage_check groundseen_models)
@@ -51,7 +52,7 @@ if(WIN32)
 endif()
 
 foreach(name tst_tlog_reader tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
-        tst_map_options tst_live_link tst_review_screen)
+        tst_map_options tst_live_link tst_flight_alerts tst_review_screen)
     target_compile_definitions(${name} PRIVATE
         GROUNDSEEN_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 endforeach()
