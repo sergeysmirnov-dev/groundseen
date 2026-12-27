@@ -36,11 +36,16 @@ Window {
         notes: flightNotes
     }
 
+    Language {
+        id: speech
+    }
+
     MapOptions {
         id: mapLook
     }
 
     Settings {
+        property alias language: speech.code
         property alias batteryLimitPercent: replay.batteryLimitPercent
         property alias altitudeLimitM: replay.altitudeLimitM
         property alias cameraFovDeg: coverageCheck.horizontalFovDeg
@@ -62,6 +67,7 @@ Window {
         flight: replay
         coverage: coverageCheck
         mapOptions: mapLook
+        language: speech
     }
 
     Component.onCompleted: {

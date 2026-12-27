@@ -24,6 +24,7 @@ Video comes next.
 - **Markers** with a name and a note, tied to a moment of the flight.
 - **Map:** track colored by altitude, speed or GPS accuracy, layers, a dimmed background, your own tile server.
 - **PDF report** with a summary, the track, the height chart, the coverage of the site, events and markers.
+- **English and Russian**, switched in the menu without a restart.
 
 > Demo project, civil use only. Not tested with a real aircraft.
 > If you connect one, you do so at your own risk: the author is not liable for crashes, damage or injury.
@@ -65,7 +66,8 @@ Flight commands are developed and tested with a simulator.
 
 ## Build
 
-Requirements: a C++20 compiler, CMake 3.25+, Ninja, Qt 6.8+ with the Qt Location and Qt Positioning modules.
+Requirements: a C++20 compiler, CMake 3.25+, Ninja, Qt 6.8+ with the Qt Location and
+Qt Positioning modules and the Qt Linguist tools.
 
 On Windows, run these commands in the "x64 Native Tools Command Prompt for VS 2022",
 with `CMAKE_PREFIX_PATH` pointing to the Qt kit, for example `D:\Qt\6.12.1\msvc2022_64`:

@@ -94,7 +94,7 @@ Pane {
             Fact {
                 objectName: "detailFact"
                 name: qsTr("cm per pixel")
-                value: root.filmed ? root.place.moments[0].cmPerPixel.toFixed(1) : ""
+                value: root.filmed ? Theme.number(root.place.moments[0].cmPerPixel, 1) : ""
             }
             Fact {
                 name: qsTr("from vertical")
@@ -158,7 +158,7 @@ Pane {
                         Layout.fillWidth: true
                     }
                     Label {
-                        text: qsTr("%1 cm").arg(row.modelData.cmPerPixel.toFixed(1))
+                        text: qsTr("%1 cm").arg(Theme.number(row.modelData.cmPerPixel, 1))
                     }
                     Label {
                         text: Math.round(row.modelData.angleDeg) + "°"

@@ -62,6 +62,9 @@ public:
     ColorBy colorBy() const { return m_colorBy; }
     void setColorBy(ColorBy colorBy);
 
+    // Makes the texts again in the current language.
+    Q_INVOKABLE void retranslate() { update(); }
+
     QList<TrackPieceItem> pieces() const { return m_pieces; }
     QList<LegendItem> legend() const { return m_legend; }
 

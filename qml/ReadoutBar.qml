@@ -63,7 +63,7 @@ Rectangle {
         }
         Readout {
             name: qsTr("Speed")
-            value: root.known(root.flight.speedMps, qsTr("%1 m/s").arg(root.flight.speedMps.toFixed(1)))
+            value: root.known(root.flight.speedMps, qsTr("%1 m/s").arg(Theme.number(root.flight.speedMps, 1)))
         }
         Readout {
             name: qsTr("Heading")
@@ -75,7 +75,7 @@ Rectangle {
             // Some autopilots only know the voltage.
             value: !isNaN(root.flight.batteryPercent)
                    ? qsTr("%1%").arg(root.flight.batteryPercent.toFixed(0))
-                   : root.known(root.flight.batteryVoltageV, qsTr("%1 V").arg(root.flight.batteryVoltageV.toFixed(1)))
+                   : root.known(root.flight.batteryVoltageV, qsTr("%1 V").arg(Theme.number(root.flight.batteryVoltageV, 1)))
             warning: root.flight.batteryPercent < 20
         }
         Readout {

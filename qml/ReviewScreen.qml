@@ -14,6 +14,7 @@ FocusScope {
     required property FlightReplay flight
     required property CoverageCheck coverage
     required property MapOptions mapOptions
+    required property Language language
 
     focus: true
 
@@ -148,13 +149,24 @@ FocusScope {
         }
     }
 
+    Connections {
+        target: root.language
+
+        function onCodeChanged() {
+            root.flight.retranslate()
+            trackColors.retranslate()
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 1
 
         TopBar {
             flight: root.flight
+            language: root.language
             Layout.fillWidth: true
+            onMenuClosed: root.takeFocus()
             onOpenRequested: openDialog.open()
             onLimitsRequested: limitsDialog.open()
             onReportRequested: {

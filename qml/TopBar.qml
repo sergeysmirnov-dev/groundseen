@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -10,10 +12,24 @@ Rectangle {
     id: root
 
     required property FlightReplay flight
+    required property Language language
 
     signal openRequested()
     signal limitsRequested()
     signal reportRequested()
+    // The keyboard is free again.
+    signal menuClosed()
+
+    component LanguageItem: MenuItem {
+        required property string code
+
+        checkable: true
+        checked: root.language.code === code
+        onTriggered: {
+            root.language.code = code
+            checked = Qt.binding(() => root.language.code === code)
+        }
+    }
 
     color: Theme.panel
     implicitHeight: 52
@@ -39,8 +55,7 @@ Rectangle {
 
             EventIcon {}
             Label {
-                text: root.flight.warningCount === 1 ? qsTr("1 warning")
-                                                     : qsTr("%1 warnings").arg(root.flight.warningCount)
+                text: qsTr("%n warning(s)", "", root.flight.warningCount)
                 color: Theme.warning
             }
         }
@@ -70,6 +85,37 @@ Rectangle {
             enabled: root.flight.loaded
             opacity: enabled ? 1 : 0.5
             onClicked: root.reportRequested()
+        }
+        Button {
+            id: menuButton
+
+            objectName: "menuButton"
+            focusPolicy: Qt.TabFocus
+            text: "☰"
+            Accessible.name: qsTr("Menu")
+            onClicked: menu.visible ? menu.close() : menu.open()
+            Layout.preferredWidth: height
+
+            Menu {
+                id: menu
+
+                x: menuButton.width - width
+                y: menuButton.height + 4
+                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                onClosed: root.menuClosed()
+
+                // Names of languages are not translated: everyone has to find their own.
+                LanguageItem {
+                    objectName: "englishItem"
+                    text: "English"
+                    code: "en"
+                }
+                LanguageItem {
+                    objectName: "russianItem"
+                    text: "Русский"
+                    code: "ru"
+                }
+            }
         }
     }
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "models/event_text.h"
+#include "models/language.h"
 
 #include <QTest>
 
@@ -63,6 +64,8 @@ void TestEventText::repeatedErrorIsCounted()
     event.value = 1;
     QCOMPARE(eventDetail(event, {}), "");
     event.value = 3;
+    Language language;
+    language.setCode("en");
     QCOMPARE(eventDetail(event, {}), "Repeated 3 times");
 }
 

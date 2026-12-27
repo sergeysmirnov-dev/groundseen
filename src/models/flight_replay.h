@@ -26,11 +26,11 @@ class FlightReplay : public QObject
     Q_PROPERTY(QString errorText READ errorText NOTIFY loadingChanged)
 
     Q_PROPERTY(bool loaded READ isLoaded NOTIFY flightChanged)
-    Q_PROPERTY(QString title READ title NOTIFY flightChanged)
+    Q_PROPERTY(QString title READ title NOTIFY textsChanged)
     Q_PROPERTY(double durationS READ durationS NOTIFY flightChanged)
     Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY flightChanged)
     Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY flightChanged)
-    Q_PROPERTY(QList<TimelineSpan> phases READ phases NOTIFY flightChanged)
+    Q_PROPERTY(QList<TimelineSpan> phases READ phases NOTIFY textsChanged)
     Q_PROPERTY(QList<MessageItem> messages READ messages NOTIFY flightChanged)
     Q_PROPERTY(QList<TimelineSpan> modes READ modes NOTIFY flightChanged)
     Q_PROPERTY(double timeMarkStepS READ timeMarkStepS NOTIFY flightChanged)
@@ -72,6 +72,8 @@ public:
     Q_INVOKABLE void clearError();
     // Shows a problem that has nothing to do with reading the file.
     Q_INVOKABLE void showError(const QString &text);
+    // Makes the texts of the flight again in the current language.
+    Q_INVOKABLE void retranslate();
     Q_INVOKABLE void seek(double timeS);
     Q_INVOKABLE void togglePlaying();
     // Moves the time cursor while playing. The screen calls it for every frame.
@@ -139,6 +141,7 @@ public:
 signals:
     void loadingChanged();
     void flightChanged();
+    void textsChanged(); // together with flightChanged and after a change of the language
     void eventsChanged();
     void limitsChanged();
     void playingChanged();
@@ -147,6 +150,7 @@ signals:
 
 private:
     void finishLoading(LoadedFlight flight, const QString &logName);
+    void makeTexts();
     void findEvents();
     void setPlaying(bool playing);
     groundseen::VehicleState receivedStateAt(double timeS) const;

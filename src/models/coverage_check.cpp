@@ -4,6 +4,7 @@
 #include "models/coverage_check.h"
 
 #include "coverage/place_history.h"
+#include "models/number_text.h"
 
 #include <QFuture>
 #include <QPromise>
@@ -139,7 +140,7 @@ QString CoverageCheck::cameraText() const
     }
     const QString angle = m_camera.fovFromLog && fovInLog()
         ? tr("horizontal view angle from the log")
-        : tr("horizontal view angle %1°").arg(m_camera.horizontalFovDeg);
+        : tr("horizontal view angle %1°").arg(numberText(m_camera.horizontalFovDeg));
     return tr("Video %1 x %2, %3, %4.")
         .arg(QString::number(m_camera.imageWidthPx), QString::number(m_camera.imageHeightPx), angle, direction);
 }

@@ -4,6 +4,7 @@
 #include "models/flight_report.h"
 
 #include "core/geo.h"
+#include "models/number_text.h"
 
 #include <QCoreApplication>
 #include <QLineF>
@@ -30,10 +31,9 @@ const QColor kLineColor(0xc8, 0xcd, 0xd3);
 const QColor kTrackColor(0x17, 0x69, 0xc4);
 const QColor kWarningColor(0xc4, 0x62, 0x00);
 
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("FlightReport", text);
-}
+struct ReportText {
+    Q_DECLARE_TR_FUNCTIONS(FlightReport)
+};
 
 constexpr double mm(double value)
 {
@@ -54,13 +54,14 @@ QString clockText(double seconds)
 
 QString distanceText(double meters)
 {
-    return meters < 1000 ? tr("%1 m").arg(meters, 0, 'f', 0) : tr("%1 km").arg(meters / 1000, 0, 'f', 1);
+    return meters < 1000 ? ReportText::tr("%1 m").arg(numberText(meters, 0))
+                         : ReportText::tr("%1 km").arg(numberText(meters / 1000, 1));
 }
 
 QString areaText(double squareMeters)
 {
-    return squareMeters < 10'000 ? tr("%1 m²").arg(squareMeters, 0, 'f', 0)
-                                 : tr("%1 ha").arg(squareMeters / 10'000, 0, 'f', 1);
+    return squareMeters < 10'000 ? ReportText::tr("%1 m²").arg(numberText(squareMeters, 0))
+                                 : ReportText::tr("%1 ha").arg(numberText(squareMeters / 10'000, 1));
 }
 
 // Places the given coordinates into a frame on the page, north is up.
@@ -99,6 +100,8 @@ private:
 // Draws from top to bottom and starts a new page when the next part does not fit.
 class ReportPainter
 {
+    Q_DECLARE_TR_FUNCTIONS(FlightReport)
+
 public:
     ReportPainter(QPdfWriter &writer, const FlightReport &report)
         : m_writer(writer), m_report(report), m_painter(&writer)
@@ -192,7 +195,7 @@ private:
             {tr("Highest above takeoff point"),
              summary.maxAltitudeAboveHomeM ? tr("%1 m").arg(*summary.maxAltitudeAboveHomeM, 0, 'f', 0) : unknown},
             {tr("Highest speed"),
-             summary.maxGroundSpeedMps ? tr("%1 m/s").arg(*summary.maxGroundSpeedMps, 0, 'f', 1) : unknown},
+             summary.maxGroundSpeedMps ? tr("%1 m/s").arg(numberText(*summary.maxGroundSpeedMps, 1)) : unknown},
             {tr("Battery"), summary.batteryStartPercent && summary.batteryEndPercent
                  ? tr("%1% to %2%").arg(*summary.batteryStartPercent).arg(*summary.batteryEndPercent)
                  : unknown},
@@ -425,7 +428,8 @@ private:
                                                  areaText(areaM2)));
             m_y += mm(6);
         };
-        const QString detail = tr("Filmed with %1 cm per pixel or finer").arg(coverage.requiredCmPerPixel);
+        const QString detail =
+            tr("Filmed with %1 cm per pixel or finer").arg(numberText(coverage.requiredCmPerPixel));
         drawPart(CoverageColors::detailed, detail, coverage.detailedM2);
         drawPart(CoverageColors::coarse, tr("Filmed with less detail"), coverage.coarseM2);
         drawPart(CoverageColors::missed, tr("Never in the frame"), coverage.missedM2);
@@ -533,10 +537,11 @@ QString writePdf(const FlightReport &report, const QString &path)
     writer.setResolution(kDotsPerInch);
     writer.setPageSize(QPageSize(QPageSize::A4));
     writer.setPageMargins(QMarginsF(kMarginMm, kMarginMm, kMarginMm, kMarginMm), QPageLayout::Millimeter);
-    writer.setTitle(tr("Flight report, %1").arg(report.title));
+    writer.setTitle(ReportText::tr("Flight report, %1").arg(report.title));
 
     ReportPainter painter(writer, report);
     if (!painter.isActive() || !painter.draw() || !file.commit())
-        return file.error() != QFileDevice::NoError ? file.errorString() : tr("The PDF could not be written.");
+        return file.error() != QFileDevice::NoError ? file.errorString()
+                                                    : ReportText::tr("The PDF could not be written.");
     return {};
 }

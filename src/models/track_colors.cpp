@@ -5,6 +5,7 @@
 
 #include "analysis/track_coloring.h"
 #include "core/flight_summary.h"
+#include "models/number_text.h"
 
 #include <algorithm>
 #include <array>
@@ -110,8 +111,8 @@ void TrackColors::update()
         for (int step = 0; step < stepCount; ++step) {
             const double from = coloring.bounds[std::size_t(step)];
             const double to = coloring.bounds[std::size_t(step) + 1];
-            const QString text = std::isinf(to) ? tr("over %1 %2").arg(from).arg(unit)
-                                                : tr("%1 to %2 %3").arg(from).arg(to).arg(unit);
+            const QString text = std::isinf(to) ? tr("over %1 %2").arg(numberText(from)).arg(unit)
+                                                : tr("%1 to %2 %3").arg(numberText(from), numberText(to), unit);
             m_legend.append({.text = text, .color = colorOf(step, stepCount)});
         }
         if (std::ranges::any_of(coloring.pieces, [](const TrackPiece &piece) { return piece.step < 0; }))

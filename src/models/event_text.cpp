@@ -11,17 +11,16 @@ using namespace groundseen;
 
 namespace {
 
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("EventText", text);
-}
+struct EventText {
+    Q_DECLARE_TR_FUNCTIONS(EventText)
+};
 
 QString durationText(std::int64_t startUs, std::int64_t endUs)
 {
     const auto seconds = std::llround(double(endUs - startUs) / 1e6);
     if (seconds < 60)
-        return tr("%1 s").arg(seconds);
-    return tr("%1 min %2 s").arg(seconds / 60).arg(seconds % 60);
+        return EventText::tr("%1 s").arg(seconds);
+    return EventText::tr("%1 min %2 s").arg(seconds / 60).arg(seconds % 60);
 }
 
 QString durationText(const FlightEvent &event)
@@ -41,8 +40,8 @@ QString text(const std::string &value)
 
 QString afterText(std::int64_t earlierUs, std::int64_t laterUs)
 {
-    return laterUs - earlierUs < 1'000'000 ? tr("Right after")
-                                           : tr("%1 after").arg(durationText(earlierUs, laterUs));
+    return laterUs - earlierUs < 1'000'000 ? EventText::tr("Right after")
+                                           : EventText::tr("%1 after").arg(durationText(earlierUs, laterUs));
 }
 
 // What a mode change may be a reaction to: the nearest warning, in the autopilot's own
@@ -58,12 +57,12 @@ QString precedingWarning(const FlightEvent &event, const std::vector<FlightEvent
     }
     const auto &message = event.precedingMessage;
     if (message && (!latest || message->timestampUs >= latest->range.startUs)) {
-        return tr("%1 autopilot message: \"%2\"")
+        return EventText::tr("%1 autopilot message: \"%2\"")
             .arg(afterText(message->timestampUs, event.range.startUs), text(message->text));
     }
     if (!latest)
         return {};
-    return tr("%1: %2").arg(afterText(latest->range.startUs, event.range.startUs), eventTitle(*latest));
+    return EventText::tr("%1: %2").arg(afterText(latest->range.startUs, event.range.startUs), eventTitle(*latest));
 }
 
 } // namespace
@@ -72,18 +71,18 @@ QString eventTitle(const FlightEvent &event)
 {
     switch (event.type) {
     case EventType::LowBattery:
-        return tr("Battery below %1%").arg(wholeNumber(event.threshold));
+        return EventText::tr("Battery below %1%").arg(wholeNumber(event.threshold));
     case EventType::GpsLost:
-        return event.lastsToEnd ? tr("GPS lost until the end of the log")
-                                : tr("GPS lost for %1").arg(durationText(event));
+        return event.lastsToEnd ? EventText::tr("GPS lost until the end of the log")
+                                : EventText::tr("GPS lost for %1").arg(durationText(event));
     case EventType::LinkLost:
-        return tr("No link for %1").arg(durationText(event));
+        return EventText::tr("No link for %1").arg(durationText(event));
     case EventType::AutopilotError:
-        return tr("Autopilot: %1").arg(text(event.text));
+        return EventText::tr("Autopilot: %1").arg(text(event.text));
     case EventType::ModeChange:
-        return tr("Mode changed to %1").arg(text(event.text));
+        return EventText::tr("Mode changed to %1").arg(text(event.text));
     case EventType::HighAltitude:
-        return tr("Higher than %1 m above takeoff point").arg(wholeNumber(event.threshold));
+        return EventText::tr("Higher than %1 m above takeoff point").arg(wholeNumber(event.threshold));
     }
     return {};
 }
@@ -92,23 +91,23 @@ QString eventDetail(const FlightEvent &event, const std::vector<FlightEvent> &al
 {
     switch (event.type) {
     case EventType::LowBattery:
-        return tr("Lowest value %1%").arg(wholeNumber(event.value));
+        return EventText::tr("Lowest value %1%").arg(wholeNumber(event.value));
     case EventType::GpsLost:
-        return event.value ? tr("Position jumped %1 m when it returned").arg(wholeNumber(event.value))
+        return event.value ? EventText::tr("Position jumped %1 m when it returned").arg(wholeNumber(event.value))
                            : QString();
     case EventType::LinkLost:
-        return event.value ? tr("The next known position is %1 m away").arg(wholeNumber(event.value))
+        return event.value ? EventText::tr("The next known position is %1 m away").arg(wholeNumber(event.value))
                            : QString();
     case EventType::AutopilotError:
-        return event.value.value_or(1) > 1 ? tr("Repeated %1 times").arg(wholeNumber(event.value))
+        return event.value.value_or(1) > 1 ? EventText::tr("Repeated %n time(s)", nullptr, int(*event.value))
                                            : QString();
     case EventType::ModeChange: {
-        const QString before = tr("Was %1").arg(text(event.previousText));
+        const QString before = EventText::tr("Was %1").arg(text(event.previousText));
         const QString warning = precedingWarning(event, allEvents);
         return warning.isEmpty() ? before : before + QStringLiteral(". ") + warning;
     }
     case EventType::HighAltitude:
-        return tr("Up to %1 m, lasted %2").arg(wholeNumber(event.value), durationText(event));
+        return EventText::tr("Up to %1 m, lasted %2").arg(wholeNumber(event.value), durationText(event));
     }
     return {};
 }

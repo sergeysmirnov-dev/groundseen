@@ -117,6 +117,15 @@ The outlined site, the markers and the confirmed camera direction belong to one 
 file named after a hash of the log, so they are found again even if the log is renamed or moved, and the log
 itself is never changed. A damaged notes file is put aside and not overwritten.
 
+### Texts are made where they are shown
+
+`core`, `analysis` and `coverage` return numbers and types, never sentences. Sentences appear in QML and in a few
+functions of `models`, so there is one place to translate and the calculations do not depend on the language.
+
+The language can be changed while a flight is open. QML texts follow by themselves; the texts made in C++ are
+made again from the stored results, without another analysis. `Language` also sets the default locale, which
+gives dates and the decimal mark.
+
 ## Coverage
 
 The filmed area depends on the aircraft position, camera angles and field of view, so it does not need the

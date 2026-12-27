@@ -33,6 +33,12 @@ Item {
         id: options
     }
 
+    Language {
+        id: speech
+
+        code: "en"
+    }
+
     ReviewScreen {
         id: screen
 
@@ -40,6 +46,7 @@ Item {
         flight: replay
         coverage: coverageCheck
         mapOptions: options
+        language: speech
     }
 
     TestCase {
@@ -59,6 +66,7 @@ Item {
             options.trackColorBy = TrackColors.OneColor
             options.coverageVisible = true
             options.tileUrl = ""
+            speech.code = "en"
             clickItem("eventsTab")
             tryCompare(coverageCheck, "busy", false)
             screen.forceActiveFocus()
@@ -97,6 +105,26 @@ Item {
             verify(row.contentItem.color.hslLightness - row.background.color.hslLightness > 0.5)
             keyClick(Qt.Key_Escape)
             tryVerify(() => !box.popup.visible)
+        }
+
+        function test_languageIsSwitched() {
+            const eventTitle = replay.events[0].title
+            const phaseName = replay.phases[0].name
+            const flightTitle = replay.title
+            for (const item of ["russianItem", "englishItem"]) {
+                mouseClick(findChild(screen, "menuButton"))
+                tryVerify(() => findChild(screen.Overlay.overlay, item)?.width > 0)
+                mouseClick(findChild(screen.Overlay.overlay, item))
+                const russian = item === "russianItem"
+                compare(speech.code, russian ? "ru" : "en")
+                compare(findChild(screen, "limitsButton").text, russian ? "Пороги…" : "Limits…")
+                compare(replay.events[0].title === eventTitle, !russian)
+                compare(replay.phases[0].name === phaseName, !russian)
+                compare(replay.title === flightTitle, !russian)
+                tryVerify(() => !findChild(screen.Overlay.overlay, item)?.visible)
+            }
+            keyClick(Qt.Key_Space)
+            verify(replay.playing)
         }
 
         function test_timelineSeeks() {

@@ -3,6 +3,7 @@
 
 #include "models/flight_replay.h"
 
+#include <QLocale>
 #include <QSignalSpy>
 #include <QTemporaryFile>
 #include <QTest>
@@ -29,6 +30,7 @@ class TestFlightReplay : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase() { QLocale::setDefault(QLocale::English); }
     void emptyReplayIsHarmless();
     void opensSurveyFlight();
     void stateFollowsTimeCursor();

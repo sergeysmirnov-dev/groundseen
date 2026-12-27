@@ -52,7 +52,7 @@ Rectangle {
                 font.pixelSize: Theme.fontSmall
             }
             Label {
-                text: isNaN(chart.hoverValue) ? "" : chart.hoverValue.toFixed(chart.decimals)
+                text: isNaN(chart.hoverValue) ? "" : Theme.number(chart.hoverValue, chart.decimals)
                 font.pixelSize: Theme.fontSmall
             }
         }

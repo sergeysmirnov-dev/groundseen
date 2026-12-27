@@ -1,0 +1,955 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="ru_RU">
+<context>
+    <name>CoverageCheck</name>
+    <message>
+        <source>The camera direction is not known.</source>
+        <translation>Направление камеры неизвестно.</translation>
+    </message>
+    <message>
+        <source>camera angles from the log</source>
+        <translation>углы камеры из записи</translation>
+    </message>
+    <message>
+        <source>camera straight down, as stated by the operator</source>
+        <translation>камера строго вниз, указал оператор</translation>
+    </message>
+    <message>
+        <source>camera fixed to the drone and facing down, as stated by the operator</source>
+        <translation>камера закреплена на дроне и смотрит вниз, указал оператор</translation>
+    </message>
+    <message>
+        <source>horizontal view angle from the log</source>
+        <translation>горизонтальный угол обзора из записи</translation>
+    </message>
+    <message>
+        <source>horizontal view angle %1°</source>
+        <translation>горизонтальный угол обзора %1°</translation>
+    </message>
+    <message>
+        <source>Video %1 x %2, %3, %4.</source>
+        <translation>Видео %1 x %2, %3, %4.</translation>
+    </message>
+</context>
+<context>
+    <name>CoveragePanel</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>The camera looked</source>
+        <translation>Куда смотрела камера</translation>
+    </message>
+    <message>
+        <source>Straight down</source>
+        <translation>Строго вниз</translation>
+    </message>
+    <message>
+        <source>Down, tilting with the drone</source>
+        <translation>Вниз, наклоняясь с дроном</translation>
+    </message>
+    <message>
+        <source>As recorded in the log</source>
+        <translation>Как указано в записи</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Выберите…</translation>
+    </message>
+    <message>
+        <source>The log has no camera angles. Choose only what you know for sure: the filmed area depends on it.</source>
+        <translation>В записи нет углов камеры. Выбирайте, только если знаете точно: от этого зависит снятая область.</translation>
+    </message>
+    <message>
+        <source>Horizontal view angle in video mode, °</source>
+        <translation>Горизонтальный угол обзора для видео, °</translation>
+    </message>
+    <message>
+        <source>Take from the log</source>
+        <translation>Взять из записи</translation>
+    </message>
+    <message>
+        <source>Video size, pixels</source>
+        <translation>Размер видео, пиксели</translation>
+    </message>
+    <message>
+        <source>Required detail, cm per pixel</source>
+        <translation>Нужная подробность, см на пиксель</translation>
+    </message>
+    <message>
+        <source>For example, 1 cm to find cracks or 5 cm to notice a person.</source>
+        <translation>Например, 1 см для поиска трещин или 5 см, чтобы заметить человека.</translation>
+    </message>
+    <message>
+        <source>Outline again</source>
+        <translation>Обвести заново</translation>
+    </message>
+    <message>
+        <source>Outline the site</source>
+        <translation>Обвести участок</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Убрать</translation>
+    </message>
+    <message>
+        <source>Calculating…</source>
+        <translation>Идёт расчёт…</translation>
+    </message>
+    <message>
+        <source>Site, %1</source>
+        <translation>Участок, %1</translation>
+    </message>
+    <message>
+        <source>Filmed area</source>
+        <translation>Снятая область</translation>
+    </message>
+    <message>
+        <source>Filmed with this detail</source>
+        <translation>Снято с этой подробностью</translation>
+    </message>
+    <message>
+        <source>Filmed with less detail</source>
+        <translation>Снято хуже</translation>
+    </message>
+    <message>
+        <source>Never in the frame</source>
+        <translation>Не попало в кадр</translation>
+    </message>
+    <message>
+        <source>Outline the site to see what was missed.</source>
+        <translation>Обведите участок, чтобы увидеть, что пропущено.</translation>
+    </message>
+    <message>
+        <source>Gaps, the largest first</source>
+        <translation>Пропуски, сначала большие</translation>
+    </message>
+    <message>
+        <source>Gap %1</source>
+        <translation>Пропуск %1</translation>
+    </message>
+    <message>
+        <source>%1 s without coordinates are not counted.</source>
+        <translation>Без координат: %1 с, они не учтены.</translation>
+    </message>
+    <message>
+        <source>%1 s without a camera angle are not counted.</source>
+        <translation>Без угла камеры: %1 с, они не учтены.</translation>
+    </message>
+    <message>
+        <source>The camera is considered on for the whole flight. Trees, shadows and blur are not known from telemetry.</source>
+        <translation>Считается, что камера снимала весь полёт. Деревья, тени и смаз по телеметрии не видны.</translation>
+    </message>
+</context>
+<context>
+    <name>EventText</name>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 с</translation>
+    </message>
+    <message>
+        <source>%1 min %2 s</source>
+        <translation>%1 мин %2 с</translation>
+    </message>
+    <message>
+        <source>Right after</source>
+        <translation>Сразу после</translation>
+    </message>
+    <message>
+        <source>%1 after</source>
+        <translation>Через %1 после</translation>
+    </message>
+    <message>
+        <source>%1 autopilot message: &quot;%2&quot;</source>
+        <translation>%1 сообщения автопилота: «%2»</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1 события «%2»</translation>
+    </message>
+    <message>
+        <source>Battery below %1%</source>
+        <translation>Заряд ниже %1%</translation>
+    </message>
+    <message>
+        <source>GPS lost until the end of the log</source>
+        <translation>GPS пропал до конца записи</translation>
+    </message>
+    <message>
+        <source>GPS lost for %1</source>
+        <translation>GPS пропал на %1</translation>
+    </message>
+    <message>
+        <source>No link for %1</source>
+        <translation>Не было связи %1</translation>
+    </message>
+    <message>
+        <source>Autopilot: %1</source>
+        <translation>Автопилот: %1</translation>
+    </message>
+    <message>
+        <source>Mode changed to %1</source>
+        <translation>Режим сменился на %1</translation>
+    </message>
+    <message>
+        <source>Higher than %1 m above takeoff point</source>
+        <translation>Выше %1 м от точки взлёта</translation>
+    </message>
+    <message>
+        <source>Lowest value %1%</source>
+        <translation>Наименьшее значение %1%</translation>
+    </message>
+    <message>
+        <source>Position jumped %1 m when it returned</source>
+        <translation>После возврата положение сместилось на %1 м</translation>
+    </message>
+    <message>
+        <source>The next known position is %1 m away</source>
+        <translation>Следующее известное место в %1 м</translation>
+    </message>
+    <message numerus="yes">
+        <source>Repeated %n time(s)</source>
+        <translation>
+            <numerusform>Повторилось %n раз</numerusform>
+            <numerusform>Повторилось %n раза</numerusform>
+            <numerusform>Повторилось %n раз</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Was %1</source>
+        <translation>Был %1</translation>
+    </message>
+    <message>
+        <source>Up to %1 m, lasted %2</source>
+        <translation>До %1 м, длилось %2</translation>
+    </message>
+</context>
+<context>
+    <name>FlightLoader</name>
+    <message>
+        <source>Cannot open the file: %1</source>
+        <translation>Не удалось открыть файл: %1</translation>
+    </message>
+    <message>
+        <source>This is not a telemetry log.</source>
+        <translation>Это не запись телеметрии.</translation>
+    </message>
+    <message>
+        <source>The log contains no data from a drone.</source>
+        <translation>В записи нет данных дрона.</translation>
+    </message>
+</context>
+<context>
+    <name>FlightNotes</name>
+    <message>
+        <source>The notes for this flight could not be read.</source>
+        <translation>Не удалось прочитать заметки к этому полёту.</translation>
+    </message>
+    <message>
+        <source>The notes could not be saved: %1</source>
+        <translation>Не удалось сохранить заметки: %1</translation>
+    </message>
+</context>
+<context>
+    <name>FlightReplay</name>
+    <message>
+        <source>Takeoff</source>
+        <translation>Взлёт</translation>
+    </message>
+    <message>
+        <source>Flight</source>
+        <translation>Полёт</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Возврат</translation>
+    </message>
+</context>
+<context>
+    <name>FlightReport</name>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 км</translation>
+    </message>
+    <message>
+        <source>%1 m²</source>
+        <translation>%1 м²</translation>
+    </message>
+    <message>
+        <source>%1 ha</source>
+        <translation>%1 га</translation>
+    </message>
+    <message>
+        <source>%1 %2, from %3</source>
+        <translation>%1 %2, запись %3</translation>
+    </message>
+    <message>
+        <source>Page %1</source>
+        <translation>Страница %1</translation>
+    </message>
+    <message>
+        <source>Flight report</source>
+        <translation>Отчёт о полёте</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>Длительность</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Пройдено</translation>
+    </message>
+    <message>
+        <source>Highest above takeoff point</source>
+        <translation>Наибольшая высота</translation>
+    </message>
+    <message>
+        <source>Highest speed</source>
+        <translation>Наибольшая скорость</translation>
+    </message>
+    <message>
+        <source>%1 m/s</source>
+        <translation>%1 м/с</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>Батарея</translation>
+    </message>
+    <message>
+        <source>%1% to %2%</source>
+        <translation>с %1% до %2%</translation>
+    </message>
+    <message>
+        <source>Warnings</source>
+        <translation>Предупреждения</translation>
+    </message>
+    <message>
+        <source>Operator</source>
+        <translation>Оператор</translation>
+    </message>
+    <message>
+        <source>Aircraft</source>
+        <translation>Дрон</translation>
+    </message>
+    <message>
+        <source>Part of the log was damaged and skipped: %1 KB. Events may be missing.</source>
+        <translation>Часть записи повреждена и пропущена: %1 КБ. Событий может не хватать.</translation>
+    </message>
+    <message>
+        <source>Track, north is up</source>
+        <translation>Маршрут, север вверху</translation>
+    </message>
+    <message>
+        <source>The log has no positions.</source>
+        <translation>В записи нет координат.</translation>
+    </message>
+    <message>
+        <source>Height above takeoff point, m</source>
+        <translation>Высота от точки взлёта, м</translation>
+    </message>
+    <message>
+        <source>Events</source>
+        <translation>События</translation>
+    </message>
+    <message>
+        <source>Nothing unusual found.</source>
+        <translation>Ничего необычного не найдено.</translation>
+    </message>
+    <message>
+        <source>Coverage of the site</source>
+        <translation>Съёмка участка</translation>
+    </message>
+    <message>
+        <source>%1%, %2</source>
+        <translation>%1%, %2</translation>
+    </message>
+    <message>
+        <source>Filmed with %1 cm per pixel or finer</source>
+        <translation>Снято с подробностью %1 см на пиксель или лучше</translation>
+    </message>
+    <message>
+        <source>Filmed with less detail</source>
+        <translation>Снято хуже</translation>
+    </message>
+    <message>
+        <source>Never in the frame</source>
+        <translation>Не попало в кадр</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Gaps in the required detail: %1.</source>
+        <translation>Пропуски: %1.</translation>
+    </message>
+    <message>
+        <source>Smaller ones: %1.</source>
+        <translation>Ещё меньших: %1.</translation>
+    </message>
+    <message>
+        <source>%1 s without coordinates are not counted.</source>
+        <translation>Без координат: %1 с, они не учтены.</translation>
+    </message>
+    <message>
+        <source>%1 s without a camera angle are not counted.</source>
+        <translation>Без угла камеры: %1 с, они не учтены.</translation>
+    </message>
+    <message>
+        <source>Calculated from telemetry for flat ground: on slopes the error can be large. The camera is considered on for the whole flight. Trees, shadows and blur are not known.</source>
+        <translation>Рассчитано по телеметрии для ровной земли: на склонах ошибка может быть большой. Считается, что камера снимала весь полёт. Деревья, тени и смаз не учтены.</translation>
+    </message>
+    <message>
+        <source>Markers</source>
+        <translation>Метки</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Метка</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Times are counted from the start of the log. Heights are above the takeoff point, not above the ground below. Found automatically in the telemetry log: check important conclusions against the original data.</source>
+        <translation>Время отсчитано от начала записи. Высота указана от точки взлёта, а не от земли под дроном. События найдены автоматически: важные выводы проверьте по исходным данным.</translation>
+    </message>
+    <message>
+        <source>Flight report, %1</source>
+        <translation>Отчёт о полёте, %1</translation>
+    </message>
+    <message>
+        <source>The PDF could not be written.</source>
+        <translation>Не удалось записать PDF.</translation>
+    </message>
+</context>
+<context>
+    <name>LimitsDialog</name>
+    <message>
+        <source>Limits for events</source>
+        <translation>Пороги для событий</translation>
+    </message>
+    <message>
+        <source>Low battery, %</source>
+        <translation>Низкий заряд, %</translation>
+    </message>
+    <message>
+        <source>Height above takeoff point, m</source>
+        <translation>Высота от точки взлёта, м</translation>
+    </message>
+</context>
+<context>
+    <name>MapOptions</name>
+    <message>
+        <source>The address needs {z}, {x} and {y}: the server puts the zoom and the place there.</source>
+        <translation>В адресе нужны {z}, {x} и {y}: на их место подставляются масштаб и координаты.</translation>
+    </message>
+    <message>
+        <source>This is not a web address.</source>
+        <translation>Это не веб-адрес.</translation>
+    </message>
+</context>
+<context>
+    <name>MapOptionsPanel</name>
+    <message>
+        <source>Show on the map</source>
+        <translation>Показывать на карте</translation>
+    </message>
+    <message>
+        <source>Track</source>
+        <translation>Маршрут</translation>
+    </message>
+    <message>
+        <source>Events</source>
+        <translation>События</translation>
+    </message>
+    <message>
+        <source>Markers</source>
+        <translation>Метки</translation>
+    </message>
+    <message>
+        <source>Site and coverage</source>
+        <translation>Съёмка</translation>
+    </message>
+    <message>
+        <source>Camera frame</source>
+        <translation>Кадр камеры</translation>
+    </message>
+    <message>
+        <source>Track color</source>
+        <translation>Цвет маршрута</translation>
+    </message>
+    <message>
+        <source>One color</source>
+        <translation>Один цвет</translation>
+    </message>
+    <message>
+        <source>Altitude</source>
+        <translation>Высота</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Скорость</translation>
+    </message>
+    <message>
+        <source>GPS accuracy</source>
+        <translation>Точность GPS</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Фон</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Яркость</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Контраст</translation>
+    </message>
+    <message>
+        <source>Saturation</source>
+        <translation>Насыщенность</translation>
+    </message>
+    <message>
+        <source>Map server…</source>
+        <translation>Сервер карт…</translation>
+    </message>
+</context>
+<context>
+    <name>MapServerDialog</name>
+    <message>
+        <source>Map server</source>
+        <translation>Сервер карт</translation>
+    </message>
+    <message>
+        <source>Address of the tiles, empty for OpenStreetMap</source>
+        <translation>Адрес картинок карты, пустой для OpenStreetMap</translation>
+    </message>
+    <message>
+        <source>Credit line that the server asks to show</source>
+        <translation>Подпись, которую требует показывать сервер</translation>
+    </message>
+    <message>
+        <source>The address and the key in it are saved on this computer as plain text and are sent only to that server. The server sees which places you look at.</source>
+        <translation>Адрес вместе с ключом хранится на этом компьютере открытым текстом и отправляется только этому серверу. Сервер видит, какие места вы смотрите.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>MarkerDialog</name>
+    <message>
+        <source>New marker</source>
+        <translation>Новая метка</translation>
+    </message>
+    <message>
+        <source>Marker %1</source>
+        <translation>Метка %1</translation>
+    </message>
+    <message>
+        <source>Flight time %1</source>
+        <translation>Время полёта %1</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Название</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Заметка</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+</context>
+<context>
+    <name>OutlineBar</name>
+    <message>
+        <source>Click the corners of the site</source>
+        <translation>Щёлкните по углам участка</translation>
+    </message>
+    <message>
+        <source>Click the first corner or press Enter to finish</source>
+        <translation>Чтобы закончить, щёлкните первый угол или нажмите Enter</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>PlaceCard</name>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Open the Coverage tab and confirm where the camera looked.</source>
+        <translation>Откройте вкладку «Съёмка» и укажите, куда смотрела камера.</translation>
+    </message>
+    <message>
+        <source>This place was never in the frame.</source>
+        <translation>Это место не попало в кадр.</translation>
+    </message>
+    <message>
+        <source>Add a marker…</source>
+        <translation>Добавить метку…</translation>
+    </message>
+    <message>
+        <source>cm per pixel</source>
+        <translation>см/пикс.</translation>
+    </message>
+    <message>
+        <source>from vertical</source>
+        <translation>наклон</translation>
+    </message>
+    <message>
+        <source>directions</source>
+        <translation>ракурсы</translation>
+    </message>
+    <message>
+        <source>%1 of 9</source>
+        <translation>%1 из 9</translation>
+    </message>
+    <message>
+        <source>Eight sides and from above, only with the required detail</source>
+        <translation>Восемь сторон и вид сверху, только с нужной подробностью</translation>
+    </message>
+    <message>
+        <source>In the frame, best detail first</source>
+        <translation>Было в кадре, сначала подробнее</translation>
+    </message>
+    <message>
+        <source>%1 cm</source>
+        <translation>%1 см</translation>
+    </message>
+</context>
+<context>
+    <name>ReadoutBar</name>
+    <message>
+        <source>Altitude</source>
+        <translation>Высота</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Скорость</translation>
+    </message>
+    <message>
+        <source>%1 m/s</source>
+        <translation>%1 м/с</translation>
+    </message>
+    <message>
+        <source>Heading</source>
+        <translation>Курс</translation>
+    </message>
+    <message>
+        <source>%1°</source>
+        <translation>%1°</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>Батарея</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>%1 V</source>
+        <translation>%1 В</translation>
+    </message>
+    <message>
+        <source>GPS</source>
+        <translation>GPS</translation>
+    </message>
+    <message>
+        <source>Lost</source>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>%1 sat</source>
+        <translation>%1 спутн.</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>Связь</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Режим</translation>
+    </message>
+</context>
+<context>
+    <name>ReportWriter</name>
+    <message>
+        <source>No flight is open.</source>
+        <translation>Полёт не открыт.</translation>
+    </message>
+    <message>
+        <source>The coverage is still being calculated.</source>
+        <translation>Расчёт съёмки ещё не закончен.</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewScreen</name>
+    <message>
+        <source>Open flight log</source>
+        <translation>Открыть запись полёта</translation>
+    </message>
+    <message>
+        <source>Telemetry logs (*.tlog)</source>
+        <translation>Записи телеметрии (*.tlog)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Save report</source>
+        <translation>Сохранить отчёт</translation>
+    </message>
+    <message>
+        <source>PDF documents (*.pdf)</source>
+        <translation>Документы PDF (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Cannot save the report: %1</source>
+        <translation>Не удалось сохранить отчёт: %1</translation>
+    </message>
+    <message>
+        <source>Map…</source>
+        <translation>Карта…</translation>
+    </message>
+    <message>
+        <source>Height above takeoff point</source>
+        <translation>Высота от точки взлёта</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Скорость</translation>
+    </message>
+    <message>
+        <source>GPS error, estimated by the receiver</source>
+        <translation>Ошибка GPS, оценка приёмника</translation>
+    </message>
+    <message>
+        <source>Flat ground assumed: on slopes the error can be large</source>
+        <translation>Земля считается ровной: на склонах ошибка может быть большой</translation>
+    </message>
+    <message>
+        <source>Reading the log…</source>
+        <translation>Чтение записи…</translation>
+    </message>
+    <message>
+        <source>Open a flight log to start</source>
+        <translation>Откройте запись полёта</translation>
+    </message>
+    <message>
+        <source>Open log…</source>
+        <translation>Открыть…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+</context>
+<context>
+    <name>SidePanel</name>
+    <message>
+        <source>Events</source>
+        <translation>События</translation>
+    </message>
+    <message>
+        <source>Coverage</source>
+        <translation>Съёмка</translation>
+    </message>
+    <message>
+        <source>Markers</source>
+        <translation>Метки</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
+    </message>
+    <message>
+        <source>Nothing unusual found.</source>
+        <translation>Ничего необычного не найдено.</translation>
+    </message>
+    <message>
+        <source>Click a place on the map to add a marker.</source>
+        <translation>Чтобы добавить метку, щёлкните место на карте.</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Метка</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Изменить</translation>
+    </message>
+    <message>
+        <source>The autopilot sent no messages.</source>
+        <translation>Автопилот не присылал сообщений.</translation>
+    </message>
+</context>
+<context>
+    <name>Theme</name>
+    <message>
+        <source>.</source>
+        <extracomment>Decimal mark</extracomment>
+        <translation>,</translation>
+    </message>
+    <message>
+        <source>%1 m²</source>
+        <translation>%1 м²</translation>
+    </message>
+    <message>
+        <source>%1 ha</source>
+        <translation>%1 га</translation>
+    </message>
+</context>
+<context>
+    <name>Timeline</name>
+    <message>
+        <source>max %1</source>
+        <translation>макс. %1</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Пауза</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Пуск</translation>
+    </message>
+    <message>
+        <source>Fewer charts</source>
+        <translation>Меньше графиков</translation>
+    </message>
+    <message>
+        <source>More charts</source>
+        <translation>Все графики</translation>
+    </message>
+    <message>
+        <source>Altitude, m</source>
+        <translation>Высота, м</translation>
+    </message>
+    <message>
+        <source>Speed, m/s</source>
+        <translation>Скорость, м/с</translation>
+    </message>
+    <message>
+        <source>Battery, %</source>
+        <translation>Батарея, %</translation>
+    </message>
+    <message>
+        <source>Link, %</source>
+        <translation>Связь, %</translation>
+    </message>
+</context>
+<context>
+    <name>TopBar</name>
+    <message>
+        <source>Flight of %1</source>
+        <translation>Полёт %1</translation>
+    </message>
+    <message>
+        <source>Duration %1</source>
+        <translation>Длительность %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n warning(s)</source>
+        <translation>
+            <numerusform>%n предупреждение</numerusform>
+            <numerusform>%n предупреждения</numerusform>
+            <numerusform>%n предупреждений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Damaged data skipped: %1 KB</source>
+        <translation>Пропущено повреждённых данных: %1 КБ</translation>
+    </message>
+    <message>
+        <source>Open log…</source>
+        <translation>Открыть…</translation>
+    </message>
+    <message>
+        <source>Limits…</source>
+        <translation>Пороги…</translation>
+    </message>
+    <message>
+        <source>PDF report…</source>
+        <translation>Отчёт PDF…</translation>
+    </message>
+    <message>
+        <source>Menu</source>
+        <translation>Меню</translation>
+    </message>
+</context>
+<context>
+    <name>TrackColors</name>
+    <message>
+        <source>m/s</source>
+        <translation>м/с</translation>
+    </message>
+    <message>
+        <source>m</source>
+        <translation>м</translation>
+    </message>
+    <message>
+        <source>over %1 %2</source>
+        <translation>больше %1 %2</translation>
+    </message>
+    <message>
+        <source>%1 to %2 %3</source>
+        <translation>от %1 до %2 %3</translation>
+    </message>
+    <message>
+        <source>no data</source>
+        <translation>нет данных</translation>
+    </message>
+</context>
+</TS>

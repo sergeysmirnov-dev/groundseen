@@ -206,10 +206,8 @@ void FlightReplay::finishLoading(LoadedFlight flight, const QString &logName)
         m_logName = logName;
         m_vehicle = m_flight.store.mainVehicle();
         m_range = m_vehicle->timeRange().value_or(TimeRange{});
-        m_title = QLocale::c().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
         m_track = trackOf(*m_vehicle);
         m_modes = modesOf(*m_vehicle, m_range.startUs);
-        m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
         m_messages = messagesOf(*m_vehicle, m_range.startUs);
         const std::vector<TimeRange> gaps = linkGaps(*m_vehicle);
         const auto &motion = m_vehicle->motion.samples();
@@ -223,11 +221,27 @@ void FlightReplay::finishLoading(LoadedFlight flight, const QString &logName)
                               [](const LinkSample &sample) { return sample.percent; });
         m_positionUs = m_range.startUs;
         m_state = stateAt(*m_vehicle, m_positionUs);
+        makeTexts();
         emit flightChanged();
         findEvents();
         emit positionChanged();
     }
     emit loadingChanged();
+}
+
+void FlightReplay::makeTexts()
+{
+    m_title = QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
+    m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
+    emit textsChanged();
+}
+
+void FlightReplay::retranslate()
+{
+    if (!m_vehicle)
+        return;
+    makeTexts();
+    findEvents();
 }
 
 QDateTime FlightReplay::startTime() const

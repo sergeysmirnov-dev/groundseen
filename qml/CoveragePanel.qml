@@ -182,12 +182,10 @@ ScrollView {
             to: 1000
             stepSize: value < 20 ? 1 : 5
             value: Math.round(root.coverage.requiredCmPerPixel * 10)
-            textFromValue: (value, locale) => (value / 10).toLocaleString(locale, "f", 1)
-            valueFromText: (text, locale) => Math.round(Number.fromLocaleString(locale, text) * 10)
-            validator: DoubleValidator {
-                bottom: 0.1
-                top: 100
-                decimals: 1
+            textFromValue: value => Theme.number(value / 10, 1)
+            valueFromText: text => Math.round(Number(text.replace(",", ".")) * 10)
+            validator: RegularExpressionValidator {
+                regularExpression: /\d{1,3}([.,]\d?)?/
             }
             onValueModified: root.coverage.requiredCmPerPixel = value / 10
         }

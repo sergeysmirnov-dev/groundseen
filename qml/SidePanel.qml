@@ -72,6 +72,8 @@ Rectangle {
             PanelTab {
                 objectName: "messagesTab"
                 text: qsTr("Messages")
+                // The longest word in Russian; the other tabs share the rest.
+                width: implicitWidth
             }
         }
 
