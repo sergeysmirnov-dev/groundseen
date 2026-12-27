@@ -44,6 +44,22 @@ struct GpsSample {
     std::int64_t timestampUs = 0;
     bool hasFix = false;
     std::optional<int> satelliteCount;
+    std::optional<double> horizontalErrorM; // estimated by the receiver
+};
+
+// Where the camera points. Pitch is 0 at the horizon and -90 straight down.
+struct CameraAngleSample {
+    std::int64_t timestampUs = 0;
+    double rollDeg = 0;
+    double pitchDeg = 0;
+    double yawDeg = 0;
+    bool yawFromNorth = false; // otherwise yaw is counted from the heading of the vehicle
+};
+
+// Changes when the camera zooms.
+struct CameraFovSample {
+    std::int64_t timestampUs = 0;
+    double horizontalDeg = 0;
 };
 
 // Sent once a second.
@@ -75,6 +91,8 @@ struct VehicleData {
     TimeSeries<AttitudeSample> attitudes;
     TimeSeries<BatterySample> batteries;
     TimeSeries<GpsSample> gps;
+    TimeSeries<CameraAngleSample> cameraAngles;
+    TimeSeries<CameraFovSample> cameraFovs;
     TimeSeries<HeartbeatSample> heartbeats;
     TimeSeries<MessageSample> messages;
     TimeSeries<PacketSample> packets;

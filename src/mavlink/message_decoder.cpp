@@ -90,7 +90,91 @@ void decodeGps(std::int64_t timestampUs, const mavlink_message_t &message, Vehic
     GpsSample sample{.timestampUs = timestampUs, .hasFix = data.fix_type >= GPS_FIX_TYPE_3D_FIX};
     if (data.satellites_visible != std::numeric_limits<std::uint8_t>::max())
         sample.satelliteCount = data.satellites_visible;
+    if (data.h_acc != 0)
+        sample.horizontalErrorM = data.h_acc / 1000.0;
     vehicle.gps.append(sample);
+}
+
+void decodeGimbal(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
+{
+    mavlink_gimbal_device_attitude_status_t data;
+    mavlink_msg_gimbal_device_attitude_status_decode(&message, &data);
+    // An autopilot numbers simple gimbals from 1. The flight has one camera for now.
+    if (data.gimbal_device_id > 1)
+        return;
+    double w = data.q[0], x = data.q[1], y = data.q[2], z = data.q[3];
+    const double length = std::sqrt(w * w + x * x + y * y + z * z);
+    if (!std::isfinite(length) || length < 0.5)
+        return;
+    w /= length;
+    x /= length;
+    y /= length;
+    z /= length;
+
+    const double sinPitch = std::clamp(2 * (w * y - z * x), -1.0, 1.0);
+    double rollRad = 0;
+    double yawRad = 0;
+    if (std::abs(sinPitch) > 0.9999) {
+        // Straight down roll and yaw are the same rotation, so all of it goes to yaw.
+        yawRad = std::atan2(2 * (w * z - x * y), 1 - 2 * (x * x + z * z));
+    } else {
+        rollRad = std::atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+        yawRad = std::atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+    }
+
+    // Older devices set neither frame flag and report the frame through the yaw lock.
+    constexpr int frameFlags =
+        GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME | GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME;
+    const int northFlag = (data.flags & frameFlags) != 0 ? GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME
+                                                         : GIMBAL_DEVICE_FLAGS_YAW_LOCK;
+    vehicle.cameraAngles.append({
+        .timestampUs = timestampUs,
+        .rollDeg = rollRad * kDegreesPerRadian,
+        .pitchDeg = std::asin(sinPitch) * kDegreesPerRadian,
+        .yawDeg = yawRad * kDegreesPerRadian,
+        .yawFromNorth = (data.flags & northFlag) != 0,
+    });
+}
+
+void decodeMount(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
+{
+    mavlink_mount_orientation_t data;
+    mavlink_msg_mount_orientation_decode(&message, &data);
+    const bool yawFromNorth = std::isfinite(data.yaw_absolute);
+    const float yawDeg = yawFromNorth ? data.yaw_absolute : data.yaw;
+    if (!std::isfinite(data.roll) || !std::isfinite(data.pitch) || !std::isfinite(yawDeg))
+        return;
+    vehicle.cameraAngles.append({
+        .timestampUs = timestampUs,
+        .rollDeg = data.roll,
+        .pitchDeg = data.pitch,
+        .yawDeg = yawDeg,
+        .yawFromNorth = yawFromNorth,
+    });
+}
+
+void decodeCameraFov(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
+{
+    mavlink_camera_fov_status_t data;
+    mavlink_msg_camera_fov_status_decode(&message, &data);
+    // Also false for NaN, which means that the angle is unknown.
+    if (data.hfov > 0 && data.hfov < 180)
+        vehicle.cameraFovs.append({.timestampUs = timestampUs, .horizontalDeg = data.hfov});
+}
+
+// A gimbal and a camera are often separate devices with their own component ids.
+void decodeCameraMessage(std::int64_t timestampUs, const mavlink_message_t &message, FlightStore &store)
+{
+    const bool fromAutopilot = message.compid == MAV_COMP_ID_AUTOPILOT1;
+    const bool fromGimbal = fromAutopilot || message.compid == MAV_COMP_ID_GIMBAL;
+    const bool fromCamera = fromAutopilot || message.compid == MAV_COMP_ID_CAMERA;
+
+    if (message.msgid == MAVLINK_MSG_ID_GIMBAL_DEVICE_ATTITUDE_STATUS && fromGimbal)
+        decodeGimbal(timestampUs, message, store.vehicle(message.sysid));
+    else if (message.msgid == MAVLINK_MSG_ID_MOUNT_ORIENTATION && fromGimbal)
+        decodeMount(timestampUs, message, store.vehicle(message.sysid));
+    else if (message.msgid == MAVLINK_MSG_ID_CAMERA_FOV_STATUS && fromCamera)
+        decodeCameraFov(timestampUs, message, store.vehicle(message.sysid));
 }
 
 MessageLevel levelOf(std::uint8_t mavSeverity)
@@ -124,6 +208,7 @@ void decodeText(std::int64_t timestampUs, const mavlink_message_t &message, Vehi
 
 void decodeMessage(std::int64_t timestampUs, const mavlink_message_t &message, FlightStore &store)
 {
+    decodeCameraMessage(timestampUs, message, store);
     if (message.compid != MAV_COMP_ID_AUTOPILOT1)
         return;
 

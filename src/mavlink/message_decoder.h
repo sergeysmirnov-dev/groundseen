@@ -13,8 +13,8 @@ namespace groundseen {
 
 // Converts a message to plain units and adds it to the store. This is the only place
 // that knows how MAVLink scales its values and marks unknown ones.
-// Messages that do not come from an autopilot are ignored: a log also contains
-// the ground station, cameras and other devices.
+// Only the autopilot, the first gimbal and the first camera are read: a log also contains
+// the ground station and other devices.
 void decodeMessage(std::int64_t timestampUs, const mavlink_message_t &message, FlightStore &store);
 
 } // namespace groundseen

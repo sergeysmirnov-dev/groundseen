@@ -41,6 +41,11 @@ WAYPOINTS = [
 GPS_LOST_S = (252, 258)
 LINK_LOST_S = (700, 710)
 LINK_WEAK_S = (820, 850)  # every third packet is lost
+GPS_ROUGH_S = (240, 264)  # position error grows from 0.8 to 3 metres
+# The camera looks at the horizon and leaves a gap of about 94 x 33 m in the middle of the survey.
+CAMERA_RAISED_S = (640, 680)
+CAMERA_FOV_DEG = 50.0
+CAMERA_ASPECT = 16 / 9
 MODES = [(0, mavlink.COPTER_MODE_GUIDED), (45, mavlink.COPTER_MODE_AUTO), (936, mavlink.COPTER_MODE_RTL)]
 STATUS_TEXTS = {
     254: (mavlink.MAV_SEVERITY_CRITICAL, b"EKF variance"),
@@ -60,6 +65,8 @@ class State:
     battery_percent: float
     battery_v: float
     gps_lost: bool
+    gps_error_m: float
+    camera_pitch_deg: float
     mode: int
 
 
@@ -87,8 +94,34 @@ def state_at(time_s):
         battery_percent=battery_percent,
         battery_v=13.2 + 3.6 * battery_percent / 100,
         gps_lost=gps_lost,
+        gps_error_m=3.0 if is_within(GPS_ROUGH_S, time_s) else 0.8,
+        camera_pitch_deg=0.0 if is_within(CAMERA_RAISED_S, time_s) else -90.0,
         mode=next(mode for start_s, mode in reversed(MODES) if time_s >= start_s),
     )
+
+
+def vertical_fov_deg(horizontal_deg):
+    return math.degrees(2 * math.atan(math.tan(math.radians(horizontal_deg) / 2) / CAMERA_ASPECT))
+
+
+def camera_messages(time_s, state):
+    """ArduPilot reports the gimbal and the camera itself, on behalf of simple devices."""
+    boot_ms = int(time_s * 1000)
+    half_pitch = math.radians(state.camera_pitch_deg) / 2
+    messages = []
+    if time_s % 0.5 == 0:
+        # The camera turns together with the vehicle: yaw is zero in the vehicle frame.
+        flags = (mavlink.GIMBAL_DEVICE_FLAGS_ROLL_LOCK | mavlink.GIMBAL_DEVICE_FLAGS_PITCH_LOCK
+                 | mavlink.GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME)
+        messages.append(mavlink.MAVLink_gimbal_device_attitude_status_message(
+            0, 0, boot_ms, flags, [math.cos(half_pitch), 0.0, math.sin(half_pitch), 0.0],
+            0.0, 0.0, 0.0, 0, 0.0, 0.0, 1))
+    if time_s % 5 == 0:
+        unknown = 2**31 - 1
+        messages.append(mavlink.MAVLink_camera_fov_status_message(
+            boot_ms, unknown, unknown, unknown, unknown, unknown, unknown, [1.0, 0.0, 0.0, 0.0],
+            CAMERA_FOV_DEG, vertical_fov_deg(CAMERA_FOV_DEG)))
+    return messages
 
 
 def vehicle_messages(time_s):
@@ -119,7 +152,8 @@ def vehicle_messages(time_s):
                 lat, lon, altitude_mm,
                 9999 if state.gps_lost else 80, 9999 if state.gps_lost else 120,
                 round(ground_speed * 100), round(state.heading_deg * 100) % 36000,
-                0 if state.gps_lost else 14),
+                0 if state.gps_lost else 14,
+                h_acc=0 if state.gps_lost else round(state.gps_error_m * 1000)),
             mavlink.MAVLink_vfr_hud_message(
                 ground_speed, ground_speed, round(state.heading_deg) % 360, 45,
                 HOME_ALTITUDE_M + state.height_m, state.climb_mps),
@@ -127,6 +161,7 @@ def vehicle_messages(time_s):
                 0, 0, 0, 350, round(state.battery_v * 1000), 1500, round(state.battery_percent),
                 0, 0, 0, 0, 0, 0),
         ]
+    messages += camera_messages(time_s, state)
     if time_s in STATUS_TEXTS:
         messages.append(mavlink.MAVLink_statustext_message(*STATUS_TEXTS[time_s]))
     return messages

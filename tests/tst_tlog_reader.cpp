@@ -283,7 +283,7 @@ void TestTlogReader::readsSurveyFlight()
     QVERIFY(!log.empty());
 
     const auto [stats, messages] = read(log);
-    QCOMPARE(stats.messageCount, 14'355u);
+    QCOMPARE(stats.messageCount, 16'781u);
     QCOMPARE(stats.unknownMessageCount, 0u);
     QCOMPARE(stats.skippedByteCount, 0u);
     QCOMPARE(stats.repairedTimestampCount, 0u);

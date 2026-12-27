@@ -20,6 +20,8 @@ std::optional<TimeRange> VehicleData::timeRange() const
     include(attitudes);
     include(batteries);
     include(gps);
+    include(cameraAngles);
+    include(cameraFovs);
     include(heartbeats);
     include(messages);
     include(packets);

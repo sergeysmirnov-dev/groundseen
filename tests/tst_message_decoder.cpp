@@ -56,7 +56,41 @@ mavlink_message_t gps(std::uint8_t fixType, std::uint8_t satellites)
 {
     mavlink_message_t message{};
     mavlink_msg_gps_raw_int_pack(kVehicleId, MAV_COMP_ID_AUTOPILOT1, &message, 0, fixType, 0, 0, 0,
-                                 0, 0, 0, 0, satellites, 0, 0, 0, 0, 0, 0);
+                                 0, 0, 0, 0, satellites, 0, 1'250, 0, 0, 0, 0);
+    return message;
+}
+
+// Angles are applied in the order used by MAVLink: yaw, pitch, roll.
+mavlink_message_t gimbal(double rollDeg, double pitchDeg, double yawDeg, std::uint16_t flags,
+                         std::uint8_t componentId = MAV_COMP_ID_GIMBAL, std::uint8_t gimbalId = 0)
+{
+    constexpr double halfRadian = std::numbers::pi / 360;
+    const double cr = std::cos(rollDeg * halfRadian), sr = std::sin(rollDeg * halfRadian);
+    const double cp = std::cos(pitchDeg * halfRadian), sp = std::sin(pitchDeg * halfRadian);
+    const double cy = std::cos(yawDeg * halfRadian), sy = std::sin(yawDeg * halfRadian);
+    const float quaternion[4] = {
+        float(cr * cp * cy + sr * sp * sy), float(sr * cp * cy - cr * sp * sy),
+        float(cr * sp * cy + sr * cp * sy), float(cr * cp * sy - sr * sp * cy)};
+    mavlink_message_t message{};
+    mavlink_msg_gimbal_device_attitude_status_pack(kVehicleId, componentId, &message, 0, 0, 0, flags,
+                                                   quaternion, 0, 0, 0, 0, 0, 0, gimbalId);
+    return message;
+}
+
+mavlink_message_t mount(float pitchDeg, float yawDeg, float yawFromNorthDeg)
+{
+    mavlink_message_t message{};
+    mavlink_msg_mount_orientation_pack(kVehicleId, MAV_COMP_ID_AUTOPILOT1, &message, 0, 0, pitchDeg,
+                                       yawDeg, yawFromNorthDeg);
+    return message;
+}
+
+mavlink_message_t cameraFov(float horizontalDeg)
+{
+    const float quaternion[4] = {1, 0, 0, 0};
+    mavlink_message_t message{};
+    mavlink_msg_camera_fov_status_pack(kVehicleId, MAV_COMP_ID_CAMERA, &message, 0, 0, 0, 0, 0, 0, 0,
+                                       quaternion, horizontalDeg, 40, 0, 0);
     return message;
 }
 
@@ -85,6 +119,13 @@ private slots:
     void brokenAttitudeIsIgnored();
     void unknownBatteryValuesStayEmpty();
     void gpsNeeds3dFix();
+    void gimbalAnglesComeFromQuaternion_data();
+    void gimbalAnglesComeFromQuaternion();
+    void gimbalYawFrameFollowsFlags_data();
+    void gimbalYawFrameFollowsFlags();
+    void brokenGimbalAnglesAreIgnored();
+    void mountPrefersYawFromNorth();
+    void unknownCameraFovIsIgnored();
     void textKeepsItsLevel();
     void longTextIsJoined();
     void everyAutopilotPacketIsCounted();
@@ -176,6 +217,94 @@ void TestMessageDecoder::gpsNeeds3dFix()
     QCOMPARE(samples.at(0).satelliteCount.value(), 14);
     QVERIFY(!samples.at(1).hasFix);
     QVERIFY(!samples.at(1).satelliteCount);
+    QCOMPARE(samples.at(0).horizontalErrorM.value(), 1.25);
+}
+
+void TestMessageDecoder::gimbalAnglesComeFromQuaternion_data()
+{
+    QTest::addColumn<double>("rollDeg");
+    QTest::addColumn<double>("pitchDeg");
+    QTest::addColumn<double>("yawDeg");
+    QTest::newRow("forward") << 0.0 << 0.0 << 0.0;
+    QTest::newRow("tilted and turned") << 5.0 << -40.0 << 120.0;
+    QTest::newRow("almost down") << -3.0 << -80.0 << -60.0;
+    QTest::newRow("straight down") << 0.0 << -90.0 << 30.0;
+}
+
+void TestMessageDecoder::gimbalAnglesComeFromQuaternion()
+{
+    QFETCH(double, rollDeg);
+    QFETCH(double, pitchDeg);
+    QFETCH(double, yawDeg);
+    FlightStore store;
+    decodeMessage(kTimeUs, gimbal(rollDeg, pitchDeg, yawDeg, 0), store);
+    const CameraAngleSample angle = store.vehicle(kVehicleId).cameraAngles.samples().at(0);
+    // Near the vertical a float quaternion keeps only a few hundredths of a degree.
+    QVERIFY(std::abs(angle.rollDeg - rollDeg) < 0.01);
+    QVERIFY(std::abs(angle.pitchDeg - pitchDeg) < 0.05);
+    QVERIFY(std::abs(angle.yawDeg - yawDeg) < 0.01);
+}
+
+void TestMessageDecoder::gimbalYawFrameFollowsFlags_data()
+{
+    QTest::addColumn<int>("flags");
+    QTest::addColumn<bool>("fromNorth");
+    QTest::newRow("no flags") << 0 << false;
+    QTest::newRow("yaw lock of an older device") << int(GIMBAL_DEVICE_FLAGS_YAW_LOCK) << true;
+    QTest::newRow("north") << int(GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME) << true;
+    QTest::newRow("vehicle frame wins over yaw lock")
+        << int(GIMBAL_DEVICE_FLAGS_YAW_LOCK | GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME) << false;
+}
+
+void TestMessageDecoder::gimbalYawFrameFollowsFlags()
+{
+    QFETCH(int, flags);
+    QFETCH(bool, fromNorth);
+    FlightStore store;
+    decodeMessage(kTimeUs, gimbal(0, -45, 10, std::uint16_t(flags)), store);
+    QCOMPARE(store.vehicle(kVehicleId).cameraAngles.samples().at(0).yawFromNorth, fromNorth);
+}
+
+void TestMessageDecoder::brokenGimbalAnglesAreIgnored()
+{
+    FlightStore store;
+    mavlink_message_t message{};
+    const float zero[4] = {};
+    const float broken[4] = {std::numeric_limits<float>::quiet_NaN(), 0, 0, 0};
+    for (const float *quaternion : {zero, broken}) {
+        mavlink_msg_gimbal_device_attitude_status_pack(kVehicleId, MAV_COMP_ID_GIMBAL, &message, 0, 0,
+                                                       0, 0, quaternion, 0, 0, 0, 0, 0, 0, 0);
+        decodeMessage(kTimeUs, message, store);
+    }
+    decodeMessage(kTimeUs, gimbal(0, -45, 0, 0, MAV_COMP_ID_AUTOPILOT1, 2), store); // second gimbal
+    QVERIFY(store.vehicle(kVehicleId).cameraAngles.samples().empty());
+}
+
+void TestMessageDecoder::mountPrefersYawFromNorth()
+{
+    constexpr float unknown = std::numeric_limits<float>::quiet_NaN();
+    FlightStore store;
+    decodeMessage(kTimeUs, mount(-60, 10, 200), store);
+    decodeMessage(kTimeUs + 1, mount(-60, 10, unknown), store);
+    decodeMessage(kTimeUs + 2, mount(unknown, 10, 200), store);
+    const auto &samples = store.vehicle(kVehicleId).cameraAngles.samples();
+    QCOMPARE(samples.size(), 2u);
+    QVERIFY(samples[0].yawFromNorth);
+    QCOMPARE(samples[0].yawDeg, 200.0);
+    QCOMPARE(samples[0].pitchDeg, -60.0);
+    QVERIFY(!samples[1].yawFromNorth);
+    QCOMPARE(samples[1].yawDeg, 10.0);
+}
+
+void TestMessageDecoder::unknownCameraFovIsIgnored()
+{
+    FlightStore store;
+    decodeMessage(kTimeUs, cameraFov(62.5f), store);
+    decodeMessage(kTimeUs + 1, cameraFov(std::numeric_limits<float>::quiet_NaN()), store);
+    decodeMessage(kTimeUs + 2, cameraFov(0), store);
+    const auto &samples = store.vehicle(kVehicleId).cameraFovs.samples();
+    QCOMPARE(samples.size(), 1u);
+    QCOMPARE(samples[0].horizontalDeg, 62.5);
 }
 
 void TestMessageDecoder::textKeepsItsLevel()
