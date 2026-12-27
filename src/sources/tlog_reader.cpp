@@ -3,6 +3,8 @@
 
 #include "sources/tlog_reader.h"
 
+#include "sources/packet_reader.h"
+
 #include <optional>
 
 namespace groundseen {
@@ -13,13 +15,6 @@ constexpr std::size_t kTimestampSize = 8;
 constexpr std::int64_t kYear2000Us = 946'684'800'000'000;
 constexpr std::int64_t kYear2100Us = 4'102'444'800'000'000;
 
-enum class FrameResult { Ok, Unknown, Damaged };
-
-struct Frame {
-    FrameResult result = FrameResult::Damaged;
-    std::size_t size = 0;
-};
-
 std::int64_t readTimestampUs(std::span<const std::uint8_t> data)
 {
     std::uint64_t value = 0;
@@ -28,39 +23,10 @@ std::int64_t readTimestampUs(std::span<const std::uint8_t> data)
     return static_cast<std::int64_t>(value);
 }
 
-bool isMagic(std::uint8_t byte)
-{
-    return byte == MAVLINK_STX || byte == MAVLINK_STX_MAVLINK1;
-}
-
-// Expects the packet to start at the first byte of data.
-Frame parseFrame(std::span<const std::uint8_t> data, mavlink_message_t &message)
-{
-    if (data.empty() || !isMagic(data[0]))
-        return {};
-
-    mavlink_status_t status{};
-    for (std::size_t i = 0; i < data.size(); ++i) {
-        const auto framing =
-            mavlink_frame_char_buffer(&message, &status, data[i], nullptr, nullptr);
-        if (framing == MAVLINK_FRAMING_OK)
-            return {FrameResult::Ok, i + 1};
-        if (framing != MAVLINK_FRAMING_INCOMPLETE) {
-            // The checksum depends on the message definition, so without one
-            // the parser always reports a bad checksum.
-            const bool known = mavlink_get_msg_entry(message.msgid) != nullptr;
-            return {known ? FrameResult::Damaged : FrameResult::Unknown, i + 1};
-        }
-        if (status.parse_state == MAVLINK_PARSE_STATE_IDLE)
-            return {};
-    }
-    return {};
-}
-
 bool isRecordBoundary(std::span<const std::uint8_t> data, std::size_t offset)
 {
     return offset == data.size()
-        || (offset + kTimestampSize < data.size() && isMagic(data[offset + kTimestampSize]));
+        || (offset + kTimestampSize < data.size() && isPacketStart(data[offset + kTimestampSize]));
 }
 
 bool isPlausible(std::int64_t timestampUs)
@@ -138,14 +104,14 @@ TlogStats readTlog(std::span<const std::uint8_t> data, const TlogMessageHandler 
 
     while (offset + kTimestampSize < data.size()) {
         const auto record = data.subspan(offset);
-        const Frame frame = parseFrame(record.subspan(kTimestampSize), message);
-        const std::size_t nextOffset = offset + kTimestampSize + frame.size;
+        const Packet packet = readPacket(record.subspan(kTimestampSize), message);
+        const std::size_t nextOffset = offset + kTimestampSize + packet.size;
 
-        if (frame.result == FrameResult::Ok) {
+        if (packet.result == PacketResult::Ok) {
             filter.push(readTimestampUs(record), message);
             offset = nextOffset;
             inSync = true;
-        } else if (frame.result == FrameResult::Unknown && inSync
+        } else if (packet.result == PacketResult::Unknown && inSync
                    && isRecordBoundary(data, nextOffset)) {
             filter.push(readTimestampUs(record), message);
             ++stats.unknownMessageCount;

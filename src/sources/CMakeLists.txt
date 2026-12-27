@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 add_library(groundseen_sources STATIC
+    packet_reader.cpp
+    packet_reader.h
     tlog_reader.cpp
     tlog_reader.h
 )
