@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Sergey Smirnov
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Simulates a survey flight and saves it as a MAVLink telemetry log (.tlog).
+"""Simulates a survey flight. Saves it as a MAVLink telemetry log (.tlog) or sends it over UDP.
 
 The flight contains known problems, so tests can check that all of them are found.
 The same arguments always produce the same file.
@@ -9,7 +9,9 @@ The same arguments always produce the same file.
 import argparse
 import math
 import os
+import socket
 import struct
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -173,13 +175,43 @@ def encode(sender, message):
     return packet
 
 
-def write_tlog(path):
+def vehicle_packets(vehicle, time_s):
+    """Returns the packets of this moment that are not lost on the way."""
+    packets = []
+    for message in vehicle_messages(time_s):
+        packet = encode(vehicle, message)
+        vehicle.sent_count += 1
+        weak = is_within(LINK_WEAK_S, time_s) and vehicle.sent_count % 3 == 0
+        # Lost packets still use up sequence numbers.
+        if not weak and not is_within(LINK_LOST_S, time_s):
+            packets.append(packet)
+    return packets
+
+
+def new_vehicle():
     vehicle = mavlink.MAVLink(None, srcSystem=1, srcComponent=mavlink.MAV_COMP_ID_AUTOPILOT1)
+    vehicle.sent_count = 0
+    return vehicle
+
+
+def send_udp(address, speed, start_s):
+    """Sends the flight in real time, or faster, until it ends or Ctrl+C is pressed."""
+    vehicle = new_vehicle()
+    target = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    begin = time.monotonic()
+    for step in range(int(start_s / STEP_S), int(DURATION_S / STEP_S) + 1):
+        time_s = step * STEP_S
+        time.sleep(max(0.0, begin + (time_s - start_s) / speed - time.monotonic()))
+        for packet in vehicle_packets(vehicle, time_s):
+            target.sendto(packet, address)
+
+
+def write_tlog(path):
+    vehicle = new_vehicle()
     # Real logs also contain the heartbeat of the ground station itself.
     station = mavlink.MAVLink(None, srcSystem=255, srcComponent=mavlink.MAV_COMP_ID_MISSIONPLANNER)
 
     count = 0
-    sent = 0
     with open(path, "wb") as log:
         for step in range(int(DURATION_S / STEP_S) + 1):
             time_s = step * STEP_S
@@ -188,13 +220,7 @@ def write_tlog(path):
                 heartbeat = mavlink.MAVLink_heartbeat_message(
                     mavlink.MAV_TYPE_GCS, mavlink.MAV_AUTOPILOT_INVALID, 0, 0, mavlink.MAV_STATE_ACTIVE, 3)
                 packets.append(encode(station, heartbeat))
-            for message in vehicle_messages(time_s):
-                packet = encode(vehicle, message)
-                sent += 1
-                lost = is_within(LINK_LOST_S, time_s) or (is_within(LINK_WEAK_S, time_s) and sent % 3 == 0)
-                # Lost packets still use up sequence numbers.
-                if not lost:
-                    packets.append(packet)
+            packets += vehicle_packets(vehicle, time_s)
             for i, packet in enumerate(packets):
                 # Each packet is preceded by its receive time: Unix microseconds, big-endian.
                 log.write(struct.pack(">Q", START_US + int(time_s * 1_000_000) + i * 1000))
@@ -205,10 +231,23 @@ def write_tlog(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("output", help="path of the .tlog file to create")
-    path = parser.parse_args().output
-    count = write_tlog(path)
-    print(f"{path}: {count} messages, {DURATION_S} s, {os.path.getsize(path) / 1e6:.1f} MB")
+    parser.add_argument("output", nargs="?", help="path of the .tlog file to create")
+    parser.add_argument("--udp", metavar="HOST:PORT", help="send the flight to a ground station instead")
+    parser.add_argument("--speed", type=float, default=1, help="how many times faster than real time to send")
+    parser.add_argument("--start", type=float, default=0, metavar="S", help="second of the flight to begin with")
+    args = parser.parse_args()
+    if bool(args.output) == bool(args.udp):
+        parser.error("give either a file or --udp")
+    if args.udp:
+        host, port = args.udp.rsplit(":", 1)
+        print(f"Sending to {args.udp}, Ctrl+C to stop")
+        try:
+            send_udp((host, int(port)), args.speed, args.start)
+        except KeyboardInterrupt:
+            pass
+        return
+    count = write_tlog(args.output)
+    print(f"{args.output}: {count} messages, {DURATION_S} s, {os.path.getsize(args.output) / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

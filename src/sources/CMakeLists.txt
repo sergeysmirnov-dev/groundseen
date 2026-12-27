@@ -6,9 +6,11 @@ add_library(groundseen_sources STATIC
     packet_reader.h
     tlog_reader.cpp
     tlog_reader.h
+    udp_link.cpp
+    udp_link.h
 )
 target_include_directories(groundseen_sources PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(groundseen_sources
-    PUBLIC mavlink_headers
+    PUBLIC mavlink_headers Qt6::Network
     PRIVATE groundseen_warnings
 )
