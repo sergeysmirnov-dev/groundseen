@@ -15,6 +15,7 @@ add_library(groundseen_core STATIC
     link_quality.h
     mode_spans.cpp
     mode_spans.h
+    route.h
     time_range.cpp
     time_range.h
     time_series.h

@@ -3,6 +3,8 @@
 
 #include "sources/udp_link.h"
 
+#include "mavlink/station.h"
+
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -18,9 +20,6 @@ namespace {
 constexpr int kDeliveryIntervalMs = 100;
 constexpr int kHeartbeatIntervalMs = 1'000;
 constexpr qsizetype kReportedStartBytes = 4096;
-// Usual numbers of a ground station.
-constexpr std::uint8_t kStationSystemId = 255;
-constexpr std::uint8_t kStationComponentId = MAV_COMP_ID_MISSIONPLANNER;
 
 } // namespace
 

@@ -10,6 +10,11 @@ add_library(groundseen_mavlink STATIC
     flight_mode.h
     message_decoder.cpp
     message_decoder.h
+    plan_items.cpp
+    plan_items.h
+    plan_transfer.cpp
+    plan_transfer.h
+    station.h
 )
 target_include_directories(groundseen_mavlink PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(groundseen_mavlink
