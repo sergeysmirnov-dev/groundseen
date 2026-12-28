@@ -207,6 +207,14 @@ FocusScope {
         plan: root.plan
     }
 
+    PlanComparison {
+        id: planComparison
+
+        flight: root.flight
+        plan: root.plan
+        active: sidePanel.planOpen
+    }
+
     PlanDialog {
         id: planDialog
 
@@ -321,6 +329,7 @@ FocusScope {
                 }
                 commands: droneCommands
                 exchange: planExchange
+                comparison: planComparison
                 connected: root.link.active && droneCommands.supported
                 onSendRouteRequested: planDialog.ask(PlanDialog.SendRoute)
                 onReadRouteRequested: {
@@ -352,6 +361,10 @@ FocusScope {
                 onLineSelected: index => {
                     root.mapFollows = false
                     map.showPath(root.plan.lines[index].path)
+                }
+                onMomentSelected: timeS => {
+                    root.flight.seek(timeS)
+                    root.showMoment(timeS, root.flight.coordinate)
                 }
                 onRoutePointSelected: index => {
                     root.mapFollows = false

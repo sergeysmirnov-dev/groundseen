@@ -16,6 +16,7 @@ Rectangle {
     required property FlightPlan plan
     required property DroneCommands commands
     required property PlanExchange exchange
+    required property PlanComparison comparison
     required property bool connected
     property string fileText: ""
 
@@ -32,6 +33,7 @@ Rectangle {
     signal routeRequested()
     signal fenceRequested()
     signal routePointSelected(int index)
+    signal momentSelected(real timeS)
     signal lineRequested()
     signal openPlanRequested()
     signal savePlanRequested()
@@ -252,6 +254,7 @@ Rectangle {
                 plan: root.plan
                 commands: root.commands
                 exchange: root.exchange
+                comparison: root.comparison
                 connected: root.connected
                 hasFlight: root.flight.loaded
                 fileText: root.fileText
@@ -270,6 +273,7 @@ Rectangle {
                 onRouteRequested: root.routeRequested()
                 onFenceRequested: root.fenceRequested()
                 onPointSelected: index => root.routePointSelected(index)
+                onMomentSelected: timeS => root.momentSelected(timeS)
                 onEditingFinished: root.editingFinished()
             }
 

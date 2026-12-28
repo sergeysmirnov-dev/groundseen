@@ -109,6 +109,8 @@ public:
 
     // For other models. Nullptr when no flight is open; changes with flightChanged.
     const groundseen::VehicleData *vehicle() const { return m_vehicle; }
+    // The route that a station sent to the drone or read from it, if the recording has one.
+    const std::optional<groundseen::ReadRoute> &recordedRoute() const { return m_flight.route; }
     // Tells one recording from another.
     QString flightId() const { return m_vehicle ? m_flight.id : QString(); }
     bool isLive() const { return m_live; }

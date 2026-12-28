@@ -5,6 +5,7 @@
 
 #include "core/link_quality.h"
 #include "mavlink/message_decoder.h"
+#include "mavlink/recorded_routes.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -37,16 +38,22 @@ LoadedFlight loadFlight(const QString &path)
     const std::span data(reinterpret_cast<const std::uint8_t *>(content.constData()),
                          std::size_t(content.size()));
     std::int64_t lastRecordUs = 0;
+    RecordedRoutes routes;
     flight.stats = readTlog(data, [&](std::int64_t timestampUs, const mavlink_message_t &message) {
         lastRecordUs = std::max(lastRecordUs, timestampUs);
         decodeMessage(timestampUs, message, flight.store);
+        routes.read(message);
     });
-    for (const auto &[systemId, vehicle] : flight.store.vehicles())
+    const VehicleData *mainVehicle = flight.store.mainVehicle();
+    for (const auto &[systemId, vehicle] : flight.store.vehicles()) {
         flight.store.vehicle(systemId).listenedUntilUs = silenceEndUs(vehicle, lastRecordUs);
+        if (&vehicle == mainVehicle)
+            flight.route = routes.routeOf(systemId);
+    }
 
     if (flight.stats.messageCount == 0)
         flight.error = QCoreApplication::translate("FlightLoader", "This is not a telemetry log.");
-    else if (!flight.store.mainVehicle())
+    else if (!mainVehicle)
         flight.error =
             QCoreApplication::translate("FlightLoader", "The log contains no data from a drone.");
     return flight;

@@ -14,6 +14,8 @@ add_library(groundseen_mavlink STATIC
     plan_items.h
     plan_transfer.cpp
     plan_transfer.h
+    recorded_routes.cpp
+    recorded_routes.h
     station.h
 )
 target_include_directories(groundseen_mavlink PUBLIC ${PROJECT_SOURCE_DIR}/src)

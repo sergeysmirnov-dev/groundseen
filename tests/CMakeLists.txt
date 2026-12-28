@@ -18,6 +18,7 @@ groundseen_add_test(tst_time_range groundseen_core)
 groundseen_add_test(tst_flight_store groundseen_core)
 groundseen_add_test(tst_flight_summary groundseen_core)
 groundseen_add_test(tst_analysis groundseen_analysis)
+groundseen_add_test(tst_route_check groundseen_analysis)
 groundseen_add_test(tst_camera_view groundseen_coverage)
 groundseen_add_test(tst_coverage groundseen_coverage)
 groundseen_add_test(tst_track_coloring groundseen_analysis)
@@ -41,6 +42,7 @@ groundseen_add_test(tst_coverage_check groundseen_models)
 groundseen_add_test(tst_map_options groundseen_models)
 groundseen_add_test(tst_live_link groundseen_models)
 groundseen_add_test(tst_drone_commands groundseen_models)
+groundseen_add_test(tst_plan_comparison groundseen_models)
 groundseen_add_test(tst_plan_exchange groundseen_models)
 groundseen_add_test(tst_plan_files groundseen_models)
 groundseen_add_test(tst_review_screen
@@ -58,7 +60,8 @@ if(WIN32)
 endif()
 
 foreach(name tst_tlog_reader tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
-        tst_map_options tst_live_link tst_flight_alerts tst_plan_files tst_review_screen)
+        tst_map_options tst_live_link tst_flight_alerts tst_plan_comparison tst_plan_files
+        tst_review_screen)
     target_compile_definitions(${name} PRIVATE
         GROUNDSEEN_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 endforeach()

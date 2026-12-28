@@ -15,6 +15,7 @@ ScrollView {
     required property FlightPlan plan
     required property DroneCommands commands
     required property PlanExchange exchange
+    required property PlanComparison comparison
     // A live drone that can take the plan.
     required property bool connected
     // A site belongs to a flight.
@@ -27,6 +28,7 @@ ScrollView {
     signal routeRequested()
     signal fenceRequested()
     signal pointSelected(int index)
+    signal momentSelected(real timeS)
     signal lineRequested()
     signal lineSelected(int index)
     signal siteChosen(var corners)
@@ -46,6 +48,35 @@ ScrollView {
     component PlanButton: Button {
         focusPolicy: Qt.TabFocus
         opacity: enabled ? 1 : 0.5
+        Layout.fillWidth: true
+    }
+
+    // A result that belongs to a moment of the flight. A click shows this moment.
+    component MomentButton: ItemDelegate {
+        id: momentButton
+
+        property real timeS: 0
+        property bool warning: false
+
+        focusPolicy: Qt.TabFocus
+        leftPadding: 0
+        rightPadding: 0
+        topPadding: Theme.spacing / 4
+        bottomPadding: Theme.spacing / 4
+        contentItem: RowLayout {
+            Label {
+                text: Theme.clock(momentButton.timeS)
+                color: Theme.textMuted
+                Layout.preferredWidth: 48
+            }
+            Label {
+                text: momentButton.text
+                color: momentButton.warning ? Theme.warning : Theme.text
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+        }
+        onClicked: root.momentSelected(timeS)
         Layout.fillWidth: true
     }
 
@@ -69,6 +100,13 @@ ScrollView {
                 text: qsTr("Clear")
                 onClicked: root.plan.clearRoute()
             }
+        }
+
+        PlanButton {
+            objectName: "takeRouteButton"
+            visible: root.comparison.canTakeRoute
+            text: qsTr("Take the route from the recording")
+            onClicked: root.comparison.takeRoute()
         }
 
         PanelHeading {
@@ -197,6 +235,49 @@ ScrollView {
         }
 
         PanelHeading {
+            visible: flownColumn.visible
+            text: qsTr("The open flight against the plan")
+        }
+        ColumnLayout {
+            id: flownColumn
+
+            readonly property PlanComparison result: root.comparison
+
+            visible: root.hasFlight && (result.points.length > 0 || root.plan.fence.length > 0)
+            spacing: 0
+
+            PanelNote {
+                visible: flownColumn.result.points.length > 0
+                text: flownColumn.result.reachedCount === 0
+                      ? qsTr("The drone reached no point of this route.")
+                      : qsTr("Points reached within 5 m: %1 of %2")
+                            .arg(flownColumn.result.reachedCount).arg(flownColumn.result.points.length)
+            }
+            MomentButton {
+                objectName: "farthestButton"
+                visible: !isNaN(flownColumn.result.farthestM)
+                timeS: flownColumn.result.farthestS
+                text: qsTr("Farthest from the route: %1").arg(Theme.distance(flownColumn.result.farthestM))
+            }
+            Repeater {
+                objectName: "fenceExitList"
+                model: flownColumn.result.fenceExits
+
+                delegate: MomentButton {
+                    required property timelineSpan modelData
+
+                    warning: true
+                    timeS: modelData.startS
+                    text: qsTr("Outside the fence for %1").arg(Theme.clock(modelData.endS - modelData.startS))
+                }
+            }
+            PanelNote {
+                visible: root.plan.fence.length > 0 && flownColumn.result.fenceExits.length === 0
+                text: qsTr("The drone stayed inside the fence.")
+            }
+        }
+
+        PanelHeading {
             text: qsTr("Lines on the map")
         }
         PlanButton {
@@ -301,40 +382,55 @@ ScrollView {
             // A number, not the list: the rows stay when a point changes.
             model: root.pointCount
 
-            delegate: RowLayout {
+            delegate: ColumnLayout {
                 id: pointRow
 
                 required property int index
+                readonly property flownPointItem flown: root.comparison.points[index] ?? emptyPoint
+                property flownPointItem emptyPoint
 
-                spacing: Theme.spacing / 2
+                spacing: 0
 
-                Button {
-                    focusPolicy: Qt.TabFocus
-                    flat: true
-                    text: pointRow.index + 1
-                    Accessible.name: qsTr("Show point %1").arg(pointRow.index + 1)
-                    onClicked: root.pointSelected(pointRow.index)
-                    Layout.preferredWidth: 40
-                }
-                PanelNumber {
-                    objectName: "pointHeightBox"
-                    from: 2
-                    to: 1000
-                    value: Math.round(root.plan.route[pointRow.index]?.heightM ?? 0)
-                    textFromValue: value => qsTr("%1 m").arg(value)
-                    valueFromText: text => parseInt(text)
-                    validator: RegularExpressionValidator {
-                        regularExpression: /\d{1,4}\D*/
+                RowLayout {
+                    spacing: Theme.spacing / 2
+
+                    Button {
+                        focusPolicy: Qt.TabFocus
+                        flat: true
+                        text: pointRow.index + 1
+                        Accessible.name: qsTr("Show point %1").arg(pointRow.index + 1)
+                        onClicked: root.pointSelected(pointRow.index)
+                        Layout.preferredWidth: 40
                     }
-                    onValueModified: root.plan.setPointHeight(pointRow.index, value)
-                    onFinished: root.editingFinished()
+                    PanelNumber {
+                        objectName: "pointHeightBox"
+                        from: 2
+                        to: 1000
+                        value: Math.round(root.plan.route[pointRow.index]?.heightM ?? 0)
+                        textFromValue: value => qsTr("%1 m").arg(value)
+                        valueFromText: text => parseInt(text)
+                        validator: RegularExpressionValidator {
+                            regularExpression: /\d{1,4}\D*/
+                        }
+                        onValueModified: root.plan.setPointHeight(pointRow.index, value)
+                        onFinished: root.editingFinished()
+                    }
+                    ToolButton {
+                        objectName: "removePointButton"
+                        focusPolicy: Qt.TabFocus
+                        text: "✕"
+                        Accessible.name: qsTr("Remove point %1").arg(pointRow.index + 1)
+                        onClicked: root.plan.removePoint(pointRow.index)
+                    }
                 }
-                ToolButton {
-                    objectName: "removePointButton"
-                    focusPolicy: Qt.TabFocus
-                    text: "✕"
-                    Accessible.name: qsTr("Remove point %1").arg(pointRow.index + 1)
-                    onClicked: root.plan.removePoint(pointRow.index)
+                MomentButton {
+                    objectName: "flownPointButton"
+                    visible: root.comparison.reachedCount > 0
+                    warning: !pointRow.flown.reached
+                    timeS: pointRow.flown.timeS
+                    text: pointRow.flown.reached ? qsTr("Flown at %1 m").arg(Math.round(pointRow.flown.heightM))
+                                                 : qsTr("Missed by %1").arg(Theme.distance(pointRow.flown.distanceM))
+                    Layout.leftMargin: 40 + Theme.spacing / 2
                 }
             }
         }

@@ -4,14 +4,19 @@
 #pragma once
 
 #include "core/flight_store.h"
+#include "mavlink/plan_items.h"
 #include "sources/tlog_reader.h"
 
 #include <QByteArrayView>
 #include <QString>
 
+#include <optional>
+
 struct LoadedFlight {
     groundseen::FlightStore store;
     groundseen::TlogStats stats;
+    // The route of the main vehicle, if the station sent or read one during the recording.
+    std::optional<groundseen::ReadRoute> route;
     QString id;
     QString error; // empty on success
 };

@@ -366,7 +366,20 @@ Item {
         function clickItem(name: string) {
             const item = findChild(screen, name)
             waitUntilArranged(item)
+            scrollTo(item)
             mouseClick(item)
+        }
+
+        // Moves a long panel until the item is visible.
+        function scrollTo(item: Item) {
+            let view = item.parent
+            while (view && !(view instanceof Flickable))
+                view = view.parent
+            if (!view)
+                return
+            const y = item.mapToItem(view, 0, 0).y
+            if (y < 0 || y + item.height > view.height)
+                view.contentY = Math.max(0, Math.min(view.contentHeight - view.height, view.contentY + y))
         }
 
         function openMenuItem(name: string) {
@@ -466,6 +479,18 @@ Item {
             compare(flightPlan.problems.length, 0)
             clickItem("clearFenceButton")
             compare(flightPlan.fence.length, 0)
+        }
+
+        function test_flightIsComparedWithThePlan() {
+            clickItem("planTab")
+            verify(!findChild(screen, "farthestButton").visible)
+            // Along the first line of the flight, 100 metres south of home.
+            flightPlan.routePath = [QtPositioning.coordinate(-35.364198, 149.1640),
+                                    QtPositioning.coordinate(-35.364198, 149.1665)]
+            tryVerify(() => findChild(screen, "farthestButton").visible)
+            clickItem("farthestButton")
+            verify(replay.positionS > 100)
+            verify(!screen.mapFollows)
         }
 
         function test_lineIsMeasured() {

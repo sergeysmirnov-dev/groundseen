@@ -4,6 +4,7 @@
 #include "plan_storage.h"
 
 #include "mavlink/plan_items.h"
+#include "mavlink/recorded_routes.h"
 
 #include <QTest>
 
@@ -34,6 +35,24 @@ void run(PlanTransfer &transfer, PlanStorage &autopilot, const std::function<boo
     }
 }
 
+// Runs an exchange as a recording sees it, up to the given number of packets.
+void runRecorded(PlanTransfer &transfer, PlanStorage &autopilot, RecordedRoutes &routes, int packetLimit = 1000)
+{
+    int packet = 0;
+    for (std::int64_t timeUs = 0; timeUs < 10 * kSecondUs; timeUs += kSecondUs / 10) {
+        while (const auto message = transfer.takeDue(timeUs)) {
+            const mavlink_message_t sent = packPlanMessage(*message, kDrone);
+            if (packet++ < packetLimit)
+                routes.read(sent);
+            for (const mavlink_message_t &answer : autopilot.answer(sent)) {
+                if (packet++ < packetLimit)
+                    routes.read(answer);
+                transfer.onMessage(answer);
+            }
+        }
+    }
+}
+
 } // namespace
 
 class TestPlanTransfer : public QObject
@@ -52,6 +71,10 @@ private slots:
     void earlyAckIsIgnored();
     void otherExchangesAreIgnored();
     void emptyListClears();
+    void sentRouteIsFoundInTheRecording();
+    void readRouteIsFoundInTheRecording();
+    void unfinishedRouteIsNotFound();
+    void refusedRouteIsNotFound();
 };
 
 void TestPlanTransfer::routeStartsWithTakeoff()
@@ -194,6 +217,57 @@ void TestPlanTransfer::emptyListClears()
     run(transfer, autopilot);
     QCOMPARE(transfer.state(), PlanState::Done);
     QVERIFY(autopilot.stored.empty());
+}
+
+void TestPlanTransfer::sentRouteIsFoundInTheRecording()
+{
+    RecordedRoutes routes;
+    QVERIFY(!routes.routeOf(kDrone));
+    PlanTransfer transfer;
+    transfer.startSending(MAV_MISSION_TYPE_MISSION, itemsOf(kRoute));
+    PlanStorage autopilot;
+    runRecorded(transfer, autopilot, routes);
+    QCOMPARE(transfer.state(), PlanState::Done);
+    QVERIFY(routes.routeOf(kDrone).has_value());
+    QCOMPARE(routes.routeOf(kDrone)->route, kRoute);
+    QVERIFY(!routes.routeOf(kDrone + 1));
+}
+
+void TestPlanTransfer::readRouteIsFoundInTheRecording()
+{
+    RecordedRoutes routes;
+    PlanTransfer transfer;
+    transfer.startReading(MAV_MISSION_TYPE_MISSION);
+    PlanStorage autopilot;
+    autopilot.stored = itemsOf(kRoute);
+    for (std::size_t i = 0; i < autopilot.stored.size(); ++i)
+        autopilot.stored[i].seq = std::uint16_t(i);
+    runRecorded(transfer, autopilot, routes);
+    QCOMPARE(transfer.state(), PlanState::Done);
+    QVERIFY(routes.routeOf(kDrone).has_value());
+    QCOMPARE(routes.routeOf(kDrone)->route, kRoute);
+}
+
+void TestPlanTransfer::unfinishedRouteIsNotFound()
+{
+    RecordedRoutes routes;
+    PlanTransfer transfer;
+    transfer.startSending(MAV_MISSION_TYPE_MISSION, itemsOf(kRoute));
+    PlanStorage autopilot;
+    runRecorded(transfer, autopilot, routes, 5);
+    routes.read(ackOf(MAV_MISSION_ACCEPTED));
+    QVERIFY(!routes.routeOf(kDrone));
+}
+
+void TestPlanTransfer::refusedRouteIsNotFound()
+{
+    RecordedRoutes routes;
+    PlanTransfer transfer;
+    transfer.startSending(MAV_MISSION_TYPE_MISSION, itemsOf(kRoute));
+    PlanStorage autopilot;
+    autopilot.result = MAV_MISSION_DENIED;
+    runRecorded(transfer, autopilot, routes);
+    QVERIFY(!routes.routeOf(kDrone));
 }
 
 QTEST_APPLESS_MAIN(TestPlanTransfer)

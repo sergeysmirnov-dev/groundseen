@@ -978,6 +978,13 @@
     </message>
 </context>
 <context>
+    <name>PlanComparison</name>
+    <message>
+        <source>Previous route</source>
+        <translation>Прежний маршрут</translation>
+    </message>
+</context>
+<context>
     <name>PlanDialog</name>
     <message>
         <source>%1 m</source>
@@ -1193,6 +1200,10 @@
         <translation>Убрать</translation>
     </message>
     <message>
+        <source>Take the route from the recording</source>
+        <translation>Взять маршрут из записи</translation>
+    </message>
+    <message>
         <source>Height of all points, m</source>
         <translation>Высота всех точек, м</translation>
     </message>
@@ -1251,6 +1262,30 @@
     <message>
         <source>Heights are counted from the takeoff point. The program knows nothing about trees and buildings.</source>
         <translation>Высота считается от точки взлёта. О деревьях и зданиях программа не знает.</translation>
+    </message>
+    <message>
+        <source>The open flight against the plan</source>
+        <translation>Открытый полёт и план</translation>
+    </message>
+    <message>
+        <source>The drone reached no point of this route.</source>
+        <translation>Дрон не прошёл ни одной точки этого маршрута.</translation>
+    </message>
+    <message>
+        <source>Points reached within 5 m: %1 of %2</source>
+        <translation>Пройдено точек с точностью до 5 м: %1 из %2</translation>
+    </message>
+    <message>
+        <source>Farthest from the route: %1</source>
+        <translation>Дальше всего от маршрута: %1</translation>
+    </message>
+    <message>
+        <source>Outside the fence for %1</source>
+        <translation>За границей полёта: %1</translation>
+    </message>
+    <message>
+        <source>The drone stayed inside the fence.</source>
+        <translation>Дрон не выходил за границу.</translation>
     </message>
     <message>
         <source>Lines on the map</source>
@@ -1319,6 +1354,14 @@
     <message>
         <source>Remove point %1</source>
         <translation>Удалить точку %1</translation>
+    </message>
+    <message>
+        <source>Flown at %1 m</source>
+        <translation>Пройдена на высоте %1 м</translation>
+    </message>
+    <message>
+        <source>Missed by %1</source>
+        <translation>Мимо, расстояние %1</translation>
     </message>
 </context>
 <context>
