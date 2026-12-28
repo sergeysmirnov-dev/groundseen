@@ -13,4 +13,7 @@ namespace groundseen {
 [[nodiscard]] std::string flightModeName(std::uint8_t autopilot, std::uint8_t vehicleType,
                                          std::uint32_t customMode);
 
+// Every multicopter and helicopter with ArduPilot: they share the modes and the commands.
+[[nodiscard]] bool isArduPilotCopter(std::uint8_t autopilot, std::uint8_t vehicleType);
+
 } // namespace groundseen

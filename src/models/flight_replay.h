@@ -93,6 +93,8 @@ public:
     // Messages in the order of arrival. The time goes on also when there are none.
     void addLive(const std::vector<groundseen::ReceivedMessage> &messages, std::int64_t nowUs);
     void setLiveId(const QString &id);
+    // MAVLink number of the drone, 0 before it was heard.
+    std::uint8_t liveSystemId() const { return m_liveSystemId; }
     // The flight stays open for review.
     Q_INVOKABLE void finishLive();
 
@@ -102,6 +104,8 @@ public:
     Q_INVOKABLE double speedAt(double timeS) const;
     Q_INVOKABLE double batteryAt(double timeS) const;
     Q_INVOKABLE double linkAt(double timeS) const;
+    // Where the drone was seen last, wherever the time cursor is.
+    Q_INVOKABLE QGeoCoordinate latestCoordinate() const;
 
     // For other models. Nullptr when no flight is open; changes with flightChanged.
     const groundseen::VehicleData *vehicle() const { return m_vehicle; }
@@ -201,6 +205,7 @@ private:
     bool m_live = false;
     bool m_following = false;
     groundseen::VehicleData *m_liveVehicle = nullptr; // the same as m_vehicle
+    std::uint8_t m_liveSystemId = 0;
     std::int64_t m_nextRefreshUs = 0;
 
     std::int64_t m_positionUs = 0;

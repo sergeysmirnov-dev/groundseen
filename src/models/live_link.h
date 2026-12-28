@@ -18,7 +18,7 @@ class LiveLink : public QObject
     Q_OBJECT
     QML_ELEMENT
 
-    Q_PROPERTY(FlightReplay *flight MEMBER m_flight NOTIFY flightChanged REQUIRED)
+    Q_PROPERTY(FlightReplay *flight READ flight WRITE setFlight NOTIFY flightChanged REQUIRED)
     Q_PROPERTY(int port READ port WRITE setPort NOTIFY portChanged)
     Q_PROPERTY(bool active READ isActive NOTIFY activeChanged)
     // Why the last start failed, empty when it did not.
@@ -35,12 +35,20 @@ public:
     // Where a drone or a radio has to send its data. A computer may have several addresses.
     Q_INVOKABLE static QStringList addresses();
 
+    FlightReplay *flight() const { return m_flight; }
+    void setFlight(FlightReplay *flight);
     int port() const { return m_port; }
     void setPort(int port);
     bool isActive() const { return m_active; }
     QString problem() const { return m_problem; }
 
+    // Nothing is sent to a drone before it has been chosen.
+    void setTarget(std::uint8_t systemId);
+    void send(const groundseen::Command &command, int attempt);
+
 signals:
+    // After the flight has taken the data.
+    void received(const std::vector<groundseen::ReceivedMessage> &messages, qint64 nowUs);
     void flightChanged();
     void portChanged();
     void activeChanged();

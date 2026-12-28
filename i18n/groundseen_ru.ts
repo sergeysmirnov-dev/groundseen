@@ -40,6 +40,25 @@
     </message>
 </context>
 <context>
+    <name>CommandPanel</name>
+    <message>
+        <source>Commands…</source>
+        <translation>Команды…</translation>
+    </message>
+    <message>
+        <source>Take off…</source>
+        <translation>Взлёт…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Стоп</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Возврат</translation>
+    </message>
+</context>
+<context>
     <name>ConnectDialog</name>
     <message>
         <source>Connect to a drone</source>
@@ -58,8 +77,8 @@
         <translation>Этот порт не подходит: %1</translation>
     </message>
     <message>
-        <source>Set the radio, the companion computer or the simulator to send MAVLink to this port. The program only listens and sends nothing to the drone.</source>
-        <translation>Настройте радиомодем, бортовой компьютер или симулятор так, чтобы они отправляли MAVLink на этот порт. Программа только слушает и ничего не отправляет дрону.</translation>
+        <source>Set the radio, the companion computer or the simulator to send MAVLink to this port. The program only listens: nothing is sent to the drone until you turn on the commands.</source>
+        <translation>Настройте радиомодем, бортовой компьютер или симулятор так, чтобы они отправляли MAVLink на этот порт. Программа только слушает: пока вы не включите команды, дрону ничего не отправляется.</translation>
     </message>
     <message>
         <source>The flight is recorded to %1</source>
@@ -214,6 +233,76 @@
     <message>
         <source>The camera is considered on for the whole flight. Trees, shadows and blur are not known from telemetry.</source>
         <translation>Считается, что камера снимала весь полёт. Деревья, тени и смаз по телеметрии не видны.</translation>
+    </message>
+</context>
+<context>
+    <name>DroneCommands</name>
+    <message>
+        <source>Take off</source>
+        <translation>Взлёт</translation>
+    </message>
+    <message>
+        <source>Fly to the place</source>
+        <translation>Полёт к месту</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Стоп</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Возврат</translation>
+    </message>
+    <message>
+        <source>%1: waiting for the answer…</source>
+        <translation>%1: ждём ответа…</translation>
+    </message>
+    <message>
+        <source>%1: accepted</source>
+        <translation>%1: принято</translation>
+    </message>
+    <message>
+        <source>%1: no answer from the drone</source>
+        <translation>%1: дрон не ответил</translation>
+    </message>
+    <message>
+        <source>%1: refused, not possible right now</source>
+        <translation>%1: отказ, сейчас нельзя</translation>
+    </message>
+    <message>
+        <source>%1: refused, the autopilot does not know this command</source>
+        <translation>%1: отказ, автопилот не знает эту команду</translation>
+    </message>
+    <message>
+        <source>%1: refused, see the messages of the autopilot</source>
+        <translation>%1: отказ, причина в сообщениях автопилота</translation>
+    </message>
+</context>
+<context>
+    <name>EnableCommandsDialog</name>
+    <message>
+        <source>Commands to the drone</source>
+        <translation>Команды дрону</translation>
+    </message>
+    <message>
+        <source>This is a demo program. The commands were tried only with a simulator and never with a real aircraft. If you send them to one, you do so at your own risk: the author is not liable for crashes, damage or injury.</source>
+        <translation>Это демонстрационная программа. Команды проверялись только на симуляторе и никогда на настоящем дроне. Если вы отправляете их настоящему дрону, это ваш риск: автор не отвечает за аварии, повреждения и травмы.</translation>
+    </message>
+    <message>
+        <source>Keep the remote control at hand. After &quot;Stop&quot; the drone hovers and ignores the sticks until the mode is changed on the remote control.</source>
+        <translation>Держите пульт под рукой. После команды «Стоп» дрон висит и не слушает стики, пока режим не сменят на пульте.</translation>
+    </message>
+    <message>
+        <source>From now on the drone hears this station. If the connection ends, the drone may return or land by itself: this depends on its settings.</source>
+        <translation>С этого момента дрон слышит эту станцию. Если связь прервётся, дрон может сам вернуться или сесть: это зависит от его настроек.</translation>
+    </message>
+    <message>
+        <source>I understand, turn on</source>
+        <translation>Понимаю, включить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
     </message>
 </context>
 <context>
@@ -512,6 +601,45 @@
     </message>
 </context>
 <context>
+    <name>FlyDialog</name>
+    <message>
+        <source>Take off</source>
+        <translation>Взлёт</translation>
+    </message>
+    <message>
+        <source>Fly to the place</source>
+        <translation>Полёт к месту</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Расстояние</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>Height above takeoff point, m</source>
+        <translation>Высота от точки взлёта, м</translation>
+    </message>
+    <message>
+        <source>The motors start at once. Make sure that nobody is near the drone.</source>
+        <translation>Моторы запустятся сразу. Убедитесь, что рядом с дроном никого нет.</translation>
+    </message>
+    <message>
+        <source>The drone flies in a straight line. The program knows nothing about trees, buildings and hills.</source>
+        <translation>Дрон полетит по прямой. Программа не знает о деревьях, зданиях и холмах.</translation>
+    </message>
+    <message>
+        <source>Fly</source>
+        <translation>Лететь</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
     <name>LimitsDialog</name>
     <message>
         <source>Limits for events</source>
@@ -737,6 +865,10 @@
     <message>
         <source>Add a marker…</source>
         <translation>Добавить метку…</translation>
+    </message>
+    <message>
+        <source>Fly here…</source>
+        <translation>Лететь сюда…</translation>
     </message>
     <message>
         <source>cm per pixel</source>

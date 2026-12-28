@@ -3,15 +3,18 @@
 
 #pragma once
 
+#include "mavlink/commands.h"
 #include "sources/packet_reader.h"
 
 #include <QElapsedTimer>
 #include <QFile>
+#include <QHostAddress>
 #include <QObject>
 #include <QTimer>
 #include <QUdpSocket>
 
 #include <cstdint>
+#include <map>
 #include <vector>
 
 namespace groundseen {
@@ -21,7 +24,8 @@ struct ReceivedMessage {
     mavlink_message_t message{};
 };
 
-// Listens to telemetry on a UDP port and saves every packet to a .tlog file. Sends nothing.
+// Listens to telemetry on a UDP port and saves every packet to a .tlog file. Sends nothing
+// until a vehicle is chosen with setTarget.
 // When nobody was heard, no file is left behind.
 // Made for a worker thread: writing to a slow disk must not stop the screen.
 class UdpLink : public QObject
@@ -34,6 +38,11 @@ public:
     // Port 0 lets the system choose a free one.
     void open(std::uint16_t port, const QString &logPath);
     void close();
+
+    // From now on the vehicle hears this station once a second and accepts commands from it.
+    // They go to the address its packets come from. Zero means listening only.
+    void setTarget(std::uint8_t systemId);
+    void sendCommand(const groundseen::Command &command, int attempt);
 
 signals:
     void opened(quint16 port);
@@ -50,7 +59,8 @@ private:
     void readDatagrams();
     void deliver();
     void recordPacket(std::int64_t timestampUs, std::span<const std::uint8_t> packet);
-    void recordOwnHeartbeat();
+    void handleOwnHeartbeat();
+    void transmit(const mavlink_message_t &message);
     void finishRecording();
     std::int64_t nowUs() const;
 
@@ -61,6 +71,12 @@ private:
     bool m_heardAnyone = false;
     PacketStream m_stream;
     std::vector<ReceivedMessage> m_messages;
+    struct Address {
+        QHostAddress host;
+        quint16 port = 0;
+    };
+    std::map<std::uint8_t, Address> m_vehicleAddresses; // by system id
+    std::uint8_t m_targetSystemId = 0; // 0 while only listening
     QTimer m_deliveryTimer;
     QTimer m_heartbeatTimer;
     // A computer may set its clock during a flight, so it is read only once.

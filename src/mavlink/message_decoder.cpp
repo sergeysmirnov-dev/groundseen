@@ -29,6 +29,8 @@ void decodeHeartbeat(std::int64_t timestampUs, const mavlink_message_t &message,
 {
     mavlink_heartbeat_t data;
     mavlink_msg_heartbeat_decode(&message, &data);
+    vehicle.kind =
+        isArduPilotCopter(data.autopilot, data.type) ? VehicleKind::ArduPilotCopter : VehicleKind::Other;
     vehicle.heartbeats.append({
         .timestampUs = timestampUs,
         .modeName = flightModeName(data.autopilot, data.type, data.custom_mode),

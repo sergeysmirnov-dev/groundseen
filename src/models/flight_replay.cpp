@@ -263,6 +263,7 @@ void FlightReplay::startLive()
     m_flight = {};
     m_logName.clear();
     m_vehicle = m_liveVehicle = nullptr;
+    m_liveSystemId = 0;
     showFlight();
     setFollowing(true);
 }
@@ -280,6 +281,7 @@ void FlightReplay::addLive(const std::vector<ReceivedMessage> &messages, std::in
         for (const auto &[systemId, vehicle] : m_flight.store.vehicles()) {
             if (!vehicle.heartbeats.samples().empty()) {
                 m_vehicle = m_liveVehicle = &m_flight.store.vehicle(systemId);
+                m_liveSystemId = std::uint8_t(systemId);
                 break;
             }
         }
@@ -440,6 +442,13 @@ std::int64_t FlightReplay::timestampAt(double timeS) const
 double FlightReplay::secondsAt(std::int64_t timestampUs) const
 {
     return secondsBetween(m_range.startUs, timestampUs);
+}
+
+QGeoCoordinate FlightReplay::latestCoordinate() const
+{
+    return m_vehicle && !m_vehicle->positions.samples().empty()
+        ? coordinateOf(m_vehicle->positions.samples().back())
+        : QGeoCoordinate();
 }
 
 // Unlike the readings at the time cursor, charts do not repeat old values during a gap.

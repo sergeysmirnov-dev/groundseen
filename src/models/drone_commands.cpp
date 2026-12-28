@@ -1,0 +1,227 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "models/drone_commands.h"
+
+#include "core/link_quality.h"
+
+#include <algorithm>
+#include <cmath>
+
+using namespace groundseen;
+
+namespace {
+
+constexpr double kFlyingHeightM = 1;
+
+template <typename Sample>
+bool arrivesNow(const TimeSeries<Sample> &series, std::int64_t nowUs)
+{
+    constexpr std::int64_t recentUs = 3'000'000;
+    return !series.samples().empty() && nowUs - series.samples().back().timestampUs < recentUs;
+}
+
+} // namespace
+
+DroneCommands::DroneCommands(QObject *parent) : QObject(parent) {}
+
+void DroneCommands::setLink(LiveLink *link)
+{
+    if (m_link == link)
+        return;
+    if (m_link)
+        m_link->disconnect(this);
+    m_link = link;
+    if (m_link) {
+        connect(m_link, &LiveLink::activeChanged, this, &DroneCommands::reset);
+        connect(m_link, &LiveLink::received, this, &DroneCommands::receive);
+    }
+    emit linkChanged();
+    reset();
+}
+
+void DroneCommands::reset()
+{
+    m_enabled = false;
+    m_view = {};
+    m_action = Action::None;
+    m_runner.cancel();
+    emit changed();
+}
+
+void DroneCommands::enable()
+{
+    if (m_enabled || !m_view.supported)
+        return;
+    m_enabled = true;
+    m_nextRequestUs = 0;
+    m_requestCount = 0;
+    m_link->setTarget(m_link->flight()->liveSystemId());
+    emit changed();
+}
+
+void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::int64_t nowUs)
+{
+    const CommandState before = m_runner.state();
+    if (m_enabled) {
+        for (const ReceivedMessage &received : messages) {
+            const mavlink_message_t &message = received.message;
+            if (message.msgid != MAVLINK_MSG_ID_COMMAND_ACK || message.compid != MAV_COMP_ID_AUTOPILOT1
+                || message.sysid != m_link->flight()->liveSystemId())
+                continue;
+            mavlink_command_ack_t answer;
+            mavlink_msg_command_ack_decode(&message, &answer);
+            m_runner.onAnswer(answer, nowUs);
+        }
+        if (const auto sending = m_runner.takeDue(nowUs))
+            m_link->send(sending->command, sending->attempt);
+        requestMissingData(nowUs);
+    }
+    if (m_runner.state() != before)
+        emit changed();
+    updateView(nowUs);
+}
+
+void DroneCommands::updateView(std::int64_t nowUs)
+{
+    View view;
+    const VehicleData *vehicle = m_link->flight() ? m_link->flight()->vehicle() : nullptr;
+    m_motorsRunning = false;
+    if (vehicle && !vehicle->heartbeats.samples().empty() && !vehicle->packets.samples().empty()) {
+        const bool heard = nowUs - vehicle->packets.samples().back().timestampUs <= kLinkTimeoutUs;
+        const auto &motion = vehicle->motion.samples();
+        const double heightM = motion.empty() ? 0 : motion.back().altitudeAboveHomeM;
+        m_motorsRunning = vehicle->heartbeats.samples().back().armed;
+        view.supported = vehicle->kind == VehicleKind::ArduPilotCopter;
+        if (m_enabled) {
+            const bool flying = m_motorsRunning && heightM > kFlyingHeightM;
+            view.canTakeOff = heard && !flying;
+            view.canFly = heard && flying;
+            // Worth trying even when nothing is heard: the drone may still hear the station.
+            view.canStop = m_motorsRunning;
+        }
+        view.heightM = int(std::lround(heightM));
+    }
+    if (m_view == view)
+        return;
+    m_view = view;
+    emit changed();
+}
+
+// An autopilot that is alone on the link sends little until it is asked.
+void DroneCommands::requestMissingData(std::int64_t nowUs)
+{
+    constexpr std::int64_t pauseUs = 5'000'000;
+    constexpr int maxRequests = 3;
+    const VehicleData *vehicle = m_link->flight()->vehicle();
+    if (!vehicle || m_requestCount >= maxRequests || nowUs < m_nextRequestUs)
+        return;
+    m_nextRequestUs = nowUs + pauseUs;
+    ++m_requestCount;
+
+    const auto request = [this](bool arrives, std::uint32_t messageId, double intervalS) {
+        if (!arrives)
+            m_link->send(messageIntervalCommand(messageId, intervalS), 0);
+    };
+    request(arrivesNow(vehicle->motion, nowUs), MAVLINK_MSG_ID_GLOBAL_POSITION_INT, 0.2);
+    request(arrivesNow(vehicle->attitudes, nowUs), MAVLINK_MSG_ID_ATTITUDE, 0.2);
+    request(arrivesNow(vehicle->batteries, nowUs), MAVLINK_MSG_ID_SYS_STATUS, 1);
+    request(arrivesNow(vehicle->gps, nowUs), MAVLINK_MSG_ID_GPS_RAW_INT, 1);
+    request(arrivesNow(vehicle->cameraAngles, nowUs), MAVLINK_MSG_ID_GIMBAL_DEVICE_ATTITUDE_STATUS, 0.2);
+    request(arrivesNow(vehicle->cameraFovs, nowUs), MAVLINK_MSG_ID_CAMERA_FOV_STATUS, 1);
+}
+
+void DroneCommands::run(Action action, std::vector<Command> steps)
+{
+    if (!m_enabled)
+        return;
+    m_action = action;
+    m_runner.start(std::move(steps));
+    emit changed();
+}
+
+void DroneCommands::takeOff(double heightM)
+{
+    if (!m_view.canTakeOff || !std::isfinite(heightM) || heightM < kFlyingHeightM)
+        return;
+    std::vector<Command> steps{setModeCommand(COPTER_MODE_GUIDED)};
+    if (!m_motorsRunning)
+        steps.push_back(armCommand());
+    steps.push_back(takeOffCommand(heightM));
+    run(Action::TakeOff, std::move(steps));
+}
+
+void DroneCommands::flyTo(const QGeoCoordinate &coordinate, double heightM)
+{
+    if (!m_view.canFly || !coordinate.isValid() || !std::isfinite(heightM) || heightM < kFlyingHeightM)
+        return;
+    run(Action::Fly, {flyToCommand(coordinate.latitude(), coordinate.longitude(), heightM)});
+}
+
+void DroneCommands::stop()
+{
+    // Brake needs no pilot: in Loiter without a remote control the drone would go down.
+    if (m_view.canStop)
+        run(Action::Stop, {setModeCommand(COPTER_MODE_BRAKE)});
+}
+
+void DroneCommands::returnHome()
+{
+    if (m_view.canStop)
+        run(Action::Return, {setModeCommand(COPTER_MODE_RTL)});
+}
+
+void DroneCommands::clearStatus()
+{
+    m_action = Action::None;
+    m_runner.cancel();
+    emit changed();
+}
+
+bool DroneCommands::hasFailed() const
+{
+    return m_runner.state() == CommandState::Rejected || m_runner.state() == CommandState::NoAnswer;
+}
+
+QString DroneCommands::statusText() const
+{
+    QString name;
+    switch (m_action) {
+    case Action::None:
+        return {};
+    case Action::TakeOff:
+        name = tr("Take off");
+        break;
+    case Action::Fly:
+        name = tr("Fly to the place");
+        break;
+    case Action::Stop:
+        name = tr("Stop");
+        break;
+    case Action::Return:
+        name = tr("Return");
+        break;
+    }
+
+    switch (m_runner.state()) {
+    case CommandState::Idle:
+        return {};
+    case CommandState::Waiting:
+        return tr("%1: waiting for the answer…").arg(name);
+    case CommandState::Accepted:
+        return tr("%1: accepted").arg(name);
+    case CommandState::NoAnswer:
+        return tr("%1: no answer from the drone").arg(name);
+    case CommandState::Rejected:
+        break;
+    }
+    switch (m_runner.result()) {
+    case MAV_RESULT_TEMPORARILY_REJECTED:
+        return tr("%1: refused, not possible right now").arg(name);
+    case MAV_RESULT_UNSUPPORTED:
+        return tr("%1: refused, the autopilot does not know this command").arg(name);
+    default:
+        // The reason comes separately, as a text message.
+        return tr("%1: refused, see the messages of the autopilot").arg(name);
+    }
+}

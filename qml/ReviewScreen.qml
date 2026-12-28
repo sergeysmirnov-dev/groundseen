@@ -159,6 +159,29 @@ FocusScope {
         onClosed: root.takeFocus()
     }
 
+    DroneCommands {
+        id: droneCommands
+
+        link: root.link
+    }
+
+    EnableCommandsDialog {
+        id: enableDialog
+
+        anchors.centerIn: parent
+        commands: droneCommands
+        onClosed: root.takeFocus()
+    }
+
+    FlyDialog {
+        id: flyDialog
+
+        anchors.centerIn: parent
+        commands: droneCommands
+        highestM: root.flight.altitudeLimitM
+        onClosed: root.takeFocus()
+    }
+
     ConnectDialog {
         id: connectDialog
 
@@ -307,11 +330,20 @@ FocusScope {
                         }
                     }
 
-                    Button {
-                        objectName: "followButton"
+                    CommandPanel {
                         anchors.left: mapButton.left
                         anchors.top: mapButton.bottom
                         anchors.topMargin: Theme.spacing / 2
+                        visible: root.link.active && droneCommands.supported
+                        commands: droneCommands
+                        onEnableRequested: enableDialog.open()
+                        onTakeOffRequested: flyDialog.takeOff()
+                    }
+                    Button {
+                        objectName: "followButton"
+                        anchors.left: mapButton.right
+                        anchors.top: mapButton.top
+                        anchors.leftMargin: Theme.spacing / 2
                         visible: mapButton.visible && root.flight.live && !root.mapFollows
                         focusPolicy: Qt.TabFocus
                         text: qsTr("Follow the drone")
@@ -325,6 +357,8 @@ FocusScope {
                         anchors.top: parent.top
                         anchors.margins: Theme.spacing
                         maximumHeight: parent.height - 4 * Theme.spacing
+                        canFly: droneCommands.canFly
+                        onFlyRequested: flyDialog.flyTo(root.coverage.place.coordinate, root.flight.latestCoordinate())
                         onMomentSelected: timeS => root.flight.seek(timeS)
                         onMarkerRequested: {
                             const place = root.coverage.place

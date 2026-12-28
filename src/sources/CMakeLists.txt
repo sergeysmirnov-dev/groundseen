@@ -11,6 +11,6 @@ add_library(groundseen_sources STATIC
 )
 target_include_directories(groundseen_sources PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(groundseen_sources
-    PUBLIC mavlink_headers Qt6::Network
+    PUBLIC groundseen_mavlink mavlink_headers Qt6::Network
     PRIVATE groundseen_warnings
 )

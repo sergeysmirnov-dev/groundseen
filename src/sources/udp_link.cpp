@@ -31,7 +31,7 @@ UdpLink::UdpLink(QObject *parent)
     m_heartbeatTimer.setInterval(kHeartbeatIntervalMs);
     connect(&m_socket, &QUdpSocket::readyRead, this, &UdpLink::readDatagrams);
     connect(&m_deliveryTimer, &QTimer::timeout, this, &UdpLink::deliver);
-    connect(&m_heartbeatTimer, &QTimer::timeout, this, &UdpLink::recordOwnHeartbeat);
+    connect(&m_heartbeatTimer, &QTimer::timeout, this, &UdpLink::handleOwnHeartbeat);
 }
 
 void UdpLink::open(std::uint16_t port, const QString &logPath)
@@ -47,6 +47,8 @@ void UdpLink::open(std::uint16_t port, const QString &logPath)
     m_logStart.clear();
     m_startReported = false;
     m_heardAnyone = false;
+    m_vehicleAddresses.clear();
+    m_targetSystemId = 0;
 
     m_log.setFileName(logPath);
     QDir().mkpath(QFileInfo(logPath).path());
@@ -64,7 +66,8 @@ void UdpLink::close()
     if (m_socket.state() == QAbstractSocket::UnconnectedState)
         return;
     readDatagrams();
-    recordOwnHeartbeat();
+    m_targetSystemId = 0; // the last heartbeat only marks the end of the recording
+    handleOwnHeartbeat();
     deliver();
     m_deliveryTimer.stop();
     m_heartbeatTimer.stop();
@@ -87,10 +90,15 @@ void UdpLink::finishRecording()
 void UdpLink::readDatagrams()
 {
     while (m_socket.hasPendingDatagrams()) {
-        const QByteArray data = m_socket.receiveDatagram().data();
+        const QNetworkDatagram datagram = m_socket.receiveDatagram();
+        const QByteArray data = datagram.data();
         const std::int64_t timestampUs = nowUs();
         m_stream.feed({reinterpret_cast<const std::uint8_t *>(data.constData()), std::size_t(data.size())},
-                      [this, timestampUs](const mavlink_message_t &message, std::span<const std::uint8_t> packet) {
+                      [&](const mavlink_message_t &message, std::span<const std::uint8_t> packet) {
+                          if (message.compid == MAV_COMP_ID_AUTOPILOT1) {
+                              m_vehicleAddresses[message.sysid] = {datagram.senderAddress(),
+                                                                   quint16(datagram.senderPort())};
+                          }
                           m_heardAnyone = true;
                           recordPacket(timestampUs, packet);
                           m_messages.push_back({timestampUs, message});
@@ -126,15 +134,40 @@ void UdpLink::recordPacket(std::int64_t timestampUs, std::span<const std::uint8_
     }
 }
 
-// Shows in the log that the station was still listening when the vehicle was silent.
-void UdpLink::recordOwnHeartbeat()
+void UdpLink::setTarget(std::uint8_t systemId)
+{
+    m_targetSystemId = systemId;
+    if (systemId != 0)
+        handleOwnHeartbeat();
+}
+
+void UdpLink::sendCommand(const Command &command, int attempt)
+{
+    if (m_targetSystemId != 0)
+        transmit(packCommand(command, m_targetSystemId, attempt, kStationSystemId, kStationComponentId));
+}
+
+// Sent packets are recorded too: later they show what the operator did.
+void UdpLink::transmit(const mavlink_message_t &message)
+{
+    std::array<std::uint8_t, MAVLINK_MAX_PACKET_LEN> bytes;
+    const auto packet = std::span(bytes).first(mavlink_msg_to_send_buffer(bytes.data(), &message));
+    recordPacket(nowUs(), packet);
+    const auto address = m_vehicleAddresses.find(m_targetSystemId);
+    if (address != m_vehicleAddresses.end()) {
+        m_socket.writeDatagram(reinterpret_cast<const char *>(packet.data()), qint64(packet.size()),
+                               address->second.host, address->second.port);
+    }
+}
+
+// Recorded even while nothing is sent. This shows in the log that the station was still
+// listening when the vehicle was silent.
+void UdpLink::handleOwnHeartbeat()
 {
     mavlink_message_t message{};
     mavlink_msg_heartbeat_pack(kStationSystemId, kStationComponentId, &message, MAV_TYPE_GCS, MAV_AUTOPILOT_INVALID,
                                0, 0, MAV_STATE_ACTIVE);
-    std::array<std::uint8_t, MAVLINK_MAX_PACKET_LEN> bytes;
-    const std::size_t size = mavlink_msg_to_send_buffer(bytes.data(), &message);
-    recordPacket(nowUs(), std::span(bytes).first(size));
+    transmit(message);
     // At most a second is lost if the computer switches off.
     if (m_log.isOpen() && !m_log.flush()) {
         emit recordingFailed(m_log.errorString());

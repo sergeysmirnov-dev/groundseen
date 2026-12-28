@@ -18,6 +18,10 @@ Pane {
     readonly property placeItem place: coverage.place
     readonly property bool filmed: place.moments.length > 0
 
+    // A live drone can be sent to this place.
+    property bool canFly: false
+
+    signal flyRequested()
     signal momentSelected(real timeS)
     signal markerRequested()
 
@@ -83,6 +87,15 @@ Pane {
             focusPolicy: Qt.TabFocus
             text: qsTr("Add a marker…")
             onClicked: root.markerRequested()
+            Layout.fillWidth: true
+        }
+
+        Button {
+            objectName: "flyButton"
+            visible: root.canFly
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Fly here…")
+            onClicked: root.flyRequested()
             Layout.fillWidth: true
         }
 

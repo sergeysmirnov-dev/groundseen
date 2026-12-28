@@ -71,7 +71,7 @@ Dialog {
         }
         Note {
             text: qsTr("Set the radio, the companion computer or the simulator to send MAVLink to this port. "
-                       + "The program only listens and sends nothing to the drone.")
+                       + "The program only listens: nothing is sent to the drone until you turn on the commands.")
             Layout.columnSpan: 2
         }
         Note {

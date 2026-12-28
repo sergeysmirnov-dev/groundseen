@@ -85,7 +85,11 @@ struct PacketSample {
     std::uint8_t sequence = 0; // grows by one with every packet sent
 };
 
+// Only what matters for sending commands.
+enum class VehicleKind { Other, ArduPilotCopter };
+
 struct VehicleData {
+    VehicleKind kind = VehicleKind::Other;
     TimeSeries<PositionSample> positions;
     TimeSeries<MotionSample> motion;
     TimeSeries<AttitudeSample> attitudes;

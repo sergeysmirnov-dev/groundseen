@@ -10,6 +10,8 @@ qt_add_qml_module(groundseen_models
         coverage_check.cpp
         coverage_check.h
         coverage_items.h
+        drone_commands.cpp
+        drone_commands.h
         event_text.cpp
         event_text.h
         flight_alerts.cpp
@@ -41,6 +43,6 @@ target_include_directories(groundseen_models
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 )
 target_link_libraries(groundseen_models
-    PUBLIC groundseen_analysis groundseen_core groundseen_coverage groundseen_sources Qt6::Gui Qt6::Positioning Qt6::Qml
-    PRIVATE groundseen_mavlink groundseen_warnings
+    PUBLIC groundseen_analysis groundseen_core groundseen_coverage groundseen_mavlink groundseen_sources Qt6::Gui Qt6::Positioning Qt6::Qml
+    PRIVATE groundseen_warnings
 )

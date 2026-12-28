@@ -165,7 +165,7 @@ const char *roverModeName(std::uint32_t mode)
     }
 }
 
-const char *knownModeName(std::uint8_t vehicleType, std::uint32_t mode)
+bool isCopter(std::uint8_t vehicleType)
 {
     switch (vehicleType) {
     case MAV_TYPE_QUADROTOR:
@@ -176,7 +176,17 @@ const char *knownModeName(std::uint8_t vehicleType, std::uint32_t mode)
     case MAV_TYPE_TRICOPTER:
     case MAV_TYPE_DODECAROTOR:
     case MAV_TYPE_DECAROTOR:
+        return true;
+    default:
+        return false;
+    }
+}
+
+const char *knownModeName(std::uint8_t vehicleType, std::uint32_t mode)
+{
+    if (isCopter(vehicleType))
         return copterModeName(mode);
+    switch (vehicleType) {
     case MAV_TYPE_FIXED_WING:
     case MAV_TYPE_VTOL_TAILSITTER_DUOROTOR:
     case MAV_TYPE_VTOL_TAILSITTER_QUADROTOR:
@@ -194,6 +204,11 @@ const char *knownModeName(std::uint8_t vehicleType, std::uint32_t mode)
 }
 
 } // namespace
+
+bool isArduPilotCopter(std::uint8_t autopilot, std::uint8_t vehicleType)
+{
+    return autopilot == MAV_AUTOPILOT_ARDUPILOTMEGA && isCopter(vehicleType);
+}
 
 std::string flightModeName(std::uint8_t autopilot, std::uint8_t vehicleType, std::uint32_t customMode)
 {

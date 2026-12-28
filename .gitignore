@@ -3,3 +3,4 @@
 /.vscode/
 .qmlls.ini
 .qmlls.build.ini
+__pycache__/

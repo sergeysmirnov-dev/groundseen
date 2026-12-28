@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 add_library(groundseen_mavlink STATIC
+    command_runner.cpp
+    command_runner.h
+    commands.cpp
+    commands.h
     flight_mode.cpp
     flight_mode.h
     message_decoder.cpp

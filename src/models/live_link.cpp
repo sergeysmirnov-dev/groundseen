@@ -29,6 +29,7 @@ LiveLink::LiveLink(QObject *parent)
     connect(m_link, &UdpLink::received, this, [this](const std::vector<ReceivedMessage> &messages, qint64 nowUs) {
         if (m_flight)
             m_flight->addLive(messages, nowUs);
+        emit received(messages, nowUs);
     });
     connect(m_link, &UdpLink::recordingStarted, this, [this](const QByteArray &firstBytes) {
         if (m_flight)
@@ -69,6 +70,24 @@ void LiveLink::start()
 void LiveLink::stop()
 {
     QMetaObject::invokeMethod(m_link, &UdpLink::close);
+}
+
+void LiveLink::setFlight(FlightReplay *flight)
+{
+    if (m_flight == flight)
+        return;
+    m_flight = flight;
+    emit flightChanged();
+}
+
+void LiveLink::setTarget(std::uint8_t systemId)
+{
+    QMetaObject::invokeMethod(m_link, [link = m_link, systemId] { link->setTarget(systemId); });
+}
+
+void LiveLink::send(const Command &command, int attempt)
+{
+    QMetaObject::invokeMethod(m_link, [link = m_link, command, attempt] { link->sendCommand(command, attempt); });
 }
 
 QStringList LiveLink::addresses()
