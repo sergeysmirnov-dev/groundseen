@@ -95,6 +95,8 @@ public:
     bool anglesInLog() const;
     bool fovInLog() const;
     FlightNotes::CameraDirection cameraDirection() const;
+    // The last one from the log or, without it, the one the user entered.
+    double currentFovDeg() const;
 
     bool isBusy() const { return m_updatePending || m_groundPending || (m_running && !m_growing); }
     bool isAvailable() const { return !m_grid.cmPerPixel.empty(); }

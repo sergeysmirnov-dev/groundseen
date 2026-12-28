@@ -242,6 +242,16 @@ FocusScope {
         onClosed: root.takeFocus()
     }
 
+    SiteRouteDialog {
+        id: siteRouteDialog
+
+        anchors.centerIn: parent
+        plan: root.plan
+        coverage: root.coverage
+        onAccepted: sidePanel.showPlan()
+        onClosed: root.takeFocus()
+    }
+
     EnableCommandsDialog {
         id: enableDialog
 
@@ -358,6 +368,7 @@ FocusScope {
                         planExchange.readRoute()
                 }
                 onStartRouteRequested: planDialog.ask(PlanDialog.StartRoute)
+                onSiteRouteRequested: corners => siteRouteDialog.ask(corners)
                 onSendFenceRequested: planDialog.ask(PlanDialog.SendFence)
                 onPlanOpened: {
                     if (!root.flight.loaded)

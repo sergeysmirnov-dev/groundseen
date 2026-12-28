@@ -214,6 +214,10 @@
         <translation>Убрать</translation>
     </message>
     <message>
+        <source>Make a route over the site…</source>
+        <translation>Построить маршрут по участку…</translation>
+    </message>
+    <message>
         <source>Calculating…</source>
         <translation>Идёт расчёт…</translation>
     </message>
@@ -502,6 +506,10 @@
 </context>
 <context>
     <name>FlightPlan</name>
+    <message>
+        <source>Previous route</source>
+        <translation>Прежний маршрут</translation>
+    </message>
     <message>
         <source>Above your limit of %1 m, points: %2</source>
         <translation>Выше вашего предела %1 м, точки: %2</translation>
@@ -1029,13 +1037,6 @@
     </message>
 </context>
 <context>
-    <name>PlanComparison</name>
-    <message>
-        <source>Previous route</source>
-        <translation>Прежний маршрут</translation>
-    </message>
-</context>
-<context>
     <name>PlanDialog</name>
     <message>
         <source>%1 m</source>
@@ -1383,6 +1384,10 @@
         <translation>Сделать маршрутом</translation>
     </message>
     <message>
+        <source>Make a route over this area…</source>
+        <translation>Построить маршрут по этой области…</translation>
+    </message>
+    <message>
         <source>Use as the fence</source>
         <translation>Сделать границей</translation>
     </message>
@@ -1656,6 +1661,49 @@
     <message>
         <source>The autopilot sent no messages.</source>
         <translation>Автопилот не присылал сообщений.</translation>
+    </message>
+</context>
+<context>
+    <name>SiteRouteDialog</name>
+    <message>
+        <source>Route over the site</source>
+        <translation>Маршрут по участку</translation>
+    </message>
+    <message>
+        <source>Height above takeoff point, m</source>
+        <translation>Высота от точки взлёта, м</translation>
+    </message>
+    <message>
+        <source>Overlap of the strips, %</source>
+        <translation>Перекрытие полос, %</translation>
+    </message>
+    <message>
+        <source>Strips: %1. Length: %2.</source>
+        <translation>Полос: %1. Длина: %2.</translation>
+    </message>
+    <message>
+        <source>Too many strips for one route: fly higher or split the site.</source>
+        <translation>Слишком много полос для одного маршрута: поднимитесь выше или разделите участок.</translation>
+    </message>
+    <message>
+        <source>Detail: %1 cm per pixel, you asked for %2.</source>
+        <translation>Подробность: %1 см на пиксель, требуется %2.</translation>
+    </message>
+    <message>
+        <source>Detail: only %1 cm per pixel, you asked for %2. Fly lower.</source>
+        <translation>Подробность: только %1 см на пиксель, требуется %2. Летите ниже.</translation>
+    </message>
+    <message>
+        <source>For a camera that looks straight down, with its wide side across the flight: %1°, %2 pixels wide. Change it in the Coverage tab.</source>
+        <translation>Для камеры, которая смотрит вниз, широкой стороной поперёк полёта: %1°, %2 пикселей в ширину. Меняется на вкладке «Съёмка».</translation>
+    </message>
+    <message>
+        <source>Make the route</source>
+        <translation>Построить маршрут</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
     </message>
 </context>
 <context>

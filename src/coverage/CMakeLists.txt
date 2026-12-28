@@ -11,6 +11,8 @@ add_library(groundseen_coverage STATIC
     coverage_grid.h
     place_history.cpp
     place_history.h
+    site_route.cpp
+    site_route.h
 )
 target_include_directories(groundseen_coverage PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(groundseen_coverage

@@ -49,6 +49,8 @@ qt_add_qml_module(groundseen_models
         report_writer.h
         route_heights.cpp
         route_heights.h
+        site_route.cpp
+        site_route.h
         timeline_items.h
         track_colors.cpp
         track_colors.h

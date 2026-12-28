@@ -35,6 +35,7 @@ qt_add_qml_module(groundseen_ui
         ReadoutBar.qml
         ReviewScreen.qml
         SidePanel.qml
+        SiteRouteDialog.qml
         Theme.qml
         Timeline.qml
         TopBar.qml

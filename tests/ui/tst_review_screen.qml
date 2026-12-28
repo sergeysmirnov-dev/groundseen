@@ -347,6 +347,10 @@ Item {
                 QtPositioning.coordinate(-35.3633 + northM / 111320, 149.1652 + eastM / 90791), false)
         }
 
+        function mapPlace(eastM: real, northM: real) {
+            return QtPositioning.coordinate(-35.3633 + northM / 111320, 149.1652 + eastM / 90791)
+        }
+
         function clickMap(eastM: real, northM: real) {
             const point = mapPoint(eastM, northM);
             mouseClick(findChild(screen, "flightMap"), point.x, point.y)
@@ -492,6 +496,20 @@ Item {
             clickItem("farthestButton")
             verify(replay.positionS > 100)
             verify(!screen.mapFollows)
+        }
+
+        function test_routeOverTheSite() {
+            flightNotes.site = [mapPlace(-200, -90), mapPlace(200, -90), mapPlace(200, 80), mapPlace(-200, 80)]
+            openCoverageTab()
+            clickItem("siteRouteButton")
+            const overlay = screen.Overlay.overlay
+            const make = findChild(overlay, "makeSiteRouteButton")
+            waitUntilArranged(make)
+            // From 40 m the frame is 37 m wide, and 30 m remain without the overlap.
+            verify(findChild(overlay, "siteRouteSummary").text.startsWith("Strips: 6."))
+            mouseClick(make)
+            compare(flightPlan.route.length, 12)
+            tryVerify(() => findChild(screen, "drawRouteButton").visible)
         }
 
         function test_lineIsMeasured() {

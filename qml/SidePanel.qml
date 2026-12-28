@@ -43,6 +43,11 @@ Rectangle {
     signal readRouteRequested()
     signal startRouteRequested()
     signal sendFenceRequested()
+    signal siteRouteRequested(var corners)
+
+    function showPlan() {
+        tabs.currentIndex = 3
+    }
 
     color: Theme.panel
     implicitWidth: 320
@@ -177,6 +182,7 @@ Rectangle {
                 flight: root.flight
                 coverage: root.coverage
                 onOutlineRequested: root.outlineRequested()
+                onSiteRouteRequested: root.siteRouteRequested(root.coverage.notes.site)
                 onEditingFinished: root.editingFinished()
                 onGapSelected: index => root.gapSelected(index)
             }
@@ -268,6 +274,7 @@ Rectangle {
                     root.coverage.notes.site = corners
                     tabs.currentIndex = 1
                 }
+                onSiteRouteRequested: corners => root.siteRouteRequested(corners)
                 onSendRouteRequested: root.sendRouteRequested()
                 onReadRouteRequested: root.readRouteRequested()
                 onStartRouteRequested: root.startRouteRequested()

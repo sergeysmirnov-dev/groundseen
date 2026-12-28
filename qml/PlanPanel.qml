@@ -33,6 +33,7 @@ ScrollView {
     signal lineRequested()
     signal lineSelected(int index)
     signal siteChosen(var corners)
+    signal siteRouteRequested(var corners)
     signal openFileRequested()
     signal saveFileRequested()
     signal sendRouteRequested()
@@ -346,6 +347,11 @@ ScrollView {
                         MenuItem {
                             text: qsTr("Use as the route")
                             onTriggered: root.plan.routePath = lineRow.line.path
+                        }
+                        MenuItem {
+                            enabled: lineRow.line.path.length > 2
+                            text: qsTr("Make a route over this area…")
+                            onTriggered: root.siteRouteRequested(lineRow.line.path)
                         }
                         MenuItem {
                             enabled: lineRow.line.path.length > 2

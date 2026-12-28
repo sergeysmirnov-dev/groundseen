@@ -82,8 +82,7 @@ void PlanComparison::takeRoute()
 {
     if (!m_flight || !m_plan || !m_flight->recordedRoute())
         return;
-    if (m_plan->route().size() > 1)
-        m_plan->addLine(m_plan->routePath(), tr("Previous route"));
+    m_plan->keepRouteAsLine();
     m_plan->setPlannedRoute(m_flight->recordedRoute()->route);
 }
 

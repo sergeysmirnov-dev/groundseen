@@ -150,6 +150,12 @@ FlightNotes::CameraDirection CoverageCheck::cameraDirection() const
     return chosen == FlightNotes::NotConfirmed && anglesInLog() ? FlightNotes::FromLog : chosen;
 }
 
+double CoverageCheck::currentFovDeg() const
+{
+    return m_camera.fovFromLog && fovInLog() ? vehicle()->cameraFovs.samples().back().horizontalDeg
+                                             : m_camera.horizontalFovDeg;
+}
+
 QString CoverageCheck::cameraText() const
 {
     QString direction;

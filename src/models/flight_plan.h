@@ -104,6 +104,9 @@ public:
     QStringList problems() const { return m_problems; }
     QString errorText() const { return m_errorText; }
 
+    static constexpr qsizetype kMaxPoints = 500;
+    // For something that is about to replace the route.
+    void keepRouteAsLine();
     // Saved once, unlike the same lines added one by one.
     void addLines(const QList<PlanLineItem> &lines);
     groundseen::Route plannedRoute() const;

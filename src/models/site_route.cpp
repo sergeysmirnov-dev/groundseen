@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "models/site_route.h"
+
+#include "coverage/site_route.h"
+
+#include <QtMath>
+
+#include <algorithm>
+#include <cmath>
+
+using namespace groundseen;
+
+void SiteRoute::setCoverage(CoverageCheck *coverage)
+{
+    if (m_coverage == coverage)
+        return;
+    if (m_coverage)
+        m_coverage->disconnect(this);
+    m_coverage = coverage;
+    if (m_coverage) {
+        connect(m_coverage, &CoverageCheck::cameraChanged, this, &SiteRoute::update);
+        connect(m_coverage, &CoverageCheck::flightChanged, this, &SiteRoute::update);
+        connect(m_coverage, &CoverageCheck::requiredCmPerPixelChanged, this, &SiteRoute::changed);
+    }
+    update();
+}
+
+void SiteRoute::setPlan(FlightPlan *plan)
+{
+    if (m_plan == plan)
+        return;
+    m_plan = plan;
+    emit changed();
+}
+
+void SiteRoute::setArea(const QList<QGeoCoordinate> &area)
+{
+    if (m_area == area)
+        return;
+    m_area = area;
+    update();
+}
+
+void SiteRoute::setHeightM(double heightM)
+{
+    if (m_heightM == heightM || !(heightM > 0))
+        return;
+    m_heightM = heightM;
+    update();
+}
+
+void SiteRoute::setOverlapPercent(int percent)
+{
+    percent = std::clamp(percent, 0, 90);
+    if (m_overlapPercent == percent)
+        return;
+    m_overlapPercent = percent;
+    update();
+}
+
+void SiteRoute::apply()
+{
+    if (!m_plan || !isPossible())
+        return;
+    m_plan->keepRouteAsLine();
+    m_plan->clearRoute();
+    m_plan->setHeightM(m_heightM);
+    m_plan->setRoutePath(m_path);
+}
+
+double SiteRoute::viewAngleDeg() const
+{
+    return m_coverage ? m_coverage->currentFovDeg() : 0;
+}
+
+double SiteRoute::frameWidthM() const
+{
+    return 2 * m_heightM * std::tan(qDegreesToRadians(viewAngleDeg()) / 2);
+}
+
+double SiteRoute::cmPerPixel() const
+{
+    return m_coverage ? frameWidthM() * 100 / m_coverage->imageWidthPx() : 0;
+}
+
+bool SiteRoute::isDetailed() const
+{
+    return m_coverage && cmPerPixel() <= m_coverage->requiredCmPerPixel();
+}
+
+double SiteRoute::lengthM() const
+{
+    return PlanLineItem{.path = m_path}.lengthM();
+}
+
+bool SiteRoute::isPossible() const
+{
+    return !m_path.isEmpty() && m_path.size() <= FlightPlan::kMaxPoints;
+}
+
+void SiteRoute::update()
+{
+    m_path.clear();
+    const double stripM = frameWidthM() * (100 - m_overlapPercent) / 100;
+    if (!m_area.isEmpty() && stripM > 0) {
+        const LocalFrame frame({m_area.first().latitude(), m_area.first().longitude()});
+        std::vector<GroundPoint> corners;
+        for (const QGeoCoordinate &corner : std::as_const(m_area))
+            corners.push_back(frame.toGround({corner.latitude(), corner.longitude()}));
+        for (const GroundPoint &point : routeOver(corners, stripM)) {
+            const GeoPoint place = frame.toGeo(point);
+            m_path.append(QGeoCoordinate(place.latitudeDeg, place.longitudeDeg));
+        }
+    }
+    emit changed();
+}

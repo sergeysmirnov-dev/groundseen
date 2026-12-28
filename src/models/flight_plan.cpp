@@ -19,7 +19,6 @@ namespace {
 constexpr double kMinHeightM = 2;
 constexpr double kMaxHeightM = 1'000;
 constexpr double kMaxSpeedMps = 30;
-constexpr qsizetype kMaxPoints = 500;
 
 QString filePath()
 {
@@ -115,6 +114,12 @@ void FlightPlan::removePoint(int index)
         return;
     m_route.removeAt(index);
     emit routeChanged();
+}
+
+void FlightPlan::keepRouteAsLine()
+{
+    if (m_route.size() > 1)
+        addLine(routePath(), tr("Previous route"));
 }
 
 void FlightPlan::clearRoute()

@@ -20,6 +20,7 @@ ScrollView {
     readonly property real areaM2: coverage.detailedM2 + coverage.coarseM2 + coverage.missedM2
 
     signal outlineRequested()
+    signal siteRouteRequested()
     signal gapSelected(int index)
     // The user has pressed Enter in a field or chosen from a list.
     signal editingFinished()
@@ -192,6 +193,14 @@ ScrollView {
                 text: qsTr("Clear")
                 onClicked: root.coverage.notes.site = []
             }
+        }
+        Button {
+            objectName: "siteRouteButton"
+            focusPolicy: Qt.TabFocus
+            visible: root.hasSite
+            text: qsTr("Make a route over the site…")
+            onClicked: root.siteRouteRequested()
+            Layout.fillWidth: true
         }
 
         PanelNote {
