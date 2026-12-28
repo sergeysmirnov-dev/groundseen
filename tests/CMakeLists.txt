@@ -42,6 +42,7 @@ groundseen_add_test(tst_map_options groundseen_models)
 groundseen_add_test(tst_live_link groundseen_models)
 groundseen_add_test(tst_drone_commands groundseen_models)
 groundseen_add_test(tst_plan_exchange groundseen_models)
+groundseen_add_test(tst_plan_files groundseen_models)
 groundseen_add_test(tst_review_screen
     Qt6::QuickTest groundseen_models groundseen_mapplugin groundseen_modelsplugin groundseen_uiplugin)
 target_compile_definitions(tst_review_screen PRIVATE
@@ -57,7 +58,7 @@ if(WIN32)
 endif()
 
 foreach(name tst_tlog_reader tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
-        tst_map_options tst_live_link tst_flight_alerts tst_review_screen)
+        tst_map_options tst_live_link tst_flight_alerts tst_plan_files tst_review_screen)
     target_compile_definitions(${name} PRIVATE
         GROUNDSEEN_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 endforeach()

@@ -19,6 +19,8 @@ ScrollView {
     required property bool connected
     // A site belongs to a flight.
     required property bool hasFlight
+    // What happened to the last file.
+    property string fileText: ""
 
     readonly property int pointCount: plan.route.length
 
@@ -28,6 +30,8 @@ ScrollView {
     signal lineRequested()
     signal lineSelected(int index)
     signal siteChosen(var corners)
+    signal openFileRequested()
+    signal saveFileRequested()
     signal sendRouteRequested()
     signal readRouteRequested()
     signal startRouteRequested()
@@ -268,6 +272,24 @@ ScrollView {
                     }
                 }
             }
+        }
+
+        PanelHeading {
+            text: qsTr("Exchange with other programs: GeoJSON, KML")
+        }
+        RowLayout {
+            PlanButton {
+                text: qsTr("Open a file…")
+                onClicked: root.openFileRequested()
+            }
+            PlanButton {
+                text: qsTr("Save as…")
+                onClicked: root.saveFileRequested()
+            }
+        }
+        PanelNote {
+            visible: text !== ""
+            text: root.fileText
         }
 
         PanelHeading {

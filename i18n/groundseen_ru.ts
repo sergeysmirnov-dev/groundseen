@@ -1108,6 +1108,69 @@
     </message>
 </context>
 <context>
+    <name>PlanFiles</name>
+    <message>
+        <source>Route</source>
+        <translation>Маршрут</translation>
+    </message>
+    <message>
+        <source>Heights are counted from the takeoff point.</source>
+        <translation>Высота считается от точки взлёта.</translation>
+    </message>
+    <message>
+        <source>Fence</source>
+        <translation>Граница</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Участок</translation>
+    </message>
+    <message>
+        <source>There is nothing to save yet.</source>
+        <translation>Пока нечего сохранять.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved: %1</source>
+        <translation>Не удалось сохранить файл: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Saved: %n shape(s).</source>
+        <translation>
+            <numerusform>Сохранено: %n объект.</numerusform>
+            <numerusform>Сохранено: %n объекта.</numerusform>
+            <numerusform>Сохранено: %n объектов.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file could not be opened: %1</source>
+        <translation>Не удалось открыть файл: %1</translation>
+    </message>
+    <message>
+        <source>The file is too large: only files up to 10 MB are supported.</source>
+        <translation>Файл слишком большой: поддерживаются файлы до 10 МБ.</translation>
+    </message>
+    <message>
+        <source>This is not a GeoJSON or KML file.</source>
+        <translation>Это не файл GeoJSON или KML.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Added: %n shape(s).</source>
+        <translation>
+            <numerusform>Добавлено: %n объект.</numerusform>
+            <numerusform>Добавлено: %n объекта.</numerusform>
+            <numerusform>Добавлено: %n объектов.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Not added: %n place(s). Markers belong to a flight, so open a log first.</source>
+        <translation>
+            <numerusform>Не добавлено: %n место. Метки относятся к полёту, сначала откройте запись.</numerusform>
+            <numerusform>Не добавлено: %n места. Метки относятся к полёту, сначала откройте запись.</numerusform>
+            <numerusform>Не добавлено: %n мест. Метки относятся к полёту, сначала откройте запись.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>PlanPanel</name>
     <message>
         <source>Route</source>
@@ -1230,6 +1293,18 @@
         <translation>Удалить</translation>
     </message>
     <message>
+        <source>Exchange with other programs: GeoJSON, KML</source>
+        <translation>Обмен с другими программами: GeoJSON, KML</translation>
+    </message>
+    <message>
+        <source>Open a file…</source>
+        <translation>Открыть файл…</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Сохранить как…</translation>
+    </message>
+    <message>
         <source>Points and their height</source>
         <translation>Точки и их высота</translation>
     </message>
@@ -1341,6 +1416,18 @@
     <message>
         <source>Cannot save the report: %1</source>
         <translation>Не удалось сохранить отчёт: %1</translation>
+    </message>
+    <message>
+        <source>Open shapes for the map</source>
+        <translation>Открыть объекты для карты</translation>
+    </message>
+    <message>
+        <source>Shapes (*.geojson *.json *.kml)</source>
+        <translation>Объекты (*.geojson *.json *.kml)</translation>
+    </message>
+    <message>
+        <source>Save the plan, the site and the markers</source>
+        <translation>Сохранить план, участок и метки</translation>
     </message>
     <message>
         <source>Map…</source>

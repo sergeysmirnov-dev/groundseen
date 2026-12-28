@@ -17,6 +17,7 @@ Rectangle {
     required property DroneCommands commands
     required property PlanExchange exchange
     required property bool connected
+    property string fileText: ""
 
     // The plan needs no flight.
     readonly property bool planOpen: tabs.currentIndex === 3
@@ -32,6 +33,8 @@ Rectangle {
     signal fenceRequested()
     signal routePointSelected(int index)
     signal lineRequested()
+    signal openPlanRequested()
+    signal savePlanRequested()
     signal lineSelected(int index)
     signal sendRouteRequested()
     signal readRouteRequested()
@@ -251,6 +254,9 @@ Rectangle {
                 exchange: root.exchange
                 connected: root.connected
                 hasFlight: root.flight.loaded
+                fileText: root.fileText
+                onOpenFileRequested: root.openPlanRequested()
+                onSaveFileRequested: root.savePlanRequested()
                 onLineRequested: root.lineRequested()
                 onLineSelected: index => root.lineSelected(index)
                 onSiteChosen: corners => {

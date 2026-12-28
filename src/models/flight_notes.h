@@ -45,6 +45,9 @@ public:
     Q_INVOKABLE void changeMarker(int index, const QString &name, const QString &note);
     Q_INVOKABLE void removeMarker(int index);
 
+    // Saved once, unlike the same markers added one by one.
+    void addMarkers(const QList<MarkerItem> &markers);
+
     FlightReplay *flight() const { return m_flight; }
     void setFlight(FlightReplay *flight);
 

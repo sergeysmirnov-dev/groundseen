@@ -104,6 +104,8 @@ public:
     QStringList problems() const { return m_problems; }
     QString errorText() const { return m_errorText; }
 
+    // Saved once, unlike the same lines added one by one.
+    void addLines(const QList<PlanLineItem> &lines);
     groundseen::Route plannedRoute() const;
     void setPlannedRoute(const groundseen::Route &route);
 

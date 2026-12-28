@@ -49,13 +49,23 @@ void FlightNotes::setCameraDirection(CameraDirection direction)
 void FlightNotes::addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
                             const QString &note)
 {
-    if (!coordinate.isValid() || !std::isfinite(timeS))
+    addMarkers({{.timeS = timeS, .coordinate = coordinate, .name = name, .note = note}});
+}
+
+void FlightNotes::addMarkers(const QList<MarkerItem> &markers)
+{
+    const qsizetype countBefore = m_markers.size();
+    for (const MarkerItem &marker : markers) {
+        if (!marker.coordinate.isValid() || !std::isfinite(marker.timeS))
+            continue;
+        const auto next = std::ranges::upper_bound(m_markers, marker.timeS, {}, &MarkerItem::timeS);
+        m_markers.insert(next, {.timeS = marker.timeS,
+                                .coordinate = marker.coordinate,
+                                .name = marker.name.trimmed(),
+                                .note = marker.note.trimmed()});
+    }
+    if (m_markers.size() == countBefore)
         return;
-    const auto next = std::ranges::upper_bound(m_markers, timeS, {}, &MarkerItem::timeS);
-    m_markers.insert(next, {.timeS = timeS,
-                            .coordinate = coordinate,
-                            .name = name.trimmed(),
-                            .note = note.trimmed()});
     emit markersChanged();
     save();
 }

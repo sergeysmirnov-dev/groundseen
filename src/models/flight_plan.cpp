@@ -162,10 +162,18 @@ void FlightPlan::setFence(const QList<QGeoCoordinate> &corners)
 
 void FlightPlan::addLine(const QList<QGeoCoordinate> &path, const QString &name, bool closed)
 {
-    if (path.size() < (closed ? 3 : 2))
-        return;
-    m_lines.append({.name = name.trimmed(), .path = path, .closed = closed});
-    emit linesChanged();
+    addLines({{.name = name, .path = path, .closed = closed}});
+}
+
+void FlightPlan::addLines(const QList<PlanLineItem> &lines)
+{
+    const qsizetype countBefore = m_lines.size();
+    for (const PlanLineItem &line : lines) {
+        if (line.path.size() >= (line.closed ? 3 : 2))
+            m_lines.append({.name = line.name.trimmed(), .path = line.path, .closed = line.closed});
+    }
+    if (m_lines.size() != countBefore)
+        emit linesChanged();
 }
 
 void FlightPlan::renameLine(int index, const QString &name)
@@ -282,10 +290,13 @@ void FlightPlan::load()
     m_speedMps = validSpeed((*plan)[QLatin1String("speedMps")].toDouble());
     m_returnsHome = (*plan)[QLatin1String("returnsHome")].toBool(true);
     setFence(pathFrom((*plan)[QLatin1String("fence")]));
+    QList<PlanLineItem> lines;
     for (const QJsonValue item : (*plan)[QLatin1String("lines")].toArray()) {
-        addLine(pathFrom(item[QLatin1String("path")]), item[QLatin1String("name")].toString(),
-                item[QLatin1String("closed")].toBool());
+        lines.append({.name = item[QLatin1String("name")].toString(),
+                      .path = pathFrom(item[QLatin1String("path")]),
+                      .closed = item[QLatin1String("closed")].toBool()});
     }
+    addLines(lines);
 }
 
 void FlightPlan::save()

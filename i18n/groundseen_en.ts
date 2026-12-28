@@ -22,6 +22,30 @@
     </message>
 </context>
 <context>
+    <name>PlanFiles</name>
+    <message numerus="yes">
+        <source>Saved: %n shape(s).</source>
+        <translation>
+            <numerusform>Saved: %n shape.</numerusform>
+            <numerusform>Saved: %n shapes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Added: %n shape(s).</source>
+        <translation>
+            <numerusform>Added: %n shape.</numerusform>
+            <numerusform>Added: %n shapes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Not added: %n place(s). Markers belong to a flight, so open a log first.</source>
+        <translation>
+            <numerusform>Not added: %n place. Markers belong to a flight, so open a log first.</numerusform>
+            <numerusform>Not added: %n places. Markers belong to a flight, so open a log first.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>TopBar</name>
     <message numerus="yes">
         <source>%n warning(s)</source>

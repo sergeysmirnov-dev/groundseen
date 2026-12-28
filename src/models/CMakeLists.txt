@@ -26,6 +26,8 @@ qt_add_qml_module(groundseen_models
         flight_replay.h
         flight_report.cpp
         flight_report.h
+        geo_file.cpp
+        geo_file.h
         json_file.cpp
         json_file.h
         language.cpp
@@ -37,6 +39,8 @@ qt_add_qml_module(groundseen_models
         number_text.h
         plan_exchange.cpp
         plan_exchange.h
+        plan_files.cpp
+        plan_files.h
         report_writer.cpp
         report_writer.h
         timeline_items.h

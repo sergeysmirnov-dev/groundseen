@@ -118,6 +118,36 @@ FocusScope {
         coverage: root.coverage
     }
 
+    PlanFiles {
+        id: planFiles
+
+        plan: root.plan
+        notes: root.coverage.notes
+        onOpened: path => {
+            root.mapFollows = false
+            map.showPath(path)
+        }
+    }
+
+    FileDialog {
+        id: openPlanDialog
+
+        title: qsTr("Open shapes for the map")
+        nameFilters: [qsTr("Shapes (*.geojson *.json *.kml)"), qsTr("All files (*)")]
+        onAccepted: sidePanel.fileText = planFiles.open(selectedFile)
+    }
+
+    FileDialog {
+        id: savePlanDialog
+
+        title: qsTr("Save the plan, the site and the markers")
+        fileMode: FileDialog.SaveFile
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+        defaultSuffix: selectedNameFilter.extensions[0] ?? "geojson"
+        nameFilters: ["GeoJSON (*.geojson)", "KML (*.kml)"]
+        onAccepted: sidePanel.fileText = planFiles.save(selectedFile)
+    }
+
     MarkerDialog {
         id: markerDialog
 
@@ -313,6 +343,8 @@ FocusScope {
                     map.startOutline(FlightMap.Fence)
                     root.takeFocus()
                 }
+                onOpenPlanRequested: openPlanDialog.open()
+                onSavePlanRequested: savePlanDialog.open()
                 onLineRequested: {
                     map.startOutline(FlightMap.Line)
                     root.takeFocus()
