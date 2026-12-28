@@ -4,8 +4,8 @@ A desktop ground control station for civil drones. It is designed to plan and fl
 what the drone filmed, in how much detail, and what it missed.
 Intended for civil surveys, site inspection and search for missing people.
 
-**Status: early development.** The application opens a MAVLink telemetry log (`.tlog`),
-replays it on a map, lists what went wrong, shows which parts of a site were filmed and saves a PDF report.
+**Status: early development.** The application receives MAVLink telemetry from a drone or opens a recorded log
+(`.tlog`), lists what went wrong, shows which parts of a site were filmed and saves a PDF report.
 Video comes next.
 
 ![A lost GPS signal, a replay, the outline of a site, its gaps and the moments when a place was filmed](docs/images/demo.gif)
@@ -20,13 +20,19 @@ Video comes next.
   and what was never in the frame, with a list of gaps. Works from telemetry, no video needed.
 - **When was this place filmed?** Click the map to get every moment when the place was in the frame, the finest
   detail first. Another click moves the replay there.
+- **Live flight** over UDP on the same screen. The filmed area grows during the flight, so a gap can be closed before
+  landing. You can look back without losing the live data. Every flight is recorded as a `.tlog`.
+- **Warnings** of a live flight stay on the screen until you close them.
+- **Simple commands** for copters with ArduPilot: take off, fly to a place, stop, return, turn the camera. They are off
+  by default and show the answer of the autopilot. Tried only with a simple simulator so far.
 - **Replay:** exact seeking, playback up to 20x, damaged logs are read as far as possible.
 - **Events in plain words:** low battery, GPS loss, link loss, autopilot errors, mode changes, height above a limit.
   Each one says what was measured, for example "Position jumped 18 m when it returned".
 - **Readings and charts** at the selected moment, with link quality calculated from lost packets.
 - **Autopilot messages** that follow the time cursor.
 - **Markers** with a name and a note, tied to a moment of the flight.
-- **Map:** track colored by altitude, speed or GPS accuracy, layers, a dimmed background, your own tile server.
+- **Map:** track colored by altitude, speed or GPS accuracy, layers, a dimmed background, your own tile server
+  or a folder with tiles for work without internet.
 - **PDF report** with a summary, the track, the height chart, the coverage of the site, events and markers.
 - **English and Russian**, switched in the menu without a restart.
 
@@ -46,9 +52,27 @@ Video comes next.
 There is no installer. Download the archive for Windows 10 or 11 (64-bit) from
 [Releases](https://github.com/sergeysmirnov-dev/groundseen/releases), unpack it and start `bin\groundseen.exe`.
 The program is not signed, so Windows may show a warning at the first start.
+Live flights and commands are newer than version 0.2.0 and need a build from source.
 
 Open `survey_flight.tlog` from the same folder to try it. The changes of each version are listed in
 [CHANGELOG.md](CHANGELOG.md).
+
+## Connect to a drone
+
+Press *Connect…* and set your radio software, companion computer or simulator to send MAVLink over UDP to the address
+and port in the window, 14550 by default. The program only listens until you turn on the commands.
+After that it sends a heartbeat once a second, and the drone may react to a lost connection as its own settings say.
+
+To try it without a drone, install [pymavlink](https://pypi.org/project/pymavlink/) and run one of these:
+
+```
+python tools/drone_sim.py                          # a small copter that obeys the commands
+python tools/flight_sim.py --udp 127.0.0.1:14550   # the test flight in real time
+```
+
+**Maps without internet.** In *Map…*, *Map server…* choose a folder with tiles named `zoom/x/y.png` or `.jpg`.
+QGIS makes such a folder with the tool "Generate XYZ tiles (Directory)". It also works for your own aerial photos.
+Please do not download large areas from the OpenStreetMap server: its rules forbid that.
 
 ## Goals
 

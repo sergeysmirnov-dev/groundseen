@@ -1,7 +1,7 @@
 # Architecture
 
-This document describes the intended design. **Implemented so far:** flight review with the coverage
-check, everything except `src/video` and the parts marked as later.
+This document describes the intended design. **Implemented so far:** flight review with the coverage check and
+live flight with simple commands: everything except `src/video`.
 
 ## Goals
 
@@ -15,7 +15,7 @@ check, everything except `src/video` and the parts marked as later.
 ```mermaid
 flowchart LR
     tlog[Log file] --> parser
-    udp[UDP link, later] --> parser
+    udp[UDP link] --> parser
     parser[MAVLink decoder] --> store[(Flight store)]
     store --> rules[Analysis rules]
     rules --> events[(Events)]
@@ -26,6 +26,8 @@ flowchart LR
     store --> models[Qt models]
     events --> models
     models --> qml[QML]
+    qml --> commands[Commands]
+    commands --> udp
 ```
 
 It is one application built from static libraries. Dependencies point one way, towards `core`:
@@ -33,8 +35,8 @@ It is one application built from static libraries. Dependencies point one way, t
 | Library | Responsibility | Depends on |
 |---|---|---|
 | `src/core` | Time, vehicle samples, flight store, events | C++ standard library only |
-| `src/mavlink` | Decoding messages, converting units | `core`, generated MAVLink headers |
-| `src/sources` | Reading log files, later UDP | generated MAVLink headers, later Qt Network |
+| `src/mavlink` | Decoding messages, converting units, packing commands and waiting for the answers | `core`, generated MAVLink headers |
+| `src/sources` | Reading log files, UDP link with recording | `mavlink`, generated MAVLink headers, Qt Network |
 | `src/analysis` | Rules that find events, steps for the track color | `core` |
 | `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place | `core` |
 | `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
@@ -62,11 +64,25 @@ which makes seeking exact and lets any playback speed use the same code.
 | Review | Log file | Moved by the user or by playback |
 | Flight | UDP link | Follows the newest sample |
 
-The rest of the program does not know which mode is active.
+Both sources fill the same store, so the map, charts, events and coverage work without knowing where the data came from.
+The readings are updated ten times a second. Charts and events are made again from the whole store once a second: for a
+flight of three hours the calculation takes about 7 ms. The user can look back at any moment while new data keeps
+arriving, and return to the present.
+
+When a live flight ends, it is exactly the flight that its recording will show. A test compares them.
+
+### Silence is data too
+
+A log ends with the last packet, so a drone lost in the air would look like a flight that simply ended. The station
+writes its own heartbeat into the recording once a second: it proves that somebody was still listening. If the motors
+were running at the last heartbeat of the drone, up to ten seconds of silence belong to the flight and are reported as
+a lost link. After landing the drone is just switched off, and nothing is reported.
 
 ### Time comes from the data
 
 All timestamps are Unix microseconds taken from the recording, never from the system clock.
+A live packet gets its time once, on arrival, and the recording keeps the same number. The clock of the computer is read
+only at the start of the connection, so setting it during a flight changes nothing.
 Each source reports the time range it covers, and the timeline combines these ranges. Video can
 join the timeline later without changing it; its clock offset is stored separately.
 
@@ -79,7 +95,7 @@ Adding this later would affect every layer.
 
 Interfaces exist only where several implementations are certain:
 
-- **Telemetry source:** log file, then UDP.
+- **Telemetry source:** log file or UDP.
 - **Analysis rule:** one class per kind of event. A rule reads the stored flight and keeps no state, so the
   same rule works on a log and, run again every second, on a live link. Thresholds come from settings.
 
@@ -102,6 +118,7 @@ maintaining versions with only one user.
 
 The lower one draws the tiles, the upper one is transparent and holds the data. Only the lower one goes through
 the brightness, contrast and saturation filter, so the colors of the data always match the legend.
+Tiles come from a server or from a folder: Qt reads local files through the same address.
 
 A long track is drawn in pieces. Qt cuts a line at the edge of the map very slowly when the line has many
 thousands of points: a three hour flight took 430 ms per frame as one line and takes about 30 ms in pieces.
@@ -114,8 +131,9 @@ the flight store. The interface stays responsive and the store needs no locks.
 ### Notes are kept next to the settings, not in the log
 
 The outlined site, the markers and the confirmed camera direction belong to one flight. They are saved in a small JSON
-file named after a hash of the log, so they are found again even if the log is renamed or moved, and the log
-itself is never changed. A damaged notes file is put aside and not overwritten.
+file named after a hash of the first 4 KB of the log. They are found again even if the log is renamed or moved, a live
+flight has its name soon after the start, and the log itself is never changed. A damaged notes file is put aside and
+not overwritten.
 
 ### Texts are made where they are shown
 
@@ -172,6 +190,30 @@ A mode change quotes the last warning the autopilot sent before it, without sayi
 
 A value that trembles around a limit gives one event, not many: short breaks do not split it.
 
+In a live flight every new warning also appears in a strip under the map and stays there until the operator closes it,
+even when the problem is over. Its text follows the event, for example how long GPS was lost.
+
+## Commands
+
+The program only listens until the user turns the commands on for this connection and accepts the warning. Before that no
+packet leaves the computer, and a test checks it.
+
+A command is one or several steps. The next step is sent only after the autopilot has accepted the previous one: for a
+takeoff these are the Guided mode, starting the motors and the takeoff itself. Without an answer a step is repeated twice
+with the number of the attempt, and then the user sees that the drone did not answer. The safety checks of the autopilot
+are never skipped. A new command replaces one that is still waiting. The camera has its own line of commands, so turning it
+does not interrupt a takeoff.
+
+What the buttons allow depends on the newest data, not on the moment under the time cursor.
+
+- "Stop" switches to Brake and not to Loiter: Brake needs no pilot, while Loiter follows the sticks of a remote control.
+- "Fly here" sends the coordinates as whole numbers (`COMMAND_INT`). The other form of the command would round them to a
+  metre or two.
+- If the drone does not send its position, attitude, battery, GPS or camera angles, the program asks for them.
+
+Only copters with ArduPilot are supported: the numbers of the modes differ between vehicles. Commands are not signed
+(MAVLink 2 signing), so anyone in the same network could send them too.
+
 ## Link quality
 
 The autopilot numbers its packets, so missing numbers show how many were lost. The quality is the share
@@ -193,6 +235,9 @@ The interface shows how much was skipped. A gap in the data is itself an event.
 - Test logs are generated by a script in `tools/`, so every planted problem is known in advance.
 - Each rule has at least two tests: the event is found, and no event is reported on normal data.
 - Log reading is tested with truncated and corrupted files.
+- The same flight is given to the program in small parts, as if it were live, and has to give the same result as the log.
+- Commands are tested with a fake drone that accepts, refuses or stays silent. `tools/drone_sim.py` flies by the commands
+  and is meant for trying the program by hand. Neither of them replaces a test with the real autopilot software.
 - The generated flight has a planted gap: the camera is raised for half a minute. The test checks its place and size.
 
 A note for debug builds with Qt 6.12.1: reading a property of a QML object that belongs to another QML file through

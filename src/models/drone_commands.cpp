@@ -173,7 +173,7 @@ void DroneCommands::flyTo(const QGeoCoordinate &coordinate, double heightM)
 
 void DroneCommands::stop()
 {
-    // Brake needs no pilot: in Loiter without a remote control the drone would go down.
+    // Brake needs no pilot, while Loiter follows the sticks of a remote control.
     if (m_view.canStop)
         run(m_flying, Action::Stop, {setModeCommand(COPTER_MODE_BRAKE)});
 }

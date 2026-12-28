@@ -2,6 +2,27 @@
 
 What changed for the user in each version. The latest version is at the top.
 
+## Unreleased
+
+### Added
+
+- Live flight over UDP: the same screen, map and charts grow with the flight, every flight is recorded.
+- Coverage is calculated during the flight.
+- Warnings of a live flight stay until they are closed.
+- Commands for copters with ArduPilot: take off, fly to a place, stop, return. Off by default.
+- Camera control: angles, straight down, keep looking at a place.
+- Map from a folder with tiles, for work without internet.
+
+### Changed
+
+- "Limits…" moved to the menu.
+- Losing the link at the very end of a flight is reported when the motors were still running.
+- Notes are now found by the beginning of a log. Sites and markers saved by version 0.2.0 are not picked up.
+
+### Fixed
+
+- Charts are drawn many times faster.
+
 ## 0.2.0
 
 ### Added
