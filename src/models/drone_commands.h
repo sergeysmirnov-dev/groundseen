@@ -26,6 +26,8 @@ class DroneCommands : public QObject
     Q_PROPERTY(bool canTakeOff READ canTakeOff NOTIFY changed)
     Q_PROPERTY(bool canFly READ canFly NOTIFY changed)
     Q_PROPERTY(bool canStop READ canStop NOTIFY changed)
+    // The drone follows its stored route.
+    Q_PROPERTY(bool flyingRoute READ isFlyingRoute NOTIFY changed)
     Q_PROPERTY(int heightM READ heightM NOTIFY changed)
     // The drone reports the angles of a gimbal: from the horizon and from its nose.
     Q_PROPERTY(bool canAim READ canAim NOTIFY changed)
@@ -42,6 +44,8 @@ public:
     Q_INVOKABLE void enable();
     Q_INVOKABLE void takeOff(double heightM);
     Q_INVOKABLE void flyTo(const QGeoCoordinate &coordinate, double heightM);
+    // The route has to be in the drone already. Takes off when the drone is on the ground.
+    Q_INVOKABLE void startRoute();
     Q_INVOKABLE void stop();
     Q_INVOKABLE void returnHome();
     Q_INVOKABLE void aimCamera(double pitchDeg, double yawDeg);
@@ -56,6 +60,7 @@ public:
     bool canTakeOff() const { return m_view.canTakeOff; }
     bool canFly() const { return m_view.canFly; }
     bool canStop() const { return m_view.canStop; }
+    bool isFlyingRoute() const { return m_view.flyingRoute; }
     int heightM() const { return m_view.heightM; }
     bool canAim() const { return m_view.canAim; }
     int cameraPitchDeg() const { return m_view.cameraPitchDeg; }
@@ -63,14 +68,17 @@ public:
     QString statusText() const;
     bool hasFailed() const;
 
+    // Follows after the fence has been stored in the drone.
+    void setFenceActive(bool active);
+
 signals:
     void linkChanged();
     void changed();
 
 private:
-    enum class Action { None, TakeOff, Fly, Stop, Return, AimCamera };
+    enum class Action { None, TakeOff, Fly, Stop, Return, StartRoute, AimCamera, Fence };
 
-    // One command at a time. Flying and the camera are independent, so each has its own.
+    // One command at a time. Flying, the camera and the fence are independent, so each has its own.
     struct Channel {
         Action action = Action::None;
         groundseen::CommandRunner runner;
@@ -84,6 +92,7 @@ private:
         bool canTakeOff = false;
         bool canFly = false;
         bool canStop = false;
+        bool flyingRoute = false;
         int heightM = 0;
         bool canAim = false;
         int cameraPitchDeg = 0;
@@ -104,6 +113,7 @@ private:
     bool m_motorsRunning = false;
     Channel m_flying;
     Channel m_camera;
+    Channel m_fence;
     std::int64_t m_nextRequestUs = 0;
     int m_requestCount = 0;
 };

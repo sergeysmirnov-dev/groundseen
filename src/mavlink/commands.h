@@ -29,6 +29,11 @@ struct Command {
 [[nodiscard]] Command aimCameraCommand(double pitchDeg, double yawDeg);
 // Keeps the camera on a place while the vehicle moves.
 [[nodiscard]] Command watchPlaceCommand(double latitudeDeg, double longitudeDeg, double heightM);
+// Flies the stored route, or goes on after a pause.
+[[nodiscard]] Command startRouteCommand();
+// Only for the drawn area: limits of height and distance in the settings of the drone stay as
+// they are. The autopilot forgets it after a restart.
+[[nodiscard]] Command fenceCommand(bool active);
 // Asks the autopilot to send a message regularly.
 [[nodiscard]] Command messageIntervalCommand(std::uint32_t messageId, double intervalS);
 

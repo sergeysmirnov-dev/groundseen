@@ -281,6 +281,14 @@
         <translation>Возврат</translation>
     </message>
     <message>
+        <source>Start the route</source>
+        <translation>Начать маршрут</translation>
+    </message>
+    <message>
+        <source>Fence</source>
+        <translation>Граница</translation>
+    </message>
+    <message>
         <source>Camera</source>
         <translation>Камера</translation>
     </message>
@@ -970,6 +978,136 @@
     </message>
 </context>
 <context>
+    <name>PlanDialog</name>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>Send the route to the drone</source>
+        <translation>Отправить маршрут в дрон</translation>
+    </message>
+    <message>
+        <source>Read the route from the drone</source>
+        <translation>Прочитать маршрут из дрона</translation>
+    </message>
+    <message>
+        <source>Start the route</source>
+        <translation>Начать маршрут</translation>
+    </message>
+    <message>
+        <source>Send the fence to the drone</source>
+        <translation>Отправить границу в дрон</translation>
+    </message>
+    <message>
+        <source>Remove the fence from the drone</source>
+        <translation>Удалить границу из дрона</translation>
+    </message>
+    <message>
+        <source>Points: %1. Length: %2. Highest point: %3 above the takeoff point.</source>
+        <translation>Точек: %1. Длина: %2. Самая высокая точка: %3 от точки взлёта.</translation>
+    </message>
+    <message>
+        <source>The route replaces the one stored in the drone. Nothing moves until you start it.</source>
+        <translation>Маршрут заменит тот, что записан в дроне. Дрон никуда не полетит, пока вы не начнёте маршрут.</translation>
+    </message>
+    <message>
+        <source>The route on the screen will be replaced.</source>
+        <translation>Маршрут на экране будет заменён.</translation>
+    </message>
+    <message>
+        <source>The motors start at once. Make sure that nobody is near the drone.</source>
+        <translation>Моторы запустятся сразу. Убедитесь, что рядом с дроном никого нет.</translation>
+    </message>
+    <message>
+        <source>The drone goes on with its route from where it was interrupted, or from the beginning: this depends on its settings.</source>
+        <translation>Дрон продолжит маршрут с места остановки или начнёт заново: это зависит от его настроек.</translation>
+    </message>
+    <message>
+        <source>The fence replaces the one stored in the drone and is turned on until the drone is restarted. What the drone does at the border depends on its settings.</source>
+        <translation>Граница заменит ту, что записана в дроне, и будет включена до его перезапуска. Что дрон сделает у границы, зависит от его настроек.</translation>
+    </message>
+    <message>
+        <source>The drone will no longer keep to a drawn area.</source>
+        <translation>Дрон больше не будет держаться внутри нарисованной границы.</translation>
+    </message>
+    <message>
+        <source>The program knows nothing about trees, buildings and hills on the way.</source>
+        <translation>О деревьях, зданиях и холмах на пути программа не знает.</translation>
+    </message>
+    <message>
+        <source>Read</source>
+        <translation>Прочитать</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Начать</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Отправить</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>PlanExchange</name>
+    <message>
+        <source>Waiting for the drone…</source>
+        <translation>Ждём ответа дрона…</translation>
+    </message>
+    <message>
+        <source>Item %1 of %2…</source>
+        <translation>Пункт %1 из %2…</translation>
+    </message>
+    <message>
+        <source>No answer from the drone.</source>
+        <translation>Дрон не отвечает.</translation>
+    </message>
+    <message>
+        <source>Refused: the drone has no room for so many points.</source>
+        <translation>Отказ: в памяти дрона нет места для стольких точек.</translation>
+    </message>
+    <message>
+        <source>Refused by the drone, reason %1.</source>
+        <translation>Дрон отказал, причина %1.</translation>
+    </message>
+    <message>
+        <source>The route is stored in the drone.</source>
+        <translation>Маршрут записан в дрон.</translation>
+    </message>
+    <message>
+        <source>The drone has no route.</source>
+        <translation>В дроне нет маршрута.</translation>
+    </message>
+    <message>
+        <source>The route was read from the drone.</source>
+        <translation>Маршрут прочитан из дрона.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The route has %n command(s) that this program does not know. They are not shown.</source>
+        <translation>
+            <numerusform>В маршруте есть %n команда, которой программа не знает. Она не показана.</numerusform>
+            <numerusform>В маршруте есть %n команды, которых программа не знает. Они не показаны.</numerusform>
+            <numerusform>В маршруте есть %n команд, которых программа не знает. Они не показаны.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The fence is stored in the drone.</source>
+        <translation>Граница записана в дрон.</translation>
+    </message>
+    <message>
+        <source>The fence was removed from the drone.</source>
+        <translation>Граница удалена из дрона.</translation>
+    </message>
+</context>
+<context>
     <name>PlanPanel</name>
     <message>
         <source>Route</source>
@@ -1018,6 +1156,34 @@
     <message>
         <source>Outline the fence</source>
         <translation>Обвести границу</translation>
+    </message>
+    <message>
+        <source>Drone</source>
+        <translation>Дрон</translation>
+    </message>
+    <message>
+        <source>To send the plan, turn on the commands on the map.</source>
+        <translation>Чтобы отправить план, включите команды на карте.</translation>
+    </message>
+    <message>
+        <source>Send the route…</source>
+        <translation>Отправить маршрут…</translation>
+    </message>
+    <message>
+        <source>Read the route</source>
+        <translation>Прочитать маршрут</translation>
+    </message>
+    <message>
+        <source>Send the fence…</source>
+        <translation>Отправить границу…</translation>
+    </message>
+    <message>
+        <source>Remove the fence…</source>
+        <translation>Удалить границу…</translation>
+    </message>
+    <message>
+        <source>Start the route…</source>
+        <translation>Начать маршрут…</translation>
     </message>
     <message>
         <source>Heights are counted from the takeoff point. The program knows nothing about trees and buildings.</source>

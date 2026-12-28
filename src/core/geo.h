@@ -13,6 +13,8 @@ namespace groundseen {
 struct GeoPoint {
     double latitudeDeg = 0;
     double longitudeDeg = 0;
+
+    bool operator==(const GeoPoint &) const = default;
 };
 
 // A place on the ground in metres from the origin of a local frame.

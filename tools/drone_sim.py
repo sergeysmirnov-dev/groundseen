@@ -44,6 +44,11 @@ class Copter:
         self.camera_goal = (-90.0, 0.0)  # pitch from the horizon, yaw from the nose
         self.camera_target = None  # east, north, height of a place to look at
         self.battery_percent = 100.0
+        self.lists = {mavlink.MAV_MISSION_TYPE_MISSION: [], mavlink.MAV_MISSION_TYPE_FENCE: []}
+        self.incoming = None  # type, number of items, items
+        self.current = 1  # item of the route, 0 is home
+        self.speed_mps = SPEED_MPS
+        self.fence_on = False
         self.out = []
 
     def say(self, text, severity=mavlink.MAV_SEVERITY_INFO):
@@ -54,6 +59,8 @@ class Copter:
                 (message.x / 1e7 - HOME_LAT_DEG) * M_PER_DEG_LAT, message.z)
 
     def handle(self, message):
+        if message.get_type().startswith("MISSION_"):
+            self.exchange_plan(message)
         if message.get_type() not in ("COMMAND_LONG", "COMMAND_INT"):
             return
         ok = mavlink.MAV_RESULT_ACCEPTED
@@ -62,6 +69,77 @@ class Copter:
         self.out.append(mavlink.MAVLink_command_ack_message(
             message.command, result, 0, 0, message.get_srcSystem(), message.get_srcComponent()))
 
+    # The station sends a list or asks for one. Items go one by one, on request.
+    def exchange_plan(self, message):
+        kind, mission_type = message.get_type(), message.mission_type
+        station = message.get_srcSystem(), message.get_srcComponent()
+        if mission_type not in self.lists:
+            return
+        stored = self.lists[mission_type]
+
+        def finish(result):
+            print(f"list {mission_type}: {len(self.lists[mission_type])} items, result {result}", flush=True)
+            self.out.append(mavlink.MAVLink_mission_ack_message(*station, result, mission_type))
+
+        if kind == "MISSION_COUNT":
+            if self.refuse:
+                finish(mavlink.MAV_MISSION_DENIED)
+                return
+            self.incoming = (mission_type, message.count, [])
+        elif kind == "MISSION_ITEM_INT" and self.incoming and message.seq == len(self.incoming[2]):
+            self.incoming[2].append(message)
+        elif kind == "MISSION_REQUEST_LIST":
+            self.out.append(mavlink.MAVLink_mission_count_message(*station, len(stored), mission_type))
+        elif kind == "MISSION_REQUEST_INT" and message.seq < len(stored):
+            item = stored[message.seq]
+            self.out.append(mavlink.MAVLink_mission_item_int_message(
+                *station, item.seq, item.frame, item.command, 0, 1, item.param1, item.param2, item.param3,
+                item.param4, item.x, item.y, item.z, mission_type))
+        if kind in ("MISSION_COUNT", "MISSION_ITEM_INT") and self.incoming:
+            count, items = self.incoming[1:]
+            if len(items) < count:
+                self.out.append(mavlink.MAVLink_mission_request_int_message(*station, len(items), mission_type))
+                return
+            self.lists[mission_type] = items
+            self.incoming = None
+            if mission_type == mavlink.MAV_MISSION_TYPE_MISSION:
+                self.current = 1
+            finish(mavlink.MAV_MISSION_ACCEPTED)
+
+    def follow_route(self):
+        route = self.lists[mavlink.MAV_MISSION_TYPE_MISSION]
+        here = (self.east_m, self.north_m)
+        while self.current < len(route):
+            item = route[self.current]
+            if item.command == mavlink.MAV_CMD_NAV_TAKEOFF:
+                self.goal = (*here, max(self.height_m, item.z))
+            elif item.command == mavlink.MAV_CMD_NAV_WAYPOINT:
+                self.goal = self.place_of(item)
+            elif item.command == mavlink.MAV_CMD_DO_CHANGE_SPEED:
+                self.speed_mps = item.param2
+                self.current += 1
+                continue
+            elif item.command == mavlink.MAV_CMD_NAV_RETURN_TO_LAUNCH:
+                self.start_return()
+                return
+            if math.dist(self.goal, (*here, self.height_m)) > 0.5:
+                return
+            self.say(f"Reached command #{self.current}")
+            self.current += 1
+
+    def start_return(self):
+        self.mode = mavlink.COPTER_MODE_RTL
+        self.goal = (0.0, 0.0, max(self.height_m, 15.0))
+
+    def is_inside_fence(self):
+        corners = [self.place_of(item) for item in self.lists[mavlink.MAV_MISSION_TYPE_FENCE]]
+        inside = False
+        for (e1, n1, _), (e2, n2, _) in zip(corners, corners[-1:] + corners[:-1]):
+            if (n1 > self.north_m) != (n2 > self.north_m) \
+                    and self.east_m < e1 + (e2 - e1) * (self.north_m - n1) / (n2 - n1):
+                inside = not inside
+        return inside
+
     def execute(self, message):
         accepted, failed = mavlink.MAV_RESULT_ACCEPTED, mavlink.MAV_RESULT_FAILED
         command = message.command
@@ -69,7 +147,7 @@ class Copter:
             self.mode = int(message.param2)
             self.goal = None
             if self.mode == mavlink.COPTER_MODE_RTL:
-                self.goal = (0.0, 0.0, max(self.height_m, 15.0))
+                self.start_return()
         elif command == mavlink.MAV_CMD_COMPONENT_ARM_DISARM:
             if message.param1 == 1 and self.mode != mavlink.COPTER_MODE_GUIDED:
                 self.say("Arm: mode not armable", mavlink.MAV_SEVERITY_CRITICAL)
@@ -80,6 +158,18 @@ class Copter:
             if not self.armed or self.mode != mavlink.COPTER_MODE_GUIDED or self.height_m > 0.5:
                 return failed
             self.goal = (self.east_m, self.north_m, message.param7)
+        elif command == mavlink.MAV_CMD_MISSION_START:
+            route = self.lists[mavlink.MAV_MISSION_TYPE_MISSION]
+            if not self.armed or len(route) < 2:
+                self.say("Mode change to AUTO failed: init failed", mavlink.MAV_SEVERITY_WARNING)
+                return failed
+            self.mode = mavlink.COPTER_MODE_AUTO
+            if self.current >= len(route) or self.height_m < 0.5:
+                self.current = 1
+        elif command == mavlink.MAV_CMD_DO_FENCE_ENABLE:
+            if message.param1 == 1 and not self.lists[mavlink.MAV_MISSION_TYPE_FENCE]:
+                return failed
+            self.fence_on = message.param1 == 1
         elif command == mavlink.MAV_CMD_DO_REPOSITION:
             if not self.armed:
                 return failed
@@ -99,12 +189,17 @@ class Copter:
 
     def move(self, dt):
         before = (self.east_m, self.north_m, self.height_m)
+        if self.armed and self.mode == mavlink.COPTER_MODE_AUTO:
+            self.follow_route()
+        if self.armed and self.fence_on and self.mode != mavlink.COPTER_MODE_RTL and not self.is_inside_fence():
+            self.say("Fence breached", mavlink.MAV_SEVERITY_WARNING)
+            self.start_return()
         if self.goal and self.armed:
             east, north, height = self.goal
             self.height_m = moved(self.height_m, height, CLIMB_MPS * dt)
             distance = math.hypot(east - self.east_m, north - self.north_m)
             if distance > 0.01 and self.height_m > 1:
-                part = min(1.0, SPEED_MPS * dt / distance)
+                part = min(1.0, self.speed_mps * dt / distance)
                 self.heading_deg = math.degrees(math.atan2(east - self.east_m, north - self.north_m)) % 360
                 self.east_m += (east - self.east_m) * part
                 self.north_m += (north - self.north_m) * part

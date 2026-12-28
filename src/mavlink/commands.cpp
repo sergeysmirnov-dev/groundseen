@@ -48,6 +48,16 @@ Command watchPlaceCommand(double latitudeDeg, double longitudeDeg, double height
             .hasPlace = true};
 }
 
+Command startRouteCommand()
+{
+    return {.id = MAV_CMD_MISSION_START};
+}
+
+Command fenceCommand(bool active)
+{
+    return {.id = MAV_CMD_DO_FENCE_ENABLE, .params = {active ? 1.0 : 0.0, FENCE_TYPE_POLYGON}};
+}
+
 Command messageIntervalCommand(std::uint32_t messageId, double intervalS)
 {
     return {.id = MAV_CMD_SET_MESSAGE_INTERVAL, .params = {double(messageId), intervalS * 1e6}};

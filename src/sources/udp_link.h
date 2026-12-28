@@ -4,6 +4,7 @@
 #pragma once
 
 #include "mavlink/commands.h"
+#include "mavlink/plan_transfer.h"
 #include "sources/packet_reader.h"
 
 #include <QElapsedTimer>
@@ -43,6 +44,7 @@ public:
     // They go to the address its packets come from. Zero means listening only.
     void setTarget(std::uint8_t systemId);
     void sendCommand(const groundseen::Command &command, int attempt);
+    void sendPlanMessage(const groundseen::PlanMessage &message);
 
 signals:
     void opened(quint16 port);

@@ -29,6 +29,7 @@ qt_add_qml_module(groundseen_ui
         PanelNote.qml
         PanelNumber.qml
         PlaceCard.qml
+        PlanDialog.qml
         PlanPanel.qml
         ReadoutBar.qml
         ReviewScreen.qml

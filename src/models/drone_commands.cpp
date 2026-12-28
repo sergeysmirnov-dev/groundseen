@@ -6,6 +6,7 @@
 #include "core/link_quality.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -47,6 +48,7 @@ void DroneCommands::reset()
     m_view = {};
     m_flying = {};
     m_camera = {};
+    m_fence = {};
     emit changed();
 }
 
@@ -63,8 +65,11 @@ void DroneCommands::enable()
 
 void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::int64_t nowUs)
 {
-    const auto states = [this] { return std::pair(m_flying.runner.state(), m_camera.runner.state()); };
+    const auto states = [this] {
+        return std::array{m_flying.runner.state(), m_camera.runner.state(), m_fence.runner.state()};
+    };
     const auto before = states();
+    const std::array channels{&m_flying, &m_camera, &m_fence};
     if (m_enabled) {
         for (const ReceivedMessage &received : messages) {
             const mavlink_message_t &message = received.message;
@@ -73,10 +78,10 @@ void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::i
                 continue;
             mavlink_command_ack_t answer;
             mavlink_msg_command_ack_decode(&message, &answer);
-            m_flying.runner.onAnswer(answer, nowUs);
-            m_camera.runner.onAnswer(answer, nowUs);
+            for (Channel *channel : channels)
+                channel->runner.onAnswer(answer, nowUs);
         }
-        for (Channel *channel : {&m_flying, &m_camera}) {
+        for (Channel *channel : channels) {
             if (const auto sending = channel->runner.takeDue(nowUs))
                 m_link->send(sending->command, sending->attempt);
         }
@@ -104,6 +109,7 @@ void DroneCommands::updateView(std::int64_t nowUs)
             view.canFly = heard && flying;
             // Worth trying even when nothing is heard: the drone may still hear the station.
             view.canStop = m_motorsRunning;
+            view.flyingRoute = m_motorsRunning && vehicle->heartbeats.samples().back().modeName == "AUTO";
         }
         view.heightM = int(std::lround(heightM));
         view.canAim = m_enabled && heard && arrivesNow(vehicle->cameraAngles, nowUs);
@@ -171,6 +177,25 @@ void DroneCommands::flyTo(const QGeoCoordinate &coordinate, double heightM)
     run(m_flying, Action::Fly, {flyToCommand(coordinate.latitude(), coordinate.longitude(), heightM)});
 }
 
+void DroneCommands::startRoute()
+{
+    if (m_view.canTakeOff) {
+        // The route begins with a takeoff, but the motors have to run before it starts.
+        std::vector<Command> steps{setModeCommand(COPTER_MODE_GUIDED)};
+        if (!m_motorsRunning)
+            steps.push_back(armCommand());
+        steps.push_back(startRouteCommand());
+        run(m_flying, Action::StartRoute, std::move(steps));
+    } else if (m_view.canFly) {
+        run(m_flying, Action::StartRoute, {startRouteCommand()});
+    }
+}
+
+void DroneCommands::setFenceActive(bool active)
+{
+    run(m_fence, Action::Fence, {fenceCommand(active)});
+}
+
 void DroneCommands::stop()
 {
     // Brake needs no pilot, while Loiter follows the sticks of a remote control.
@@ -202,12 +227,13 @@ void DroneCommands::clearStatus()
 {
     m_flying = {};
     m_camera = {};
+    m_fence = {};
     emit changed();
 }
 
 bool DroneCommands::hasFailed() const
 {
-    return m_flying.hasFailed() || m_camera.hasFailed();
+    return m_flying.hasFailed() || m_camera.hasFailed() || m_fence.hasFailed();
 }
 
 QString DroneCommands::statusText() const
@@ -216,6 +242,7 @@ QString DroneCommands::statusText() const
     // A camera that turns is an answer by itself.
     if (m_camera.hasFailed())
         lines.append(m_camera.statusText());
+    lines.append(m_fence.statusText());
     lines.removeAll(QString());
     return lines.join(QLatin1Char('\n'));
 }
@@ -242,6 +269,12 @@ QString DroneCommands::Channel::statusText() const
         break;
     case Action::Return:
         name = tr("Return");
+        break;
+    case Action::StartRoute:
+        name = tr("Start the route");
+        break;
+    case Action::Fence:
+        name = tr("Fence");
         break;
     case Action::AimCamera:
         name = tr("Camera");

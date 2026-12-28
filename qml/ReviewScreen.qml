@@ -170,6 +170,23 @@ FocusScope {
         link: root.link
     }
 
+    PlanExchange {
+        id: planExchange
+
+        commands: droneCommands
+        plan: root.plan
+    }
+
+    PlanDialog {
+        id: planDialog
+
+        anchors.centerIn: parent
+        plan: root.plan
+        commands: droneCommands
+        exchange: planExchange
+        onClosed: root.takeFocus()
+    }
+
     EnableCommandsDialog {
         id: enableDialog
 
@@ -272,6 +289,18 @@ FocusScope {
                     map.startOutline(FlightMap.Site)
                     root.takeFocus()
                 }
+                commands: droneCommands
+                exchange: planExchange
+                connected: root.link.active && droneCommands.supported
+                onSendRouteRequested: planDialog.ask(PlanDialog.SendRoute)
+                onReadRouteRequested: {
+                    if (root.plan.route.length > 0)
+                        planDialog.ask(PlanDialog.ReadRoute)
+                    else
+                        planExchange.readRoute()
+                }
+                onStartRouteRequested: planDialog.ask(PlanDialog.StartRoute)
+                onSendFenceRequested: planDialog.ask(PlanDialog.SendFence)
                 onPlanOpened: {
                     if (!root.flight.loaded)
                         root.showPlan()

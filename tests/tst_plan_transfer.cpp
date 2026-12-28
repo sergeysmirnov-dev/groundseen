@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "plan_storage.h"
+
 #include "mavlink/plan_items.h"
-#include "mavlink/plan_transfer.h"
-#include "mavlink/station.h"
 
 #include <QTest>
 
@@ -14,80 +14,10 @@ using namespace groundseen;
 namespace {
 
 constexpr std::int64_t kSecondUs = 1'000'000;
-constexpr std::uint8_t kDrone = 7;
-
 const Route kRoute{.points = {{{44.8, 20.4}, 30}, {{44.801, 20.4}, 40}, {{44.801, 20.402}, 50.5}}, .speedMps = 6};
 
-template <typename Data, typename Encode>
-mavlink_message_t fromDrone(Data data, Encode encode)
-{
-    data.target_system = kStationSystemId;
-    mavlink_message_t message{};
-    encode(kDrone, MAV_COMP_ID_AUTOPILOT1, &message, &data);
-    return message;
-}
-
-mavlink_message_t requestFor(int seq, MAV_MISSION_TYPE type = MAV_MISSION_TYPE_MISSION)
-{
-    mavlink_mission_request_int_t request{};
-    request.seq = std::uint16_t(seq);
-    request.mission_type = std::uint8_t(type);
-    return fromDrone(request, mavlink_msg_mission_request_int_encode);
-}
-
-mavlink_message_t ackOf(int result, MAV_MISSION_TYPE type = MAV_MISSION_TYPE_MISSION)
-{
-    mavlink_mission_ack_t ack{};
-    ack.type = std::uint8_t(result);
-    ack.mission_type = std::uint8_t(type);
-    return fromDrone(ack, mavlink_msg_mission_ack_encode);
-}
-
-// The storage of an autopilot. It takes a list and gives it back.
-class Autopilot
-{
-public:
-    std::vector<mavlink_mission_item_int_t> stored;
-
-    std::vector<mavlink_message_t> answer(const mavlink_message_t &message)
-    {
-        switch (message.msgid) {
-        case MAVLINK_MSG_ID_MISSION_COUNT: {
-            m_expected = mavlink_msg_mission_count_get_count(&message);
-            stored.clear();
-            return {m_expected == 0 ? ackOf(MAV_MISSION_ACCEPTED) : requestFor(0)};
-        }
-        case MAVLINK_MSG_ID_MISSION_ITEM_INT: {
-            mavlink_mission_item_int_t item;
-            mavlink_msg_mission_item_int_decode(&message, &item);
-            if (item.seq == stored.size())
-                stored.push_back(item);
-            return {stored.size() == m_expected ? ackOf(MAV_MISSION_ACCEPTED) : requestFor(int(stored.size()))};
-        }
-        case MAVLINK_MSG_ID_MISSION_REQUEST_LIST: {
-            mavlink_mission_count_t count{};
-            count.count = std::uint16_t(stored.size());
-            return {fromDrone(count, mavlink_msg_mission_count_encode)};
-        }
-        case MAVLINK_MSG_ID_MISSION_REQUEST_INT:
-            return {fromDrone(stored.at(mavlink_msg_mission_request_int_get_seq(&message)),
-                              mavlink_msg_mission_item_int_encode)};
-        case MAVLINK_MSG_ID_MISSION_ACK:
-            ++ackCount;
-            return {};
-        default:
-            return {};
-        }
-    }
-
-    int ackCount = 0;
-
-private:
-    std::size_t m_expected = 0;
-};
-
 // Runs an exchange to its end. The function says which of the packets get lost.
-void run(PlanTransfer &transfer, Autopilot &autopilot, const std::function<bool(int)> &isLost = [](int) { return false; })
+void run(PlanTransfer &transfer, PlanStorage &autopilot, const std::function<bool(int)> &isLost = [](int) { return false; })
 {
     int packet = 0;
     for (std::int64_t timeUs = 0; timeUs < 300 * kSecondUs; timeUs += kSecondUs / 10) {
@@ -175,7 +105,7 @@ void TestPlanTransfer::fenceCornersKnowTheirNumber()
 
 void TestPlanTransfer::routeIsStoredAndReadBack()
 {
-    Autopilot autopilot;
+    PlanStorage autopilot;
     PlanTransfer transfer;
     transfer.startSending(MAV_MISSION_TYPE_MISSION, itemsOf(kRoute));
     run(transfer, autopilot);
@@ -193,7 +123,7 @@ void TestPlanTransfer::routeIsStoredAndReadBack()
 
 void TestPlanTransfer::lostPacketsAreRepeated()
 {
-    Autopilot autopilot;
+    PlanStorage autopilot;
     PlanTransfer transfer;
     const auto everyThird = [](int packet) { return packet % 3 == 1; };
     transfer.startSending(MAV_MISSION_TYPE_MISSION, itemsOf(kRoute));
@@ -211,7 +141,7 @@ void TestPlanTransfer::lostPacketsAreRepeated()
 
 void TestPlanTransfer::silenceIsReported()
 {
-    Autopilot autopilot;
+    PlanStorage autopilot;
     PlanTransfer transfer;
     int packets = 0;
     transfer.startReading(MAV_MISSION_TYPE_MISSION);
@@ -257,7 +187,7 @@ void TestPlanTransfer::otherExchangesAreIgnored()
 
 void TestPlanTransfer::emptyListClears()
 {
-    Autopilot autopilot;
+    PlanStorage autopilot;
     autopilot.stored = itemsOf(kRoute);
     PlanTransfer transfer;
     transfer.startSending(MAV_MISSION_TYPE_MISSION, {});

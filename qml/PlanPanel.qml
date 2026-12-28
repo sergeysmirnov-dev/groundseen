@@ -13,12 +13,20 @@ ScrollView {
     id: root
 
     required property FlightPlan plan
+    required property DroneCommands commands
+    required property PlanExchange exchange
+    // A live drone that can take the plan.
+    required property bool connected
 
     readonly property int pointCount: plan.route.length
 
     signal routeRequested()
     signal fenceRequested()
     signal pointSelected(int index)
+    signal sendRouteRequested()
+    signal readRouteRequested()
+    signal startRouteRequested()
+    signal sendFenceRequested()
     // The user has pressed Enter in a field.
     signal editingFinished()
 
@@ -28,6 +36,7 @@ ScrollView {
 
     component PlanButton: Button {
         focusPolicy: Qt.TabFocus
+        opacity: enabled ? 1 : 0.5
         Layout.fillWidth: true
     }
 
@@ -122,6 +131,55 @@ ScrollView {
             visible: text !== ""
             text: root.plan.errorText
             color: Theme.warning
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+
+        PanelHeading {
+            visible: root.connected
+            text: qsTr("Drone")
+        }
+        PanelNote {
+            visible: root.connected && !root.commands.enabled
+            text: qsTr("To send the plan, turn on the commands on the map.")
+        }
+        GridLayout {
+            visible: root.connected && root.commands.enabled
+            columns: 2
+            uniformCellWidths: true
+
+            PlanButton {
+                objectName: "sendRouteButton"
+                text: qsTr("Send the route…")
+                enabled: root.pointCount > 0 && !root.exchange.busy && !root.commands.flyingRoute
+                onClicked: root.sendRouteRequested()
+            }
+            PlanButton {
+                objectName: "readRouteButton"
+                text: qsTr("Read the route")
+                enabled: !root.exchange.busy
+                onClicked: root.readRouteRequested()
+            }
+            PlanButton {
+                objectName: "sendFenceButton"
+                text: root.plan.fence.length > 0 ? qsTr("Send the fence…") : qsTr("Remove the fence…")
+                enabled: !root.exchange.busy
+                onClicked: root.sendFenceRequested()
+            }
+            PlanButton {
+                objectName: "startRouteButton"
+                text: qsTr("Start the route…")
+                // Only what is on the screen may be flown.
+                enabled: root.exchange.routeInDrone && !root.commands.flyingRoute
+                         && (root.commands.canTakeOff || root.commands.canFly)
+                onClicked: root.startRouteRequested()
+            }
+        }
+        Label {
+            objectName: "exchangeStatus"
+            visible: text !== ""
+            text: root.exchange.statusText
+            color: root.exchange.failed ? Theme.warning : Theme.text
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }

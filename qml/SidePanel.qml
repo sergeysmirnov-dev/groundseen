@@ -14,6 +14,9 @@ Rectangle {
     required property FlightReplay flight
     required property CoverageCheck coverage
     required property FlightPlan plan
+    required property DroneCommands commands
+    required property PlanExchange exchange
+    required property bool connected
 
     // The plan needs no flight.
     readonly property bool planOpen: tabs.currentIndex === 3
@@ -28,6 +31,10 @@ Rectangle {
     signal routeRequested()
     signal fenceRequested()
     signal routePointSelected(int index)
+    signal sendRouteRequested()
+    signal readRouteRequested()
+    signal startRouteRequested()
+    signal sendFenceRequested()
 
     color: Theme.panel
     implicitWidth: 320
@@ -238,6 +245,13 @@ Rectangle {
 
             PlanPanel {
                 plan: root.plan
+                commands: root.commands
+                exchange: root.exchange
+                connected: root.connected
+                onSendRouteRequested: root.sendRouteRequested()
+                onReadRouteRequested: root.readRouteRequested()
+                onStartRouteRequested: root.startRouteRequested()
+                onSendFenceRequested: root.sendFenceRequested()
                 onRouteRequested: root.routeRequested()
                 onFenceRequested: root.fenceRequested()
                 onPointSelected: index => root.routePointSelected(index)

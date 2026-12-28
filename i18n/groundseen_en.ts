@@ -12,6 +12,16 @@
     </message>
 </context>
 <context>
+    <name>PlanExchange</name>
+    <message numerus="yes">
+        <source>The route has %n command(s) that this program does not know. They are not shown.</source>
+        <translation>
+            <numerusform>The route has %n command that this program does not know. It is not shown.</numerusform>
+            <numerusform>The route has %n commands that this program does not know. They are not shown.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>TopBar</name>
     <message numerus="yes">
         <source>%n warning(s)</source>

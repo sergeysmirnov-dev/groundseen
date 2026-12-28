@@ -146,6 +146,12 @@ void UdpLink::sendCommand(const Command &command, int attempt)
         transmit(packCommand(command, m_targetSystemId, attempt, kStationSystemId, kStationComponentId));
 }
 
+void UdpLink::sendPlanMessage(const PlanMessage &message)
+{
+    if (m_targetSystemId != 0)
+        transmit(packPlanMessage(message, m_targetSystemId));
+}
+
 // Sent packets are recorded too: later they show what the operator did.
 void UdpLink::transmit(const mavlink_message_t &message)
 {
