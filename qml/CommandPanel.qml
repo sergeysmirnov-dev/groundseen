@@ -14,6 +14,7 @@ ColumnLayout {
 
     signal enableRequested()
     signal takeOffRequested()
+    signal cameraClosed()
 
     spacing: Theme.spacing / 2
 
@@ -49,6 +50,23 @@ ColumnLayout {
         enabled: root.commands.canStop
         text: qsTr("Return")
         onClicked: root.commands.returnHome()
+    }
+    CommandButton {
+        id: cameraButton
+
+        objectName: "cameraButton"
+        visible: root.commands.canAim
+        text: qsTr("Camera…")
+        onClicked: cameraPopup.visible ? cameraPopup.close() : cameraPopup.open()
+
+        CameraPopup {
+            id: cameraPopup
+
+            x: cameraButton.width + 4
+            commands: root.commands
+            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+            onClosed: root.cameraClosed()
+        }
     }
     Label {
         objectName: "commandStatus"

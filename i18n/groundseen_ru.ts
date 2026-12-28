@@ -40,6 +40,29 @@
     </message>
 </context>
 <context>
+    <name>CameraPopup</name>
+    <message>
+        <source>Now %1° up or down, %2° to the side</source>
+        <translation>Сейчас: наклон %1°, поворот %2°</translation>
+    </message>
+    <message>
+        <source>Up or down: %1°</source>
+        <translation>Наклон: %1°</translation>
+    </message>
+    <message>
+        <source>To the side: %1°</source>
+        <translation>Поворот: %1°</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Вниз</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <translation>Вперёд</translation>
+    </message>
+</context>
+<context>
     <name>CommandPanel</name>
     <message>
         <source>Commands…</source>
@@ -56,6 +79,10 @@
     <message>
         <source>Return</source>
         <translation>Возврат</translation>
+    </message>
+    <message>
+        <source>Camera…</source>
+        <translation>Камера…</translation>
     </message>
 </context>
 <context>
@@ -252,6 +279,10 @@
     <message>
         <source>Return</source>
         <translation>Возврат</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Камера</translation>
     </message>
     <message>
         <source>%1: waiting for the answer…</source>
@@ -869,6 +900,10 @@
     <message>
         <source>Fly here…</source>
         <translation>Лететь сюда…</translation>
+    </message>
+    <message>
+        <source>Keep the camera here</source>
+        <translation>Держать камеру здесь</translation>
     </message>
     <message>
         <source>cm per pixel</source>

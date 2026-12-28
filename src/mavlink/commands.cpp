@@ -34,6 +34,20 @@ Command flyToCommand(double latitudeDeg, double longitudeDeg, double heightM)
             .hasPlace = true};
 }
 
+Command aimCameraCommand(double pitchDeg, double yawDeg)
+{
+    constexpr double anySpeed = std::numeric_limits<double>::quiet_NaN();
+    // Without flags the camera turns together with the vehicle. Gimbal 0 is the main one.
+    return {.id = MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW, .params = {pitchDeg, yawDeg, anySpeed, anySpeed}};
+}
+
+Command watchPlaceCommand(double latitudeDeg, double longitudeDeg, double heightM)
+{
+    return {.id = MAV_CMD_DO_SET_ROI_LOCATION,
+            .params = {0, 0, 0, 0, latitudeDeg, longitudeDeg, heightM},
+            .hasPlace = true};
+}
+
 Command messageIntervalCommand(std::uint32_t messageId, double intervalS)
 {
     return {.id = MAV_CMD_SET_MESSAGE_INTERVAL, .params = {double(messageId), intervalS * 1e6}};

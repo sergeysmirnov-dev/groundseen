@@ -338,6 +338,7 @@ FocusScope {
                         commands: droneCommands
                         onEnableRequested: enableDialog.open()
                         onTakeOffRequested: flyDialog.takeOff()
+                        onCameraClosed: root.takeFocus()
                     }
                     Button {
                         objectName: "followButton"
@@ -358,6 +359,8 @@ FocusScope {
                         anchors.margins: Theme.spacing
                         maximumHeight: parent.height - 4 * Theme.spacing
                         canFly: droneCommands.canFly
+                        canAim: droneCommands.canAim
+                        onWatchRequested: droneCommands.watchPlace(root.coverage.place.coordinate)
                         onFlyRequested: flyDialog.flyTo(root.coverage.place.coordinate, root.flight.latestCoordinate())
                         onMomentSelected: timeS => root.flight.seek(timeS)
                         onMarkerRequested: {

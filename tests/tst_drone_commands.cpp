@@ -10,6 +10,7 @@
 #include <QTimer>
 #include <QUdpSocket>
 
+#include <cmath>
 #include <optional>
 
 using namespace groundseen;
@@ -36,6 +37,8 @@ public:
     QList<double> modes;
     int stationHeartbeats = 0;
     bool sendsPosition = true;
+    bool hasGimbal = false;
+    double cameraPitchDeg = 0;
     mavlink_command_int_t lastPlace{};
     double takeOffHeightM = 0;
     int highestConfirmation = 0;
@@ -62,6 +65,13 @@ private:
         mavlink_msg_heartbeat_pack(7, MAV_COMP_ID_AUTOPILOT1, &message, type, MAV_AUTOPILOT_ARDUPILOTMEGA,
                                    armed ? MAV_MODE_FLAG_SAFETY_ARMED : 0, COPTER_MODE_GUIDED, MAV_STATE_ACTIVE);
         send(message);
+        if (hasGimbal) {
+            const float levelAndRight[] = {std::sqrt(0.5F), 0, 0, std::sqrt(0.5F)};
+            mavlink_msg_gimbal_device_attitude_status_pack(
+                7, MAV_COMP_ID_AUTOPILOT1, &message, 0, 0, 0, GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME,
+                levelAndRight, 0, 0, 0, 0, 0, 0, 1);
+            send(message);
+        }
         if (!sendsPosition)
             return;
         mavlink_msg_global_position_int_pack(7, MAV_COMP_ID_AUTOPILOT1, &message, 0, -353633000, 1491652000, 584000,
@@ -94,6 +104,8 @@ private:
                 modes.append(double(data.param2));
             if (command == MAV_CMD_NAV_TAKEOFF)
                 takeOffHeightM = double(data.param7);
+            if (command == MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW)
+                cameraPitchDeg = double(data.param1);
         } else if (message.msgid == MAVLINK_MSG_ID_COMMAND_INT) {
             mavlink_msg_command_int_decode(&message, &lastPlace);
             command = lastPlace.command;
@@ -161,6 +173,8 @@ private slots:
     void otherVehiclesAreNotSupported();
     void consentEndsWithTheConnection();
     void missingDataIsRequested();
+    void cameraIsAimed();
+    void cameraDoesNotInterruptTheTakeOff();
 };
 
 void TestDroneCommands::nothingIsSentBeforeTheConsent()
@@ -298,6 +312,43 @@ void TestDroneCommands::missingDataIsRequested()
     station.drone.sendsPosition = false;
     QVERIFY(station.enable());
     QTRY_VERIFY(station.drone.commands.count(MAV_CMD_SET_MESSAGE_INTERVAL) >= 4);
+}
+
+void TestDroneCommands::cameraIsAimed()
+{
+    Station station;
+    QVERIFY(station.enable());
+    QVERIFY(!station.commands.canAim());
+    station.commands.aimCamera(-45, 0);
+
+    station.drone.hasGimbal = true;
+    QTRY_VERIFY(station.commands.canAim());
+    QCOMPARE(station.commands.cameraYawDeg(), 90);
+    QCOMPARE(station.drone.commands.count(MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW), 0);
+    station.commands.aimCamera(-60, 0);
+    QTRY_COMPARE(station.drone.cameraPitchDeg, -60.0);
+    station.commands.watchPlace(QGeoCoordinate(-35.36, 149.17));
+    QTRY_COMPARE(int(station.drone.lastPlace.command), int(MAV_CMD_DO_SET_ROI_LOCATION));
+    QCOMPARE(station.drone.lastPlace.x, -353600000);
+    QCOMPARE(station.drone.lastPlace.z, 0.0F);
+    QCOMPARE(station.commands.statusText(), QString());
+}
+
+void TestDroneCommands::cameraDoesNotInterruptTheTakeOff()
+{
+    Station station;
+    station.drone.hasGimbal = true;
+    QVERIFY(station.enable());
+    QTRY_VERIFY(station.commands.canAim());
+    station.commands.takeOff(12);
+    station.commands.aimCamera(-90, 0);
+    QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Take off: accepted"));
+    QCOMPARE(station.drone.commands.count(MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW), 1);
+
+    station.drone.answer = MAV_RESULT_UNSUPPORTED;
+    station.commands.aimCamera(0, 0);
+    QTRY_VERIFY(station.commands.hasFailed());
+    QVERIFY(station.commands.statusText().endsWith("Camera: refused, the autopilot does not know this command"));
 }
 
 QTEST_GUILESS_MAIN(TestDroneCommands)

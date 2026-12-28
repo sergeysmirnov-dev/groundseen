@@ -25,6 +25,10 @@ struct Command {
 [[nodiscard]] Command takeOffCommand(double heightM);
 // Also switches the vehicle to the mode in which it accepts such commands.
 [[nodiscard]] Command flyToCommand(double latitudeDeg, double longitudeDeg, double heightM);
+// Angles from the horizon, up is positive, and from the nose of the vehicle, right is positive.
+[[nodiscard]] Command aimCameraCommand(double pitchDeg, double yawDeg);
+// Keeps the camera on a place while the vehicle moves.
+[[nodiscard]] Command watchPlaceCommand(double latitudeDeg, double longitudeDeg, double heightM);
 // Asks the autopilot to send a message regularly.
 [[nodiscard]] Command messageIntervalCommand(std::uint32_t messageId, double intervalS);
 

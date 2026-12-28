@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 using namespace groundseen;
 
@@ -44,8 +45,8 @@ void DroneCommands::reset()
 {
     m_enabled = false;
     m_view = {};
-    m_action = Action::None;
-    m_runner.cancel();
+    m_flying = {};
+    m_camera = {};
     emit changed();
 }
 
@@ -62,7 +63,8 @@ void DroneCommands::enable()
 
 void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::int64_t nowUs)
 {
-    const CommandState before = m_runner.state();
+    const auto states = [this] { return std::pair(m_flying.runner.state(), m_camera.runner.state()); };
+    const auto before = states();
     if (m_enabled) {
         for (const ReceivedMessage &received : messages) {
             const mavlink_message_t &message = received.message;
@@ -71,13 +73,16 @@ void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::i
                 continue;
             mavlink_command_ack_t answer;
             mavlink_msg_command_ack_decode(&message, &answer);
-            m_runner.onAnswer(answer, nowUs);
+            m_flying.runner.onAnswer(answer, nowUs);
+            m_camera.runner.onAnswer(answer, nowUs);
         }
-        if (const auto sending = m_runner.takeDue(nowUs))
-            m_link->send(sending->command, sending->attempt);
+        for (Channel *channel : {&m_flying, &m_camera}) {
+            if (const auto sending = channel->runner.takeDue(nowUs))
+                m_link->send(sending->command, sending->attempt);
+        }
         requestMissingData(nowUs);
     }
-    if (m_runner.state() != before)
+    if (states() != before)
         emit changed();
     updateView(nowUs);
 }
@@ -101,6 +106,14 @@ void DroneCommands::updateView(std::int64_t nowUs)
             view.canStop = m_motorsRunning;
         }
         view.heightM = int(std::lround(heightM));
+        view.canAim = m_enabled && heard && arrivesNow(vehicle->cameraAngles, nowUs);
+        if (view.canAim) {
+            const CameraAngleSample &camera = vehicle->cameraAngles.samples().back();
+            const auto &attitudes = vehicle->attitudes.samples();
+            const double headingDeg = camera.yawFromNorth && !attitudes.empty() ? attitudes.back().headingDeg : 0;
+            view.cameraPitchDeg = int(std::lround(camera.pitchDeg));
+            view.cameraYawDeg = int(std::lround(std::remainder(camera.yawDeg - headingDeg, 360.0)));
+        }
     }
     if (m_view == view)
         return;
@@ -131,12 +144,12 @@ void DroneCommands::requestMissingData(std::int64_t nowUs)
     request(arrivesNow(vehicle->cameraFovs, nowUs), MAVLINK_MSG_ID_CAMERA_FOV_STATUS, 1);
 }
 
-void DroneCommands::run(Action action, std::vector<Command> steps)
+void DroneCommands::run(Channel &channel, Action action, std::vector<Command> steps)
 {
     if (!m_enabled)
         return;
-    m_action = action;
-    m_runner.start(std::move(steps));
+    channel.action = action;
+    channel.runner.start(std::move(steps));
     emit changed();
 }
 
@@ -148,45 +161,74 @@ void DroneCommands::takeOff(double heightM)
     if (!m_motorsRunning)
         steps.push_back(armCommand());
     steps.push_back(takeOffCommand(heightM));
-    run(Action::TakeOff, std::move(steps));
+    run(m_flying, Action::TakeOff, std::move(steps));
 }
 
 void DroneCommands::flyTo(const QGeoCoordinate &coordinate, double heightM)
 {
     if (!m_view.canFly || !coordinate.isValid() || !std::isfinite(heightM) || heightM < kFlyingHeightM)
         return;
-    run(Action::Fly, {flyToCommand(coordinate.latitude(), coordinate.longitude(), heightM)});
+    run(m_flying, Action::Fly, {flyToCommand(coordinate.latitude(), coordinate.longitude(), heightM)});
 }
 
 void DroneCommands::stop()
 {
     // Brake needs no pilot: in Loiter without a remote control the drone would go down.
     if (m_view.canStop)
-        run(Action::Stop, {setModeCommand(COPTER_MODE_BRAKE)});
+        run(m_flying, Action::Stop, {setModeCommand(COPTER_MODE_BRAKE)});
 }
 
 void DroneCommands::returnHome()
 {
     if (m_view.canStop)
-        run(Action::Return, {setModeCommand(COPTER_MODE_RTL)});
+        run(m_flying, Action::Return, {setModeCommand(COPTER_MODE_RTL)});
+}
+
+void DroneCommands::aimCamera(double pitchDeg, double yawDeg)
+{
+    if (m_view.canAim && std::isfinite(pitchDeg) && std::isfinite(yawDeg))
+        run(m_camera, Action::AimCamera, {aimCameraCommand(pitchDeg, yawDeg)});
+}
+
+void DroneCommands::watchPlace(const QGeoCoordinate &coordinate)
+{
+    if (m_view.canAim && coordinate.isValid()) {
+        run(m_camera, Action::AimCamera,
+            {watchPlaceCommand(coordinate.latitude(), coordinate.longitude(), 0)});
+    }
 }
 
 void DroneCommands::clearStatus()
 {
-    m_action = Action::None;
-    m_runner.cancel();
+    m_flying = {};
+    m_camera = {};
     emit changed();
 }
 
 bool DroneCommands::hasFailed() const
 {
-    return m_runner.state() == CommandState::Rejected || m_runner.state() == CommandState::NoAnswer;
+    return m_flying.hasFailed() || m_camera.hasFailed();
 }
 
 QString DroneCommands::statusText() const
 {
+    QStringList lines{m_flying.statusText()};
+    // A camera that turns is an answer by itself.
+    if (m_camera.hasFailed())
+        lines.append(m_camera.statusText());
+    lines.removeAll(QString());
+    return lines.join(QLatin1Char('\n'));
+}
+
+bool DroneCommands::Channel::hasFailed() const
+{
+    return runner.state() == CommandState::Rejected || runner.state() == CommandState::NoAnswer;
+}
+
+QString DroneCommands::Channel::statusText() const
+{
     QString name;
-    switch (m_action) {
+    switch (action) {
     case Action::None:
         return {};
     case Action::TakeOff:
@@ -201,9 +243,12 @@ QString DroneCommands::statusText() const
     case Action::Return:
         name = tr("Return");
         break;
+    case Action::AimCamera:
+        name = tr("Camera");
+        break;
     }
 
-    switch (m_runner.state()) {
+    switch (runner.state()) {
     case CommandState::Idle:
         return {};
     case CommandState::Waiting:
@@ -215,7 +260,7 @@ QString DroneCommands::statusText() const
     case CommandState::Rejected:
         break;
     }
-    switch (m_runner.result()) {
+    switch (runner.result()) {
     case MAV_RESULT_TEMPORARILY_REJECTED:
         return tr("%1: refused, not possible right now").arg(name);
     case MAV_RESULT_UNSUPPORTED:

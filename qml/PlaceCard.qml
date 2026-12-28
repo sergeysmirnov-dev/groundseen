@@ -20,8 +20,10 @@ Pane {
 
     // A live drone can be sent to this place.
     property bool canFly: false
+    property bool canAim: false
 
     signal flyRequested()
+    signal watchRequested()
     signal momentSelected(real timeS)
     signal markerRequested()
 
@@ -96,6 +98,15 @@ Pane {
             focusPolicy: Qt.TabFocus
             text: qsTr("Fly here…")
             onClicked: root.flyRequested()
+            Layout.fillWidth: true
+        }
+
+        Button {
+            objectName: "watchButton"
+            visible: root.canAim
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Keep the camera here")
+            onClicked: root.watchRequested()
             Layout.fillWidth: true
         }
 

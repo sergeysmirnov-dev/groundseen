@@ -10,6 +10,7 @@ qt_add_qml_module(groundseen_ui
     QML_FILES
         AboutDialog.qml
         AlertStrip.qml
+        CameraPopup.qml
         CommandPanel.qml
         ConnectDialog.qml
         EnableCommandsDialog.qml
