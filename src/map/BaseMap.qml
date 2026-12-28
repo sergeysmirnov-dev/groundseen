@@ -21,6 +21,7 @@ MapView {
 
     property string tileUrl: defaultTileUrl
     property string attribution: defaultAttribution
+    property int maximumTileZoom: 19
 
     // From -1 to 1, 0 changes nothing.
     property real backgroundBrightness: 0
@@ -58,7 +59,7 @@ MapView {
         name: "itemsoverlay"
     }
     map.color: "transparent"
-    maximumZoomLevel: 19
+    maximumZoomLevel: root.maximumTileZoom
 
     // Only watches: the map itself still gets the movement.
     PointHandler {

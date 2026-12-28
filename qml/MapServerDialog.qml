@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import GroundSeen.Models
 
@@ -34,6 +35,17 @@ Dialog {
         Layout.fillWidth: true
     }
 
+    FolderDialog {
+        id: folderDialog
+
+        title: qsTr("Folder with map tiles")
+        onAccepted: {
+            const url = root.options.tileUrlOfFolder(selectedFolder)
+            // Without tiles the plain folder stays in the field, together with the reason.
+            urlField.text = url || selectedFolder + "/{z}/{x}/{y}.png"
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: Theme.spacing / 2
@@ -41,12 +53,20 @@ Dialog {
         Note {
             text: qsTr("Address of the tiles, empty for OpenStreetMap")
         }
-        TextField {
-            id: urlField
+        RowLayout {
+            spacing: Theme.spacing
 
-            objectName: "tileUrlField"
-            placeholderText: "https://example.com/{z}/{x}/{y}.png?key=…"
-            Layout.fillWidth: true
+            TextField {
+                id: urlField
+
+                objectName: "tileUrlField"
+                placeholderText: "https://example.com/{z}/{x}/{y}.png?key=…"
+                Layout.fillWidth: true
+            }
+            Button {
+                text: qsTr("Folder…")
+                onClicked: folderDialog.open()
+            }
         }
         Label {
             objectName: "tileUrlProblem"
@@ -70,6 +90,11 @@ Dialog {
         Note {
             text: qsTr("The address and the key in it are saved on this computer as plain text and are sent only "
                        + "to that server. The server sees which places you look at.")
+            Layout.topMargin: Theme.spacing / 2
+        }
+        Note {
+            text: qsTr("For work without internet choose a folder with files named zoom/x/y.png. "
+                       + "Map programs such as QGIS can make one.")
             Layout.topMargin: Theme.spacing / 2
         }
     }

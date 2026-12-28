@@ -7,6 +7,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
 // How the map looks: layers, track color, background and the server that sends it.
@@ -28,15 +29,23 @@ class MapOptions : public QObject
     Q_PROPERTY(double contrast MEMBER m_contrast NOTIFY contrastChanged)
     Q_PROPERTY(double saturation MEMBER m_saturation NOTIFY saturationChanged)
 
-    // Empty for OpenStreetMap. The address may contain a personal key.
+    // Empty for OpenStreetMap. The address may contain a personal key or point to a folder.
     Q_PROPERTY(QString tileUrl MEMBER m_tileUrl NOTIFY tileUrlChanged)
     Q_PROPERTY(QString attribution MEMBER m_attribution NOTIFY attributionChanged)
+
+    // A folder often has fewer zoom levels than a server.
+    Q_PROPERTY(int maximumZoom READ maximumZoom NOTIFY tileUrlChanged)
 
 public:
     explicit MapOptions(QObject *parent = nullptr);
 
     // Text for the user, empty when the address can be used.
     Q_INVOKABLE static QString tileUrlProblem(const QString &tileUrl);
+    // Address for a folder with tiles in zoom/x/y files, the usual order of map programs.
+    // Empty when there are no such files.
+    Q_INVOKABLE static QString tileUrlOfFolder(const QUrl &folder);
+
+    int maximumZoom() const;
 
 signals:
     void trackVisibleChanged();

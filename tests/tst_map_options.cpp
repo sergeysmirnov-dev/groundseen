@@ -4,6 +4,8 @@
 #include "models/map_options.h"
 #include "models/track_colors.h"
 
+#include <QDir>
+#include <QTemporaryDir>
 #include <QTest>
 
 class TestMapOptions : public QObject
@@ -13,6 +15,7 @@ class TestMapOptions : public QObject
 private slots:
     void tileUrlIsChecked_data();
     void tileUrlIsChecked();
+    void folderWithTiles();
     void trackIsColored();
     void trackComesInShortPieces();
 };
@@ -39,6 +42,32 @@ void TestMapOptions::tileUrlIsChecked()
     QFETCH(QString, url);
     QFETCH(bool, good);
     QCOMPARE(MapOptions::tileUrlProblem(url).isEmpty(), good);
+}
+
+void TestMapOptions::folderWithTiles()
+{
+    const QTemporaryDir folder;
+    const QString root = folder.filePath(QStringLiteral("карта 1"));
+    const QUrl url = QUrl::fromLocalFile(root);
+    QVERIFY(QDir().mkpath(root + "/notes"));
+    QCOMPARE(MapOptions::tileUrlOfFolder(url), QString());
+
+    QVERIFY(QDir().mkpath(root + "/9/465"));
+    QVERIFY(QDir().mkpath(root + "/16/59922"));
+    QFile tile(root + "/16/59922/39607.jpg");
+    QVERIFY(tile.open(QIODevice::WriteOnly));
+    tile.close();
+    const QString tileUrl = MapOptions::tileUrlOfFolder(url);
+    QVERIFY(tileUrl.startsWith("file:///"));
+    QVERIFY(tileUrl.endsWith("%201/{z}/{x}/{y}.jpg"));
+    QCOMPARE(MapOptions::tileUrlProblem(tileUrl), QString());
+
+    MapOptions options;
+    QCOMPARE(options.maximumZoom(), 19);
+    options.setProperty("tileUrl", tileUrl);
+    QCOMPARE(options.maximumZoom(), 16);
+    options.setProperty("tileUrl", "https://example.com/{z}/{x}/{y}.png");
+    QCOMPARE(options.maximumZoom(), 19);
 }
 
 void TestMapOptions::trackIsColored()

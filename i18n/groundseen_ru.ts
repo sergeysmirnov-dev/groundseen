@@ -540,6 +540,10 @@
         <translation>В адресе нужны {z}, {x} и {y}: на их место подставляются масштаб и координаты.</translation>
     </message>
     <message>
+        <source>There are no map tiles in this folder.</source>
+        <translation>В этой папке нет картинок карты.</translation>
+    </message>
+    <message>
         <source>This is not a web address.</source>
         <translation>Это не веб-адрес.</translation>
     </message>
@@ -622,8 +626,16 @@
         <translation>Сервер карт</translation>
     </message>
     <message>
+        <source>Folder with map tiles</source>
+        <translation>Папка с картинками карты</translation>
+    </message>
+    <message>
         <source>Address of the tiles, empty for OpenStreetMap</source>
         <translation>Адрес картинок карты, пустой для OpenStreetMap</translation>
+    </message>
+    <message>
+        <source>Folder…</source>
+        <translation>Папка…</translation>
     </message>
     <message>
         <source>Credit line that the server asks to show</source>
@@ -632,6 +644,10 @@
     <message>
         <source>The address and the key in it are saved on this computer as plain text and are sent only to that server. The server sees which places you look at.</source>
         <translation>Адрес вместе с ключом хранится на этом компьютере открытым текстом и отправляется только этому серверу. Сервер видит, какие места вы смотрите.</translation>
+    </message>
+    <message>
+        <source>For work without internet choose a folder with files named zoom/x/y.png. Map programs such as QGIS can make one.</source>
+        <translation>Для работы без интернета выберите папку с файлами вида масштаб/x/y.png. Её можно сделать в программах для карт, например в QGIS.</translation>
     </message>
     <message>
         <source>Save</source>

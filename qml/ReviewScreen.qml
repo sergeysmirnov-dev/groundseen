@@ -270,6 +270,7 @@ FocusScope {
                     backgroundContrast: root.mapOptions.contrast
                     backgroundSaturation: root.mapOptions.saturation
                     tileUrl: root.mapOptions.tileUrl || defaultTileUrl
+                    maximumTileZoom: root.mapOptions.maximumZoom
                     attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
                     onMarkerClicked: index => root.showEvent(index)
                     onPlaceMarkerClicked: index => root.showMarker(index)
