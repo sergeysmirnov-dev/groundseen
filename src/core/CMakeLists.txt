@@ -3,6 +3,8 @@
 
 # Plain C++ on purpose: the core must not depend on the user interface.
 add_library(groundseen_core STATIC
+    area.cpp
+    area.h
     chart_series.cpp
     chart_series.h
     flight_store.cpp

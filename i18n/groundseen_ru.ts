@@ -454,6 +454,29 @@
     </message>
 </context>
 <context>
+    <name>FlightPlan</name>
+    <message>
+        <source>Above your limit of %1 m, points: %2</source>
+        <translation>Выше вашего предела %1 м, точки: %2</translation>
+    </message>
+    <message>
+        <source>Outside the fence, points: %1</source>
+        <translation>За границей полёта, точки: %1</translation>
+    </message>
+    <message>
+        <source>The route crosses the fence after points: %1</source>
+        <translation>Маршрут пересекает границу после точек: %1</translation>
+    </message>
+    <message>
+        <source>The saved plan could not be read.</source>
+        <translation>Не удалось прочитать сохранённый план.</translation>
+    </message>
+    <message>
+        <source>The plan could not be saved: %1</source>
+        <translation>Не удалось сохранить план: %1</translation>
+    </message>
+</context>
+<context>
     <name>FlightReplay</name>
     <message>
         <source>Takeoff</source>
@@ -734,6 +757,10 @@
         <translation>Кадр камеры</translation>
     </message>
     <message>
+        <source>Plan</source>
+        <translation>План</translation>
+    </message>
+    <message>
         <source>Track color</source>
         <translation>Цвет маршрута</translation>
     </message>
@@ -855,12 +882,20 @@
 <context>
     <name>OutlineBar</name>
     <message>
-        <source>Click the corners of the site</source>
-        <translation>Щёлкните по углам участка</translation>
-    </message>
-    <message>
         <source>Click the first corner or press Enter to finish</source>
         <translation>Чтобы закончить, щёлкните первый угол или нажмите Enter</translation>
+    </message>
+    <message>
+        <source>Click the corners of the area</source>
+        <translation>Щёлкните углы участка</translation>
+    </message>
+    <message>
+        <source>Click the next point or press Enter to finish</source>
+        <translation>Щёлкните следующую точку или нажмите Enter</translation>
+    </message>
+    <message>
+        <source>Click the points one after another</source>
+        <translation>Щёлкайте точки по порядку</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -932,6 +967,77 @@
     <message>
         <source>%1 cm</source>
         <translation>%1 см</translation>
+    </message>
+</context>
+<context>
+    <name>PlanPanel</name>
+    <message>
+        <source>Route</source>
+        <translation>Маршрут</translation>
+    </message>
+    <message>
+        <source>Route, %1</source>
+        <translation>Маршрут, %1</translation>
+    </message>
+    <message>
+        <source>Draw a route</source>
+        <translation>Начертить маршрут</translation>
+    </message>
+    <message>
+        <source>Add points</source>
+        <translation>Добавить точки</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Убрать</translation>
+    </message>
+    <message>
+        <source>Height of all points, m</source>
+        <translation>Высота всех точек, м</translation>
+    </message>
+    <message>
+        <source>Speed, m/s</source>
+        <translation>Скорость, м/с</translation>
+    </message>
+    <message>
+        <source>As set in the drone</source>
+        <translation>Как настроено в дроне</translation>
+    </message>
+    <message>
+        <source>Return home at the end</source>
+        <translation>В конце вернуться домой</translation>
+    </message>
+    <message>
+        <source>Fence: the drone must not leave this area</source>
+        <translation>Граница: за неё вылетать нельзя</translation>
+    </message>
+    <message>
+        <source>Outline again</source>
+        <translation>Обвести заново</translation>
+    </message>
+    <message>
+        <source>Outline the fence</source>
+        <translation>Обвести границу</translation>
+    </message>
+    <message>
+        <source>Heights are counted from the takeoff point. The program knows nothing about trees and buildings.</source>
+        <translation>Высота считается от точки взлёта. О деревьях и зданиях программа не знает.</translation>
+    </message>
+    <message>
+        <source>Points and their height</source>
+        <translation>Точки и их высота</translation>
+    </message>
+    <message>
+        <source>Show point %1</source>
+        <translation>Показать точку %1</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>Remove point %1</source>
+        <translation>Удалить точку %1</translation>
     </message>
 </context>
 <context>
@@ -1094,6 +1200,10 @@
         <translation>Метки</translation>
     </message>
     <message>
+        <source>Plan</source>
+        <translation>План</translation>
+    </message>
+    <message>
         <source>Messages</source>
         <translation>Сообщения</translation>
     </message>
@@ -1132,6 +1242,14 @@
     <message>
         <source>%1 ha</source>
         <translation>%1 га</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 км</translation>
     </message>
 </context>
 <context>

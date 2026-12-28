@@ -3,6 +3,8 @@
 
 #include "coverage/coverage_grid.h"
 
+#include "core/area.h"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -33,23 +35,6 @@ struct Bounds {
         north = std::max(north, point.northM);
     }
 };
-
-bool contains(std::span<const GroundPoint> polygon, const GroundPoint &point)
-{
-    // Counts how many sides lie to the east: an odd number means inside.
-    bool inside = false;
-    for (std::size_t i = 0, j = polygon.size() - 1; i < polygon.size(); j = i++) {
-        const GroundPoint &a = polygon[i];
-        const GroundPoint &b = polygon[j];
-        if ((a.northM > point.northM) == (b.northM > point.northM))
-            continue;
-        const double eastM =
-            a.eastM + (b.eastM - a.eastM) * (point.northM - a.northM) / (b.northM - a.northM);
-        if (point.eastM < eastM)
-            inside = !inside;
-    }
-    return inside;
-}
 
 CoverageGrid emptyGrid(const Bounds &bounds)
 {

@@ -36,6 +36,12 @@ Window {
         notes: flightNotes
     }
 
+    FlightPlan {
+        id: flightPlan
+
+        heightLimitM: replay.altitudeLimitM
+    }
+
     LiveLink {
         id: liveLink
 
@@ -73,6 +79,7 @@ Window {
         anchors.fill: parent
         flight: replay
         coverage: coverageCheck
+        plan: flightPlan
         link: liveLink
         mapOptions: mapLook
         language: speech

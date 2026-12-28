@@ -20,6 +20,10 @@ QtObject {
     readonly property color accent: "#4aa8ff"
     readonly property color warning: "#ffab3d"
 
+    // The plan of the next flight on the map.
+    readonly property color route: "#ff6ac1"
+    readonly property color fence: "#ffd93d"
+
     readonly property Palette controls: Palette {
         window: root.panel
         windowText: root.text
@@ -52,6 +56,10 @@ QtObject {
     function area(squareMeters: real): string {
         return squareMeters < 10000 ? qsTr("%1 m²").arg(Math.round(squareMeters))
                                     : qsTr("%1 ha").arg(number(squareMeters / 10000, 1))
+    }
+
+    function distance(meters: real): string {
+        return meters < 10000 ? qsTr("%1 m").arg(Math.round(meters)) : qsTr("%1 km").arg(number(meters / 1000, 1))
     }
 
     function clock(seconds: real): string {

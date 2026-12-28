@@ -123,7 +123,7 @@ Item {
         }
 
         function test_firstCornerClosesTheOutline() {
-            editor.start()
+            editor.start(true, [])
             for (const point of [[100, 100], [300, 100], [300, 300]])
                 editor.addCorner(at(point[0], point[1]))
             compare(editor.corners.length, 3)
@@ -134,7 +134,7 @@ Item {
         }
 
         function test_outlineNeedsThreeCorners() {
-            editor.start()
+            editor.start(true, [])
             editor.addCorner(at(100, 100))
             editor.addCorner(at(300, 100))
             editor.finish()

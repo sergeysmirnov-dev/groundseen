@@ -1,0 +1,276 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "models/flight_plan.h"
+
+#include "core/area.h"
+#include "models/json_file.h"
+
+#include <QStandardPaths>
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+using namespace groundseen;
+
+namespace {
+
+constexpr double kMinHeightM = 2;
+constexpr double kMaxHeightM = 1'000;
+constexpr double kMaxSpeedMps = 30;
+constexpr qsizetype kMaxPoints = 500;
+
+QString filePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/plan.json");
+}
+
+double validHeight(double heightM)
+{
+    return std::isfinite(heightM) ? std::clamp(heightM, kMinHeightM, kMaxHeightM) : kMinHeightM;
+}
+
+double validSpeed(double speedMps)
+{
+    return std::isfinite(speedMps) ? std::clamp(speedMps, 0.0, kMaxSpeedMps) : 0;
+}
+
+QString listOf(const QList<int> &numbers)
+{
+    QStringList texts;
+    for (const int number : numbers)
+        texts.append(QString::number(number));
+    return texts.join(QStringLiteral(", "));
+}
+
+} // namespace
+
+FlightPlan::FlightPlan(QObject *parent) : QObject(parent)
+{
+    connect(this, &FlightPlan::routeChanged, this, &FlightPlan::updateProblems);
+    connect(this, &FlightPlan::fenceChanged, this, &FlightPlan::updateProblems);
+    connect(this, &FlightPlan::heightLimitMChanged, this, &FlightPlan::updateProblems);
+    load();
+    updateProblems();
+    connect(this, &FlightPlan::routeChanged, this, &FlightPlan::save);
+    connect(this, &FlightPlan::fenceChanged, this, &FlightPlan::save);
+}
+
+QList<QGeoCoordinate> FlightPlan::routePath() const
+{
+    QList<QGeoCoordinate> path;
+    for (const RoutePointItem &point : m_route)
+        path.append(point.coordinate);
+    return path;
+}
+
+void FlightPlan::setRoutePath(const QList<QGeoCoordinate> &path)
+{
+    QList<RoutePointItem> route;
+    for (const QGeoCoordinate &coordinate : path.first(std::min(path.size(), kMaxPoints))) {
+        const qsizetype i = route.size();
+        const bool same = i < m_route.size() && m_route[i].coordinate == coordinate;
+        route.append({.coordinate = coordinate, .heightM = same ? m_route[i].heightM : m_heightM});
+    }
+    if (m_route == route)
+        return;
+    m_route = route;
+    emit routeChanged();
+}
+
+void FlightPlan::movePoint(int index, const QGeoCoordinate &coordinate)
+{
+    if (index < 0 || index >= m_route.size() || !coordinate.isValid())
+        return;
+    m_route[index].coordinate = QGeoCoordinate(coordinate.latitude(), coordinate.longitude());
+    emit routeChanged();
+}
+
+void FlightPlan::setPointHeight(int index, double heightM)
+{
+    if (index < 0 || index >= m_route.size() || m_route[index].heightM == validHeight(heightM))
+        return;
+    m_route[index].heightM = validHeight(heightM);
+    emit routeChanged();
+}
+
+void FlightPlan::removePoint(int index)
+{
+    if (index < 0 || index >= m_route.size())
+        return;
+    m_route.removeAt(index);
+    emit routeChanged();
+}
+
+void FlightPlan::clearRoute()
+{
+    setRoutePath({});
+}
+
+void FlightPlan::setHeightM(double heightM)
+{
+    m_heightM = validHeight(heightM);
+    for (RoutePointItem &point : m_route)
+        point.heightM = m_heightM;
+    emit routeChanged();
+}
+
+void FlightPlan::setSpeedMps(double speedMps)
+{
+    if (m_speedMps == validSpeed(speedMps))
+        return;
+    m_speedMps = validSpeed(speedMps);
+    emit routeChanged();
+}
+
+void FlightPlan::setReturnsHome(bool returnsHome)
+{
+    if (m_returnsHome == returnsHome)
+        return;
+    m_returnsHome = returnsHome;
+    emit routeChanged();
+}
+
+double FlightPlan::lengthM() const
+{
+    double lengthM = 0;
+    for (qsizetype i = 1; i < m_route.size(); ++i)
+        lengthM += m_route[i - 1].coordinate.distanceTo(m_route[i].coordinate);
+    return lengthM;
+}
+
+void FlightPlan::setFence(const QList<QGeoCoordinate> &corners)
+{
+    const QList<QGeoCoordinate> fence = corners.size() < 3 ? QList<QGeoCoordinate>() : corners;
+    if (m_fence == fence)
+        return;
+    m_fence = fence;
+    emit fenceChanged();
+}
+
+void FlightPlan::setHeightLimitM(int heightM)
+{
+    if (m_heightLimitM == heightM)
+        return;
+    m_heightLimitM = heightM;
+    emit heightLimitMChanged();
+}
+
+Route FlightPlan::plannedRoute() const
+{
+    Route route{.speedMps = m_speedMps, .returnsHome = m_returnsHome};
+    for (const RoutePointItem &point : m_route) {
+        route.points.push_back({.place = {point.coordinate.latitude(), point.coordinate.longitude()},
+                                .heightM = point.heightM});
+    }
+    return route;
+}
+
+void FlightPlan::setPlannedRoute(const Route &route)
+{
+    m_route.clear();
+    for (const RoutePoint &point : route.points) {
+        const QGeoCoordinate coordinate(point.place.latitudeDeg, point.place.longitudeDeg);
+        if (coordinate.isValid() && m_route.size() < kMaxPoints)
+            m_route.append({.coordinate = coordinate, .heightM = validHeight(point.heightM)});
+    }
+    if (!m_route.isEmpty())
+        m_heightM = m_route.last().heightM;
+    m_speedMps = validSpeed(route.speedMps);
+    m_returnsHome = route.returnsHome;
+    emit routeChanged();
+}
+
+void FlightPlan::updateProblems()
+{
+    QList<int> tooHigh;
+    for (qsizetype i = 0; i < m_route.size(); ++i) {
+        if (m_route[i].heightM > m_heightLimitM)
+            tooHigh.append(int(i) + 1);
+    }
+
+    QList<int> outside;
+    QList<int> crossing;
+    if (!m_fence.isEmpty()) {
+        const LocalFrame frame({m_fence.first().latitude(), m_fence.first().longitude()});
+        const auto toGround = [&frame](const QGeoCoordinate &coordinate) {
+            return frame.toGround({coordinate.latitude(), coordinate.longitude()});
+        };
+        std::vector<GroundPoint> area;
+        for (const QGeoCoordinate &corner : std::as_const(m_fence))
+            area.push_back(toGround(corner));
+        bool wasInside = false;
+        for (qsizetype i = 0; i < m_route.size(); ++i) {
+            const GroundPoint point = toGround(m_route[i].coordinate);
+            const bool inside = contains(area, point);
+            if (!inside)
+                outside.append(int(i) + 1);
+            else if (wasInside && !containsLine(area, toGround(m_route[i - 1].coordinate), point))
+                crossing.append(int(i));
+            wasInside = inside;
+        }
+    }
+
+    QStringList problems;
+    if (!tooHigh.isEmpty())
+        problems.append(tr("Above your limit of %1 m, points: %2").arg(QString::number(m_heightLimitM), listOf(tooHigh)));
+    if (!outside.isEmpty())
+        problems.append(tr("Outside the fence, points: %1").arg(listOf(outside)));
+    if (!crossing.isEmpty())
+        problems.append(tr("The route crosses the fence after points: %1").arg(listOf(crossing)));
+    if (m_problems == problems)
+        return;
+    m_problems = problems;
+    emit problemsChanged();
+}
+
+void FlightPlan::retranslate()
+{
+    updateProblems();
+}
+
+void FlightPlan::load()
+{
+    const std::optional<QJsonObject> plan = readJsonFile(filePath());
+    if (!plan) {
+        setErrorText(tr("The saved plan could not be read."));
+        return;
+    }
+    for (const QJsonValue item : (*plan)[QLatin1String("route")].toArray()) {
+        const QGeoCoordinate coordinate = coordinateFrom(item[QLatin1String("place")]);
+        const double heightM = item[QLatin1String("heightM")].toDouble(qQNaN());
+        if (coordinate.isValid() && std::isfinite(heightM))
+            m_route.append({.coordinate = coordinate, .heightM = validHeight(heightM)});
+    }
+    m_heightM = validHeight((*plan)[QLatin1String("heightM")].toDouble(m_heightM));
+    m_speedMps = validSpeed((*plan)[QLatin1String("speedMps")].toDouble());
+    m_returnsHome = (*plan)[QLatin1String("returnsHome")].toBool(true);
+    setFence(pathFrom((*plan)[QLatin1String("fence")]));
+}
+
+void FlightPlan::save()
+{
+    QJsonArray route;
+    for (const RoutePointItem &point : std::as_const(m_route)) {
+        route.append(QJsonObject{{QStringLiteral("place"), jsonOf(point.coordinate)},
+                                 {QStringLiteral("heightM"), point.heightM}});
+    }
+    const QString problem = writeJsonFile(filePath(), {
+        {QStringLiteral("version"), 1},
+        {QStringLiteral("route"), route},
+        {QStringLiteral("heightM"), m_heightM},
+        {QStringLiteral("speedMps"), m_speedMps},
+        {QStringLiteral("returnsHome"), m_returnsHome},
+        {QStringLiteral("fence"), jsonOf(m_fence)},
+    });
+    setErrorText(problem.isEmpty() ? QString() : tr("The plan could not be saved: %1").arg(problem));
+}
+
+void FlightPlan::setErrorText(const QString &text)
+{
+    if (m_errorText == text)
+        return;
+    m_errorText = text;
+    emit errorTextChanged();
+}

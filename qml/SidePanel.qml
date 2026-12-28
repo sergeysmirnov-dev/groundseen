@@ -13,6 +13,10 @@ Rectangle {
 
     required property FlightReplay flight
     required property CoverageCheck coverage
+    required property FlightPlan plan
+
+    // The plan needs no flight.
+    readonly property bool planOpen: tabs.currentIndex === 3
 
     signal eventSelected(int index)
     signal gapSelected(int index)
@@ -20,9 +24,13 @@ Rectangle {
     signal editingFinished()
     signal markerSelected(int index)
     signal markerEditRequested(int index)
+    signal planOpened()
+    signal routeRequested()
+    signal fenceRequested()
+    signal routePointSelected(int index)
 
     color: Theme.panel
-    implicitWidth: 300
+    implicitWidth: 320
 
     component PanelTab: TabButton {
         id: tab
@@ -60,6 +68,8 @@ Rectangle {
             PanelTab {
                 objectName: "eventsTab"
                 text: qsTr("Events")
+                // The longest words in Russian; the other tabs share the rest.
+                width: implicitWidth
             }
             PanelTab {
                 objectName: "coverageTab"
@@ -70,9 +80,13 @@ Rectangle {
                 text: qsTr("Markers")
             }
             PanelTab {
+                objectName: "planTab"
+                text: qsTr("Plan")
+                onClicked: root.planOpened()
+            }
+            PanelTab {
                 objectName: "messagesTab"
                 text: qsTr("Messages")
-                // The longest word in Russian; the other tabs share the rest.
                 width: implicitWidth
             }
         }
@@ -220,6 +234,14 @@ Rectangle {
                         }
                     }
                 }
+            }
+
+            PlanPanel {
+                plan: root.plan
+                onRouteRequested: root.routeRequested()
+                onFenceRequested: root.fenceRequested()
+                onPointSelected: index => root.routePointSelected(index)
+                onEditingFinished: root.editingFinished()
             }
 
             // Everything the autopilot reported. The list follows the time cursor.

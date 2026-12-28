@@ -28,28 +28,6 @@ ScrollView {
     // Even an empty bar would take the clicks at the bottom of the panel.
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-    component Heading: Label {
-        color: Theme.textMuted
-        font.pixelSize: Theme.fontSmall
-        elide: Text.ElideRight
-        Layout.fillWidth: true
-        Layout.topMargin: Theme.spacing / 2
-    }
-
-    component NumberField: SpinBox {
-        editable: true
-        Keys.onReturnPressed: root.editingFinished()
-        Keys.onEnterPressed: root.editingFinished()
-        Layout.fillWidth: true
-    }
-
-    component Note: Label {
-        color: Theme.textMuted
-        font.pixelSize: Theme.fontSmall
-        wrapMode: Text.Wrap
-        Layout.fillWidth: true
-    }
-
     component ResultRow: RowLayout {
         id: resultRow
 
@@ -82,7 +60,7 @@ ScrollView {
         visible: root.flight.loaded
         spacing: Theme.spacing / 2
 
-        Heading {
+        PanelHeading {
             text: qsTr("The camera looked")
         }
         ComboBox {
@@ -112,13 +90,13 @@ ScrollView {
             }
             Layout.fillWidth: true
         }
-        Note {
+        PanelNote {
             visible: !root.confirmed
             text: qsTr("The log has no camera angles. Choose only what you know for sure: "
                        + "the filmed area depends on it.")
         }
 
-        Heading {
+        PanelHeading {
             text: qsTr("Horizontal view angle in video mode, °")
         }
         CheckBox {
@@ -129,8 +107,9 @@ ScrollView {
             checked: root.coverage.fovFromLog
             onToggled: root.coverage.fovFromLog = checked
         }
-        NumberField {
+        PanelNumber {
             objectName: "fovBox"
+            onFinished: root.editingFinished()
             visible: !root.coverage.fovInLog || !root.coverage.fovFromLog
             from: 1
             to: 170
@@ -138,7 +117,7 @@ ScrollView {
             onValueModified: root.coverage.horizontalFovDeg = value
         }
 
-        Heading {
+        PanelHeading {
             text: qsTr("Video size, pixels")
         }
         ComboBox {
@@ -172,11 +151,12 @@ ScrollView {
             Layout.fillWidth: true
         }
 
-        Heading {
+        PanelHeading {
             text: qsTr("Required detail, cm per pixel")
         }
-        NumberField {
+        PanelNumber {
             objectName: "detailBox"
+            onFinished: root.editingFinished()
             // Tenths of a centimetre: the box works with whole numbers.
             from: 1
             to: 1000
@@ -191,7 +171,7 @@ ScrollView {
             }
             onValueModified: root.coverage.requiredCmPerPixel = value / 10
         }
-        Note {
+        PanelNote {
             text: qsTr("For example, 1 cm to find cracks or 5 cm to notice a person.")
         }
 
@@ -214,11 +194,11 @@ ScrollView {
             }
         }
 
-        Note {
+        PanelNote {
             visible: root.coverage.busy
             text: qsTr("Calculating…")
         }
-        Heading {
+        PanelHeading {
             visible: root.coverage.available
             text: root.hasSite ? qsTr("Site, %1").arg(Theme.area(root.areaM2)) : qsTr("Filmed area")
         }
@@ -258,12 +238,12 @@ ScrollView {
             name: qsTr("Never in the frame")
             areaM2: root.coverage.missedM2
         }
-        Note {
+        PanelNote {
             visible: root.coverage.available && !root.hasSite
             text: qsTr("Outline the site to see what was missed.")
         }
 
-        Heading {
+        PanelHeading {
             visible: gapView.count > 0
             text: qsTr("Gaps, the largest first")
         }
@@ -302,15 +282,15 @@ ScrollView {
             }
         }
 
-        Note {
+        PanelNote {
             visible: root.confirmed && root.coverage.withoutPositionS >= 1
             text: qsTr("%1 s without coordinates are not counted.").arg(Math.round(root.coverage.withoutPositionS))
         }
-        Note {
+        PanelNote {
             visible: root.confirmed && root.coverage.withoutAngleS >= 1
             text: qsTr("%1 s without a camera angle are not counted.").arg(Math.round(root.coverage.withoutAngleS))
         }
-        Note {
+        PanelNote {
             visible: root.coverage.available
             text: qsTr("The camera is considered on for the whole flight. Trees, shadows and blur are not known "
                        + "from telemetry.")

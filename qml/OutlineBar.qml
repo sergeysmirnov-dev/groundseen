@@ -5,12 +5,15 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-// Shown above the map while the user outlines the site.
+// Shown above the map while the user draws an area or a line.
 Pane {
     id: root
 
     objectName: "outlineBar"
     property int cornerCount: 0
+    // A line has two points or more, an area three corners.
+    property bool closed: true
+    readonly property bool complete: cornerCount >= (closed ? 3 : 2)
 
     signal undoRequested()
     signal finishRequested()
@@ -22,8 +25,10 @@ Pane {
         spacing: Theme.spacing / 2
 
         Label {
-            text: root.cornerCount < 3 ? qsTr("Click the corners of the site")
-                                                 : qsTr("Click the first corner or press Enter to finish")
+            text: root.closed ? (root.complete ? qsTr("Click the first corner or press Enter to finish")
+                                               : qsTr("Click the corners of the area"))
+                              : (root.complete ? qsTr("Click the next point or press Enter to finish")
+                                               : qsTr("Click the points one after another"))
             Layout.leftMargin: Theme.spacing / 2
             Layout.rightMargin: Theme.spacing / 2
         }
@@ -37,7 +42,7 @@ Pane {
             objectName: "finishOutlineButton"
             focusPolicy: Qt.TabFocus
             text: qsTr("Done")
-            enabled: root.cornerCount > 2
+            enabled: root.complete
             onClicked: root.finishRequested()
         }
         Button {

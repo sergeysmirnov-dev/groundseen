@@ -13,6 +13,7 @@ FocusScope {
 
     required property FlightReplay flight
     required property CoverageCheck coverage
+    required property FlightPlan plan
     required property LiveLink link
     required property MapOptions mapOptions
     required property Language language
@@ -64,6 +65,10 @@ FocusScope {
         flight.seek(timeS)
         if (coordinate.isValid)
             map.showCoordinate(coordinate)
+    }
+
+    function showPlan() {
+        map.showPath(plan.routePath.concat(plan.fence))
     }
 
     function showEvent(index: int) {
@@ -216,6 +221,7 @@ FocusScope {
         function onCodeChanged() {
             root.flight.retranslate()
             trackColors.retranslate()
+            root.plan.retranslate()
         }
     }
 
@@ -245,8 +251,11 @@ FocusScope {
             spacing: 1
 
             SidePanel {
+                id: sidePanel
+
                 flight: root.flight
                 coverage: root.coverage
+                plan: root.plan
                 Layout.fillHeight: true
                 onEventSelected: index => root.showEvent(index)
                 onEditingFinished: root.takeFocus()
@@ -260,8 +269,24 @@ FocusScope {
                 onMarkerEditRequested: index => markerDialog.edit(index)
                 onOutlineRequested: {
                     root.coverage.clearPlace()
-                    map.startOutline()
+                    map.startOutline(FlightMap.Site)
                     root.takeFocus()
+                }
+                onPlanOpened: {
+                    if (!root.flight.loaded)
+                        root.showPlan()
+                }
+                onRouteRequested: {
+                    map.startOutline(FlightMap.Route)
+                    root.takeFocus()
+                }
+                onFenceRequested: {
+                    map.startOutline(FlightMap.Fence)
+                    root.takeFocus()
+                }
+                onRoutePointSelected: index => {
+                    root.mapFollows = false
+                    map.showCoordinate(root.plan.route[index].coordinate)
                 }
             }
             ColumnLayout {
@@ -297,7 +322,18 @@ FocusScope {
                     attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
                     onMarkerClicked: index => root.showEvent(index)
                     onPlaceMarkerClicked: index => root.showMarker(index)
-                    onOutlineFinished: corners => root.coverage.notes.site = corners
+                    routePath: root.plan.routePath
+                    fence: root.plan.fence
+                    planVisible: root.mapOptions.planVisible
+                    onRoutePointMoved: (index, coordinate) => root.plan.movePoint(index, coordinate)
+                    onOutlineFinished: (drawing, corners) => {
+                        if (drawing === FlightMap.Route)
+                            root.plan.routePath = corners
+                        else if (drawing === FlightMap.Fence)
+                            root.plan.fence = corners
+                        else
+                            root.coverage.notes.site = corners
+                    }
                     onClicked: root.takeFocus()
                     onDragged: root.mapFollows = false
                     onPlaceClicked: coordinate => {
@@ -401,7 +437,8 @@ FocusScope {
 
                     Pane {
                         anchors.centerIn: parent
-                        visible: !root.flight.loaded || root.flight.loading || root.flight.errorText !== ""
+                        visible: root.flight.loading || root.flight.errorText !== ""
+                            || (!root.flight.loaded && (root.flight.live || !sidePanel.planOpen))
                         padding: Theme.spacing * 2
                         z: 1
 

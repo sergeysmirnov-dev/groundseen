@@ -76,6 +76,11 @@ Popup {
                 checked: root.options.cameraFrameVisible
                 onToggled: root.options.cameraFrameVisible = checked
             }
+            Layer {
+                text: qsTr("Plan")
+                checked: root.options.planVisible
+                onToggled: root.options.planVisible = checked
+            }
         }
 
         Heading {

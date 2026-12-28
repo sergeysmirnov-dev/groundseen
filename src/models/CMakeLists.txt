@@ -20,10 +20,14 @@ qt_add_qml_module(groundseen_models
         flight_loader.h
         flight_notes.cpp
         flight_notes.h
+        flight_plan.cpp
+        flight_plan.h
         flight_replay.cpp
         flight_replay.h
         flight_report.cpp
         flight_report.h
+        json_file.cpp
+        json_file.h
         language.cpp
         language.h
         live_link.cpp

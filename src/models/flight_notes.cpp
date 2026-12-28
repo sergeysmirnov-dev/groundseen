@@ -3,32 +3,13 @@
 
 #include "models/flight_notes.h"
 
-#include <QDir>
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include "models/json_file.h"
+
 #include <QMetaEnum>
-#include <QSaveFile>
 #include <QStandardPaths>
 
 #include <algorithm>
 #include <cmath>
-
-namespace {
-
-QJsonArray toJson(const QGeoCoordinate &coordinate)
-{
-    return {coordinate.latitude(), coordinate.longitude()};
-}
-
-// Returns an invalid coordinate when the value is broken.
-QGeoCoordinate coordinateFrom(const QJsonValue &value)
-{
-    return QGeoCoordinate(value[0].toDouble(qQNaN()), value[1].toDouble(qQNaN()));
-}
-
-} // namespace
 
 FlightNotes::FlightNotes(QObject *parent) : QObject(parent) {}
 
@@ -124,20 +105,12 @@ void FlightNotes::load()
     m_markers.clear();
     setErrorText({});
 
-    QFile file(filePath());
-    if (file.exists()) {
-        const bool opened = file.open(QIODevice::ReadOnly);
-        const QJsonObject notes = QJsonDocument::fromJson(file.readAll()).object();
-        file.close();
-        if (!opened || notes.isEmpty()) {
-            // Keeps the broken file: the next change would write over it.
-            QFile::rename(file.fileName(), file.fileName() + QStringLiteral(".broken"));
-            setErrorText(tr("The notes for this flight could not be read."));
-        }
-        for (const QJsonValue corner : notes[QLatin1String("site")].toArray()) {
-            if (const QGeoCoordinate coordinate = coordinateFrom(corner); coordinate.isValid())
-                m_site.append(coordinate);
-        }
+    const std::optional<QJsonObject> saved = readJsonFile(filePath());
+    if (!saved)
+        setErrorText(tr("The notes for this flight could not be read."));
+    if (saved && !saved->isEmpty()) {
+        const QJsonObject &notes = *saved;
+        m_site = pathFrom(notes[QLatin1String("site")]);
         if (m_site.size() < 3)
             m_site.clear();
         const QByteArray direction = notes[QLatin1String("cameraDirection")].toString().toLatin1();
@@ -169,29 +142,23 @@ void FlightNotes::save()
     if (path.isEmpty())
         return;
 
-    QJsonArray site;
-    for (const QGeoCoordinate &corner : std::as_const(m_site))
-        site.append(toJson(corner));
     QJsonArray markers;
     for (const MarkerItem &marker : std::as_const(m_markers)) {
         markers.append(QJsonObject{{QStringLiteral("timeS"), marker.timeS},
-                                   {QStringLiteral("place"), toJson(marker.coordinate)},
+                                   {QStringLiteral("place"), jsonOf(marker.coordinate)},
                                    {QStringLiteral("name"), marker.name},
                                    {QStringLiteral("note"), marker.note}});
     }
     const QJsonObject notes{
         {QStringLiteral("version"), 1},
-        {QStringLiteral("site"), site},
+        {QStringLiteral("site"), jsonOf(m_site)},
         {QStringLiteral("cameraDirection"),
          QString::fromLatin1(QMetaEnum::fromType<CameraDirection>().valueToKey(m_cameraDirection))},
         {QStringLiteral("markers"), markers},
     };
 
-    QDir().mkpath(QFileInfo(path).path());
-    QSaveFile file(path);
-    const bool saved = file.open(QIODevice::WriteOnly) && file.write(QJsonDocument(notes).toJson()) > 0
-        && file.commit();
-    setErrorText(saved ? QString() : tr("The notes could not be saved: %1").arg(file.errorString()));
+    const QString problem = writeJsonFile(path, notes);
+    setErrorText(problem.isEmpty() ? QString() : tr("The notes could not be saved: %1").arg(problem));
 }
 
 void FlightNotes::setErrorText(const QString &text)

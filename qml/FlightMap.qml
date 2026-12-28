@@ -39,17 +39,29 @@ BaseMap {
     property bool cameraFrameVisible: true
     property bool placesVisible: true
 
-    // The user is outlining a site: clicks add corners. The editor itself stays inside,
+    // The plan of the next flight.
+    property var routePath: []
+    property var fence: []
+    property bool planVisible: true
+
+    // What the user draws on the map.
+    enum Drawing { Site, Route, Fence }
+    property int drawing: FlightMap.Site
+
+    // The user is drawing: clicks add corners. The editor itself stays inside,
     // because the debug build of Qt 6.12.1 may stop when another file reads its properties.
     readonly property bool outlining: editor.active
 
     signal markerClicked(int index)
     signal placeClicked(var coordinate)
     signal placeMarkerClicked(int index)
-    signal outlineFinished(var corners)
+    signal outlineFinished(int drawing, var corners)
+    signal routePointMoved(int index, var coordinate)
 
-    function startOutline() {
-        editor.start()
+    // A route goes on from its points, an area starts again.
+    function startOutline(what: int) {
+        drawing = what
+        editor.start(what !== FlightMap.Route, what === FlightMap.Route ? routePath : [])
     }
 
     function cancelOutline() {
@@ -88,7 +100,7 @@ BaseMap {
         id: editor
 
         view: root
-        onFinished: corners => root.outlineFinished(corners)
+        onFinished: corners => root.outlineFinished(root.drawing, corners)
     }
 
     OutlineBar {
@@ -97,6 +109,7 @@ BaseMap {
         anchors.topMargin: Theme.spacing
         visible: editor.active
         cornerCount: editor.corners.length
+        closed: editor.closed
         onUndoRequested: editor.removeCorner()
         onFinishRequested: editor.finish()
         onCancelRequested: editor.cancel()
@@ -115,10 +128,85 @@ BaseMap {
         id: siteItem
 
         path: root.site
-        visible: root.coverageVisible && root.site.length > 2 && !editor.active
+        visible: root.coverageVisible && root.site.length > 2 && !(editor.active && root.drawing === FlightMap.Site)
         color: "transparent"
         border.width: 2
         border.color: "#202020"
+    }
+
+    MapPolygon {
+        id: fenceItem
+
+        path: root.fence
+        visible: root.planVisible && root.fence.length > 2 && !(editor.active && root.drawing === FlightMap.Fence)
+        color: "transparent"
+        border.width: 3
+        border.color: Theme.fence
+    }
+
+    MapPolyline {
+        id: routeItem
+
+        path: root.routePath
+        visible: root.planVisible && root.routePath.length > 1 && !(editor.active && root.drawing === FlightMap.Route)
+        line.width: 3
+        line.color: Theme.route
+    }
+
+    MapItemView {
+        id: routePointView
+
+        // A number, not the list: a point must not disappear while it is dragged.
+        model: root.routePath.length
+        delegate: MapQuickItem {
+            id: routePoint
+
+            required property int index
+
+            function follow() {
+                coordinate = Qt.binding(() => root.routePath[index] ?? QtPositioning.coordinate())
+            }
+
+            visible: routeItem.visible
+            anchorPoint: Qt.point(11, 11)
+            z: 1
+            Component.onCompleted: follow()
+
+            sourceItem: Rectangle {
+                objectName: "routePointSign"
+                width: 22
+                height: 22
+                radius: 11
+                color: Theme.route
+                border.color: Theme.background
+                border.width: 2
+
+                Text {
+                    anchors.centerIn: parent
+                    text: routePoint.index + 1
+                    color: Theme.background
+                    font.pixelSize: 11
+                    font.bold: true
+                }
+                HoverHandler {
+                    cursorShape: Qt.SizeAllCursor
+                }
+            }
+
+            DragHandler {
+                enabled: !root.outlining
+                // Starts before the map and does not give the movement away, or the map would
+                // slide away afterwards.
+                dragThreshold: 2
+                grabPermissions: PointerHandler.TakeOverForbidden
+                onActiveChanged: {
+                    if (active)
+                        return
+                    root.routePointMoved(routePoint.index, routePoint.coordinate)
+                    routePoint.follow()
+                }
+            }
+        }
     }
 
     MapPolygon {
@@ -314,12 +402,15 @@ BaseMap {
         // The view is not a Map itself, so its overlays have to be added by hand.
         map.addMapItem(coverageItem)
         map.addMapItem(siteItem)
+        map.addMapItem(fenceItem)
         map.addMapItem(frameItem)
+        map.addMapItem(routeItem)
         map.addMapItemView(edgeView)
         map.addMapItemView(pieceView)
         map.addMapItem(tailItem)
         map.addMapItemView(markerView)
         map.addMapItemView(placeView)
+        map.addMapItemView(routePointView)
         map.addMapItem(vehicleItem)
         map.addMapItem(placeItem)
     }

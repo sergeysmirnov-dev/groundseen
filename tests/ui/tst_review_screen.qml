@@ -33,6 +33,12 @@ Item {
         id: options
     }
 
+    FlightPlan {
+        id: flightPlan
+
+        heightLimitM: replay.altitudeLimitM
+    }
+
     LiveLink {
         id: liveLink
 
@@ -51,6 +57,7 @@ Item {
         anchors.fill: parent
         flight: replay
         coverage: coverageCheck
+        plan: flightPlan
         link: liveLink
         mapOptions: options
         language: speech
@@ -62,11 +69,15 @@ Item {
 
         function init() {
             failOnWarning(/QPainterPath|TypeError|ReferenceError|Unable to assign/)
+            replay.finishLive() // left by a failed test
             replay.open(Qt.resolvedUrl("../data/survey_flight.tlog"))
             tryCompare(replay, "loading", false)
             verify(replay.loaded)
             replay.playbackSpeed = 1
             flightNotes.site = []
+            flightPlan.clearRoute()
+            flightPlan.fence = []
+            flightPlan.heightM = 40
             while (flightNotes.markers.length > 0)
                 flightNotes.removeMarker(0)
             coverageCheck.clearPlace()
@@ -98,7 +109,7 @@ Item {
             verify(!now.visible)
             mouseDrag(map, 400, 200, 120, 60)
             tryVerify(() => follow.visible)
-            const center = map.map.center
+            const center = copyOf(map.map.center)
             drone.flyUntil(replay, 62)
             compare(map.map.center, center)
             compare(replay.positionS, 62)
@@ -323,6 +334,11 @@ Item {
             verify(replay.loaded)
         }
 
+        // A coordinate read from an object changes together with the object.
+        function copyOf(coordinate) {
+            return QtPositioning.coordinate(coordinate.latitude, coordinate.longitude, coordinate.altitude)
+        }
+
         // Metres from the takeoff point, like in tools/flight_sim.py.
         function mapPoint(eastM: real, northM: real): point {
             return findChild(screen, "flightMap").map.fromCoordinate(
@@ -404,6 +420,50 @@ Item {
             keyClick(Qt.Key_Escape)
             verify(!map.outlining)
             compare(flightNotes.site.length, 3) // the old site stays
+        }
+
+        function test_routeIsDrawnAndEdited() {
+            clickItem("planTab")
+            clickItem("drawRouteButton")
+            clickMap(-100, 0)
+            clickMap(0, 50)
+            clickMap(100, 0)
+            keyClick(Qt.Key_Return)
+            compare(flightPlan.route.length, 3)
+            compare(flightPlan.route[1].heightM, 40)
+            verify(!coverageCheck.place.coordinate.isValid)
+
+            // Only the dragged point moves, and the map stays.
+            const map = findChild(screen, "flightMap")
+            const center = copyOf(map.map.center)
+            const last = flightPlan.route[2].coordinate
+            const from = mapPoint(0, 50)
+            mouseDrag(map, from.x, from.y, 0, -20)
+            tryVerify(() => flightPlan.route[1].coordinate.latitude > -35.3633 + 52 / 111320)
+            compare(flightPlan.route[2].coordinate, last)
+            wait(300) // the map would still slide
+            compare(map.map.center, center)
+
+            clickItem("removePointButton")
+            compare(flightPlan.route.length, 2)
+            flightPlan.setPointHeight(1, 60)
+            clickItem("drawRouteButton") // goes on from the last point
+            clickMap(100, -50)
+            keyClick(Qt.Key_Return)
+            compare(flightPlan.route.map(point => point.heightM), [40, 60, 40])
+
+            clickItem("drawFenceButton")
+            clickMap(-150, -30)
+            clickMap(150, -30)
+            clickMap(150, 85)
+            clickMap(-150, 85)
+            keyClick(Qt.Key_Return)
+            compare(flightPlan.fence.length, 4)
+            compare(flightPlan.problems.length, 1) // the last point is outside
+            clickItem("clearRouteButton")
+            compare(flightPlan.problems.length, 0)
+            clickItem("clearFenceButton")
+            compare(flightPlan.fence.length, 0)
         }
 
         function test_placeShowsMomentsAndSeeks() {

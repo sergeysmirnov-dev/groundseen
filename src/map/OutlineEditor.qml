@@ -6,25 +6,28 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtLocation
 
-// Draws an area corner by corner. The owner passes map clicks to addCorner().
+// Draws an area or a line point by point. The owner passes map clicks to addCorner().
 QtObject {
     id: root
 
     required property MapView view
     property bool active: false
+    property bool closed: true
     property var corners: []
     property color color: "#e8590c"
 
     signal finished(var corners)
 
-    function start() {
-        corners = []
+    // Goes on from the given points.
+    function start(isClosed: bool, first: var) {
+        closed = isClosed
+        corners = first
         active = true
     }
 
     function addCorner(coordinate) {
         // A click on the first corner closes the area.
-        if (corners.length >= 3) {
+        if (closed && corners.length >= 3) {
             const first = view.map.fromCoordinate(corners[0], false)
             const click = view.map.fromCoordinate(coordinate, false)
             if (Math.hypot(first.x - click.x, first.y - click.y) < 12) {
@@ -40,7 +43,7 @@ QtObject {
     }
 
     function finish() {
-        if (!active || corners.length < 3)
+        if (!active || corners.length < (closed ? 3 : 2))
             return
         active = false
         finished(corners)
@@ -54,7 +57,7 @@ QtObject {
 
     readonly property MapPolyline outline: MapPolyline {
         // Drawn closed as soon as there is an area to see.
-        path: root.corners.length > 2 ? root.corners.concat([root.corners[0]]) : root.corners
+        path: root.closed && root.corners.length > 2 ? root.corners.concat([root.corners[0]]) : root.corners
         line.width: 2
         line.color: root.color
         z: 2
