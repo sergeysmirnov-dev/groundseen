@@ -313,6 +313,14 @@ FocusScope {
                     map.startOutline(FlightMap.Fence)
                     root.takeFocus()
                 }
+                onLineRequested: {
+                    map.startOutline(FlightMap.Line)
+                    root.takeFocus()
+                }
+                onLineSelected: index => {
+                    root.mapFollows = false
+                    map.showPath(root.plan.lines[index].path)
+                }
                 onRoutePointSelected: index => {
                     root.mapFollows = false
                     map.showCoordinate(root.plan.route[index].coordinate)
@@ -353,6 +361,7 @@ FocusScope {
                     onPlaceMarkerClicked: index => root.showMarker(index)
                     routePath: root.plan.routePath
                     fence: root.plan.fence
+                    lines: root.plan.lines
                     planVisible: root.mapOptions.planVisible
                     onRoutePointMoved: (index, coordinate) => root.plan.movePoint(index, coordinate)
                     onOutlineFinished: (drawing, corners) => {
@@ -360,6 +369,8 @@ FocusScope {
                             root.plan.routePath = corners
                         else if (drawing === FlightMap.Fence)
                             root.plan.fence = corners
+                        else if (drawing === FlightMap.Line)
+                            root.plan.addLine(corners)
                         else
                             root.coverage.notes.site = corners
                     }

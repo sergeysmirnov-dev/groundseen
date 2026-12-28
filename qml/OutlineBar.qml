@@ -13,6 +13,8 @@ Pane {
     property int cornerCount: 0
     // A line has two points or more, an area three corners.
     property bool closed: true
+    // Of a line, for measuring.
+    property real lengthM: 0
     readonly property bool complete: cornerCount >= (closed ? 3 : 2)
 
     signal undoRequested()
@@ -30,6 +32,13 @@ Pane {
                               : (root.complete ? qsTr("Click the next point or press Enter to finish")
                                                : qsTr("Click the points one after another"))
             Layout.leftMargin: Theme.spacing / 2
+            Layout.rightMargin: Theme.spacing / 2
+        }
+        Label {
+            objectName: "drawnLength"
+            visible: !root.closed && root.complete
+            text: Theme.distance(root.lengthM)
+            font.bold: true
             Layout.rightMargin: Theme.spacing / 2
         }
         Button {

@@ -25,8 +25,26 @@ public:
     bool operator==(const RoutePointItem &) const = default;
 };
 
-// The next flight: a route and an area that the drone must not leave. It does not belong to a
-// recording. Saved after every change, so it is still there the next time.
+// Something on the ground that the user drew or read from a file: a road, a pipeline, a border.
+struct PlanLineItem {
+    Q_GADGET
+    QML_VALUE_TYPE(planLineItem)
+    Q_PROPERTY(QString name MEMBER name)
+    Q_PROPERTY(QList<QGeoCoordinate> path MEMBER path)
+    Q_PROPERTY(bool closed MEMBER closed)
+    Q_PROPERTY(double lengthM READ lengthM)
+
+public:
+    QString name;
+    QList<QGeoCoordinate> path;
+    bool closed = false; // the border of an area
+
+    double lengthM() const;
+    bool operator==(const PlanLineItem &) const = default;
+};
+
+// The next flight: a route, an area that the drone must not leave and lines on the ground. It
+// does not belong to a recording. Saved after every change, so it is still there the next time.
 class FlightPlan : public QObject
 {
     Q_OBJECT
@@ -44,6 +62,8 @@ class FlightPlan : public QObject
     // Corners, empty when there is no fence.
     Q_PROPERTY(QList<QGeoCoordinate> fence READ fence WRITE setFence NOTIFY fenceChanged)
 
+    Q_PROPERTY(QList<PlanLineItem> lines READ lines NOTIFY linesChanged)
+
     Q_PROPERTY(int heightLimitM READ heightLimitM WRITE setHeightLimitM NOTIFY heightLimitMChanged)
     // What is wrong with the plan, for the user.
     Q_PROPERTY(QStringList problems READ problems NOTIFY problemsChanged)
@@ -56,6 +76,9 @@ public:
     Q_INVOKABLE void setPointHeight(int index, double heightM);
     Q_INVOKABLE void removePoint(int index);
     Q_INVOKABLE void clearRoute();
+    Q_INVOKABLE void addLine(const QList<QGeoCoordinate> &path, const QString &name = {}, bool closed = false);
+    Q_INVOKABLE void renameLine(int index, const QString &name);
+    Q_INVOKABLE void removeLine(int index);
     // Writes the texts again in the current language.
     Q_INVOKABLE void retranslate();
 
@@ -74,6 +97,8 @@ public:
     QList<QGeoCoordinate> fence() const { return m_fence; }
     void setFence(const QList<QGeoCoordinate> &corners);
 
+    QList<PlanLineItem> lines() const { return m_lines; }
+
     int heightLimitM() const { return m_heightLimitM; }
     void setHeightLimitM(int heightM);
     QStringList problems() const { return m_problems; }
@@ -85,6 +110,7 @@ public:
 signals:
     void routeChanged();
     void fenceChanged();
+    void linesChanged();
     void heightLimitMChanged();
     void problemsChanged();
     void errorTextChanged();
@@ -100,6 +126,7 @@ private:
     double m_speedMps = 0;
     bool m_returnsHome = true;
     QList<QGeoCoordinate> m_fence;
+    QList<PlanLineItem> m_lines;
     int m_heightLimitM = 120;
     QStringList m_problems;
     QString m_errorText;

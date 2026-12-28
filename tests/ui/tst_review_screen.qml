@@ -78,6 +78,8 @@ Item {
             flightPlan.clearRoute()
             flightPlan.fence = []
             flightPlan.heightM = 40
+            while (flightPlan.lines.length > 0)
+                flightPlan.removeLine(0)
             while (flightNotes.markers.length > 0)
                 flightNotes.removeMarker(0)
             coverageCheck.clearPlace()
@@ -464,6 +466,32 @@ Item {
             compare(flightPlan.problems.length, 0)
             clickItem("clearFenceButton")
             compare(flightPlan.fence.length, 0)
+        }
+
+        function test_lineIsMeasured() {
+            clickItem("planTab")
+            clickItem("drawLineButton")
+            clickMap(-100, 0)
+            const length = findChild(screen, "drawnLength")
+            verify(!length.visible)
+            clickMap(100, 0)
+            verify(length.visible)
+            fuzzyCompare(parseInt(length.text), 200, 2)
+            keyClick(Qt.Key_Return)
+            compare(flightPlan.lines.length, 1)
+
+            clickItem("lineNameField")
+            for (const key of "Road")
+                keyClick(key)
+            keyClick(Qt.Key_Return)
+            compare(flightPlan.lines[0].name, "Road")
+            keyClick(Qt.Key_Space)
+            verify(replay.playing)
+
+            // The rows show their own lines after another one is gone.
+            flightPlan.addLine(flightPlan.lines[0].path, "Pipe")
+            flightPlan.removeLine(0)
+            compare(findChild(screen, "lineNameField").text, "Pipe")
         }
 
         function test_placeShowsMomentsAndSeeks() {

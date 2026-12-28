@@ -36,6 +36,14 @@ double validSpeed(double speedMps)
     return std::isfinite(speedMps) ? std::clamp(speedMps, 0.0, kMaxSpeedMps) : 0;
 }
 
+double lengthOf(const QList<QGeoCoordinate> &path)
+{
+    double lengthM = 0;
+    for (qsizetype i = 1; i < path.size(); ++i)
+        lengthM += path[i - 1].distanceTo(path[i]);
+    return lengthM;
+}
+
 QString listOf(const QList<int> &numbers)
 {
     QStringList texts;
@@ -46,6 +54,11 @@ QString listOf(const QList<int> &numbers)
 
 } // namespace
 
+double PlanLineItem::lengthM() const
+{
+    return lengthOf(path) + (closed && !path.isEmpty() ? path.last().distanceTo(path.first()) : 0);
+}
+
 FlightPlan::FlightPlan(QObject *parent) : QObject(parent)
 {
     connect(this, &FlightPlan::routeChanged, this, &FlightPlan::updateProblems);
@@ -55,6 +68,7 @@ FlightPlan::FlightPlan(QObject *parent) : QObject(parent)
     updateProblems();
     connect(this, &FlightPlan::routeChanged, this, &FlightPlan::save);
     connect(this, &FlightPlan::fenceChanged, this, &FlightPlan::save);
+    connect(this, &FlightPlan::linesChanged, this, &FlightPlan::save);
 }
 
 QList<QGeoCoordinate> FlightPlan::routePath() const
@@ -134,10 +148,7 @@ void FlightPlan::setReturnsHome(bool returnsHome)
 
 double FlightPlan::lengthM() const
 {
-    double lengthM = 0;
-    for (qsizetype i = 1; i < m_route.size(); ++i)
-        lengthM += m_route[i - 1].coordinate.distanceTo(m_route[i].coordinate);
-    return lengthM;
+    return lengthOf(routePath());
 }
 
 void FlightPlan::setFence(const QList<QGeoCoordinate> &corners)
@@ -147,6 +158,30 @@ void FlightPlan::setFence(const QList<QGeoCoordinate> &corners)
         return;
     m_fence = fence;
     emit fenceChanged();
+}
+
+void FlightPlan::addLine(const QList<QGeoCoordinate> &path, const QString &name, bool closed)
+{
+    if (path.size() < (closed ? 3 : 2))
+        return;
+    m_lines.append({.name = name.trimmed(), .path = path, .closed = closed});
+    emit linesChanged();
+}
+
+void FlightPlan::renameLine(int index, const QString &name)
+{
+    if (index < 0 || index >= m_lines.size() || m_lines[index].name == name.trimmed())
+        return;
+    m_lines[index].name = name.trimmed();
+    emit linesChanged();
+}
+
+void FlightPlan::removeLine(int index)
+{
+    if (index < 0 || index >= m_lines.size())
+        return;
+    m_lines.removeAt(index);
+    emit linesChanged();
 }
 
 void FlightPlan::setHeightLimitM(int heightM)
@@ -247,6 +282,10 @@ void FlightPlan::load()
     m_speedMps = validSpeed((*plan)[QLatin1String("speedMps")].toDouble());
     m_returnsHome = (*plan)[QLatin1String("returnsHome")].toBool(true);
     setFence(pathFrom((*plan)[QLatin1String("fence")]));
+    for (const QJsonValue item : (*plan)[QLatin1String("lines")].toArray()) {
+        addLine(pathFrom(item[QLatin1String("path")]), item[QLatin1String("name")].toString(),
+                item[QLatin1String("closed")].toBool());
+    }
 }
 
 void FlightPlan::save()
@@ -256,6 +295,12 @@ void FlightPlan::save()
         route.append(QJsonObject{{QStringLiteral("place"), jsonOf(point.coordinate)},
                                  {QStringLiteral("heightM"), point.heightM}});
     }
+    QJsonArray lines;
+    for (const PlanLineItem &line : std::as_const(m_lines)) {
+        lines.append(QJsonObject{{QStringLiteral("name"), line.name},
+                                 {QStringLiteral("path"), jsonOf(line.path)},
+                                 {QStringLiteral("closed"), line.closed}});
+    }
     const QString problem = writeJsonFile(filePath(), {
         {QStringLiteral("version"), 1},
         {QStringLiteral("route"), route},
@@ -263,6 +308,7 @@ void FlightPlan::save()
         {QStringLiteral("speedMps"), m_speedMps},
         {QStringLiteral("returnsHome"), m_returnsHome},
         {QStringLiteral("fence"), jsonOf(m_fence)},
+        {QStringLiteral("lines"), lines},
     });
     setErrorText(problem.isEmpty() ? QString() : tr("The plan could not be saved: %1").arg(problem));
 }

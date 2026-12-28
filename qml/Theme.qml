@@ -23,6 +23,7 @@ QtObject {
     // The plan of the next flight on the map.
     readonly property color route: "#ff6ac1"
     readonly property color fence: "#ffd93d"
+    readonly property color line: "#00c2d1"
 
     readonly property Palette controls: Palette {
         window: root.panel

@@ -742,7 +742,7 @@
     <name>MapOptionsPanel</name>
     <message>
         <source>Show on the map</source>
-        <translation>Показывать на карте</translation>
+        <translation>Показать на карте</translation>
     </message>
     <message>
         <source>Track</source>
@@ -1188,6 +1188,46 @@
     <message>
         <source>Heights are counted from the takeoff point. The program knows nothing about trees and buildings.</source>
         <translation>Высота считается от точки взлёта. О деревьях и зданиях программа не знает.</translation>
+    </message>
+    <message>
+        <source>Lines on the map</source>
+        <translation>Линии на карте</translation>
+    </message>
+    <message>
+        <source>Draw a line or measure</source>
+        <translation>Начертить линию, измерить</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Участок</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Линия</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Show on the map</source>
+        <translation>Показать на карте</translation>
+    </message>
+    <message>
+        <source>Use as the route</source>
+        <translation>Сделать маршрутом</translation>
+    </message>
+    <message>
+        <source>Use as the fence</source>
+        <translation>Сделать границей</translation>
+    </message>
+    <message>
+        <source>Use as the site to check</source>
+        <translation>Проверить съёмку здесь</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
     </message>
     <message>
         <source>Points and their height</source>

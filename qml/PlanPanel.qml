@@ -17,12 +17,17 @@ ScrollView {
     required property PlanExchange exchange
     // A live drone that can take the plan.
     required property bool connected
+    // A site belongs to a flight.
+    required property bool hasFlight
 
     readonly property int pointCount: plan.route.length
 
     signal routeRequested()
     signal fenceRequested()
     signal pointSelected(int index)
+    signal lineRequested()
+    signal lineSelected(int index)
+    signal siteChosen(var corners)
     signal sendRouteRequested()
     signal readRouteRequested()
     signal startRouteRequested()
@@ -185,6 +190,84 @@ ScrollView {
         }
         PanelNote {
             text: qsTr("Heights are counted from the takeoff point. The program knows nothing about trees and buildings.")
+        }
+
+        PanelHeading {
+            text: qsTr("Lines on the map")
+        }
+        PlanButton {
+            objectName: "drawLineButton"
+            text: qsTr("Draw a line or measure")
+            onClicked: root.lineRequested()
+        }
+        Repeater {
+            objectName: "lineList"
+            model: root.plan.lines.length
+
+            delegate: RowLayout {
+                id: lineRow
+
+                required property int index
+                readonly property planLineItem line: root.plan.lines[index] ?? emptyLine
+                property planLineItem emptyLine
+
+                // Typing breaks a binding, so the text is set again when the line changes.
+                onLineChanged: nameField.text = line.name
+
+                spacing: Theme.spacing / 2
+
+                TextField {
+                    id: nameField
+
+                    objectName: "lineNameField"
+                    placeholderText: lineRow.line.closed ? qsTr("Area") : qsTr("Line")
+                    onEditingFinished: root.plan.renameLine(lineRow.index, text)
+                    onAccepted: root.editingFinished()
+                    Layout.fillWidth: true
+                }
+                Label {
+                    text: Theme.distance(lineRow.line.lengthM)
+                }
+                ToolButton {
+                    id: lineMenuButton
+
+                    objectName: "lineMenuButton"
+                    focusPolicy: Qt.TabFocus
+                    text: "⋮"
+                    Accessible.name: qsTr("More")
+                    onClicked: lineMenu.open()
+
+                    Menu {
+                        id: lineMenu
+
+                        y: lineMenuButton.height
+
+                        MenuItem {
+                            text: qsTr("Show on the map")
+                            onTriggered: root.lineSelected(lineRow.index)
+                        }
+                        MenuItem {
+                            text: qsTr("Use as the route")
+                            onTriggered: root.plan.routePath = lineRow.line.path
+                        }
+                        MenuItem {
+                            enabled: lineRow.line.path.length > 2
+                            text: qsTr("Use as the fence")
+                            onTriggered: root.plan.fence = lineRow.line.path
+                        }
+                        MenuItem {
+                            enabled: root.hasFlight && lineRow.line.path.length > 2
+                            text: qsTr("Use as the site to check")
+                            onTriggered: root.siteChosen(lineRow.line.path)
+                        }
+                        MenuItem {
+                            objectName: "deleteLineItem"
+                            text: qsTr("Delete")
+                            onTriggered: root.plan.removeLine(lineRow.index)
+                        }
+                    }
+                }
+            }
         }
 
         PanelHeading {

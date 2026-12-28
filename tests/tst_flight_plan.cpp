@@ -38,6 +38,7 @@ private slots:
     void pointsOutsideTheFenceAreReported();
     void crossedFenceIsReported();
     void lengthFollowsThePoints();
+    void linesAreMeasuredAndSaved();
 };
 
 void TestFlightPlan::initTestCase()
@@ -184,6 +185,31 @@ void TestFlightPlan::lengthFollowsThePoints()
     QCOMPARE(plan.lengthM(), 0.0);
     plan.setRoutePath(kPath);
     QVERIFY(std::abs(plan.lengthM() - (111.2 + 78.9)) < 1);
+}
+
+void TestFlightPlan::linesAreMeasuredAndSaved()
+{
+    {
+        FlightPlan plan;
+        plan.addLine(kPath, " Road ");
+        plan.addLine(kPath, "Field", true);
+        plan.addLine(kPath.first(1));
+        plan.addLine(kPath.first(2), "two corners are not an area", true);
+        plan.addLine(kPath);
+        QCOMPARE(plan.lines().size(), 3);
+        plan.renameLine(2, "Pipe");
+        plan.removeLine(9);
+    }
+    FlightPlan plan;
+    QCOMPARE(plan.lines().size(), 3);
+    QCOMPARE(plan.lines()[0].name, "Road");
+    QCOMPARE(plan.lines()[2].name, "Pipe");
+    QVERIFY(std::abs(plan.lines()[0].lengthM() - (111.2 + 78.9)) < 1);
+    // The border of an area includes the way back to the first corner.
+    QVERIFY(plan.lines()[1].closed);
+    QVERIFY(std::abs(plan.lines()[1].lengthM() - (111.2 + 78.9 + 136.3)) < 1);
+    plan.removeLine(0);
+    QCOMPARE(plan.lines()[0].name, "Field");
 }
 
 QTEST_GUILESS_MAIN(TestFlightPlan)

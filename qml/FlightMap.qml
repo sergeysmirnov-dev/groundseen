@@ -42,10 +42,12 @@ BaseMap {
     // The plan of the next flight.
     property var routePath: []
     property var fence: []
+    // Objects with "path", "closed" and "name".
+    property alias lines: lineView.model
     property bool planVisible: true
 
     // What the user draws on the map.
-    enum Drawing { Site, Route, Fence }
+    enum Drawing { Site, Route, Fence, Line }
     property int drawing: FlightMap.Site
 
     // The user is drawing: clicks add corners. The editor itself stays inside,
@@ -58,10 +60,10 @@ BaseMap {
     signal outlineFinished(int drawing, var corners)
     signal routePointMoved(int index, var coordinate)
 
-    // A route goes on from its points, an area starts again.
+    // A route goes on from its points, everything else starts again.
     function startOutline(what: int) {
         drawing = what
-        editor.start(what !== FlightMap.Route, what === FlightMap.Route ? routePath : [])
+        editor.start(what === FlightMap.Site || what === FlightMap.Fence, what === FlightMap.Route ? routePath : [])
     }
 
     function cancelOutline() {
@@ -110,6 +112,12 @@ BaseMap {
         visible: editor.active
         cornerCount: editor.corners.length
         closed: editor.closed
+        lengthM: {
+            let sum = 0
+            for (let i = 1; i < editor.corners.length; ++i)
+                sum += editor.corners[i - 1].distanceTo(editor.corners[i])
+            return sum
+        }
         onUndoRequested: editor.removeCorner()
         onFinishRequested: editor.finish()
         onCancelRequested: editor.cancel()
@@ -142,6 +150,37 @@ BaseMap {
         color: "transparent"
         border.width: 3
         border.color: Theme.fence
+    }
+
+    MapItemView {
+        id: lineView
+
+        delegate: MapItemGroup {
+            id: drawnLine
+
+            required property planLineItem modelData
+
+            MapPolyline {
+                path: drawnLine.modelData.closed ? drawnLine.modelData.path.concat([drawnLine.modelData.path[0]])
+                                            : drawnLine.modelData.path
+                visible: root.planVisible
+                line.width: 3
+                line.color: Theme.line
+            }
+            MapQuickItem {
+                coordinate: drawnLine.modelData.path[0]
+                visible: root.planVisible && drawnLine.modelData.name !== ""
+                sourceItem: Text {
+                    text: drawnLine.modelData.name
+                    textFormat: Text.PlainText
+                    color: Theme.background
+                    style: Text.Outline
+                    styleColor: "#ffffff"
+                    font.pixelSize: Theme.fontNormal
+                    font.bold: true
+                }
+            }
+        }
     }
 
     MapPolyline {
@@ -404,6 +443,7 @@ BaseMap {
         map.addMapItem(siteItem)
         map.addMapItem(fenceItem)
         map.addMapItem(frameItem)
+        map.addMapItemView(lineView)
         map.addMapItem(routeItem)
         map.addMapItemView(edgeView)
         map.addMapItemView(pieceView)

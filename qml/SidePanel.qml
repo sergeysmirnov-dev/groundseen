@@ -31,6 +31,8 @@ Rectangle {
     signal routeRequested()
     signal fenceRequested()
     signal routePointSelected(int index)
+    signal lineRequested()
+    signal lineSelected(int index)
     signal sendRouteRequested()
     signal readRouteRequested()
     signal startRouteRequested()
@@ -248,6 +250,13 @@ Rectangle {
                 commands: root.commands
                 exchange: root.exchange
                 connected: root.connected
+                hasFlight: root.flight.loaded
+                onLineRequested: root.lineRequested()
+                onLineSelected: index => root.lineSelected(index)
+                onSiteChosen: corners => {
+                    root.coverage.notes.site = corners
+                    tabs.currentIndex = 1
+                }
                 onSendRouteRequested: root.sendRouteRequested()
                 onReadRouteRequested: root.readRouteRequested()
                 onStartRouteRequested: root.startRouteRequested()
