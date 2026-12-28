@@ -9,7 +9,6 @@ add_library(groundseen_coverage STATIC
     camera_view.h
     coverage_grid.cpp
     coverage_grid.h
-    ground.h
     place_history.cpp
     place_history.h
 )

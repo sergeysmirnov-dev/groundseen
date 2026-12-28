@@ -454,8 +454,11 @@ private:
                 + tr("%1 s without a camera angle are not counted.").arg(std::round(coverage.withoutAngleS));
         }
         drawParagraph(conditions);
-        drawParagraph(tr("Calculated from telemetry for flat ground: on slopes the error can be large. The "
-                         "camera is considered on for the whole flight. Trees, shadows and blur are not known."));
+        drawParagraph((coverage.groundKnown
+                           ? tr("Calculated from telemetry with ground heights from elevation files.")
+                           : tr("Calculated from telemetry for flat ground: on slopes the error can be large."))
+                      + QLatin1Char(' ')
+                      + tr("The camera is considered on for the whole flight. Trees, shadows and blur are not known."));
     }
 
     void drawMarkers()

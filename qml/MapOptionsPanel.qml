@@ -13,6 +13,7 @@ Popup {
     required property MapOptions options
 
     signal serverRequested()
+    signal elevationRequested()
 
     padding: Theme.spacing
     margins: 4 // stays inside a small window
@@ -160,6 +161,13 @@ Popup {
             focusPolicy: Qt.TabFocus
             text: qsTr("Map server…")
             onClicked: root.serverRequested()
+            Layout.fillWidth: true
+        }
+        Button {
+            objectName: "elevationButton"
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Ground heights…")
+            onClicked: root.elevationRequested()
             Layout.fillWidth: true
         }
     }

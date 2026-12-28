@@ -34,6 +34,9 @@ class MapOptions : public QObject
     Q_PROPERTY(QString tileUrl MEMBER m_tileUrl NOTIFY tileUrlChanged)
     Q_PROPERTY(QString attribution MEMBER m_attribution NOTIFY attributionChanged)
 
+    // Folder with .hgt files, the heights of the ground. Empty for flat ground.
+    Q_PROPERTY(QString elevationFolder MEMBER m_elevationFolder NOTIFY elevationFolderChanged)
+
     // A folder often has fewer zoom levels than a server.
     Q_PROPERTY(int maximumZoom READ maximumZoom NOTIFY tileUrlChanged)
 
@@ -45,6 +48,9 @@ public:
     // Address for a folder with tiles in zoom/x/y files, the usual order of map programs.
     // Empty when there are no such files.
     Q_INVOKABLE static QString tileUrlOfFolder(const QUrl &folder);
+
+    // The path to keep in elevationFolder. Empty when the folder has no .hgt files.
+    Q_INVOKABLE static QString elevationPathOf(const QUrl &folder);
 
     int maximumZoom() const;
 
@@ -61,6 +67,7 @@ signals:
     void saturationChanged();
     void tileUrlChanged();
     void attributionChanged();
+    void elevationFolderChanged();
 
 private:
     bool m_trackVisible = true;
@@ -75,4 +82,5 @@ private:
     double m_saturation = 0;
     QString m_tileUrl;
     QString m_attribution;
+    QString m_elevationFolder;
 };

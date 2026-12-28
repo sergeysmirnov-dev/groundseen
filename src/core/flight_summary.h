@@ -4,6 +4,7 @@
 #pragma once
 
 #include "core/flight_store.h"
+#include "core/geo.h"
 
 #include <optional>
 #include <span>
@@ -25,6 +26,9 @@ struct FlightSummary {
 };
 
 [[nodiscard]] FlightSummary summaryOf(const VehicleData &vehicle);
+
+// Heights in the telemetry are counted from here. Empty when the recording begins in the air.
+[[nodiscard]] std::optional<GeoPoint> takeoffPlace(const VehicleData &vehicle);
 
 enum class FlightPhase { Takeoff, Flight, Return };
 

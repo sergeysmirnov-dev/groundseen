@@ -23,7 +23,8 @@ struct CoverageGrid {
 };
 
 // The site is a polygon. Without one the grid takes everything that was in the frame.
-[[nodiscard]] CoverageGrid coverageOf(std::span<const CameraView> views, std::span<const GroundPoint> site);
+[[nodiscard]] CoverageGrid coverageOf(std::span<const CameraView> views, std::span<const GroundPoint> site,
+                                      const Ground &ground = {});
 
 // A connected part of the site that was not filmed with the required detail.
 struct CoverageGap {

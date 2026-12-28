@@ -3,11 +3,10 @@
 
 #include "coverage/camera_view.h"
 
-#include "coverage/ground.h"
-
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 namespace groundseen {
@@ -54,6 +53,76 @@ double distanceBetween(const GroundPoint &a, const GroundPoint &b)
     return std::hypot(a.eastM - b.eastM, a.northM - b.northM);
 }
 
+// Follows the straight line from a place to the camera.
+bool isHidden(const CameraView &view, const GroundPoint &place, double placeHeightM, const Ground &ground)
+{
+    // Elevation files are wrong by a few metres, and this must not hide a place.
+    constexpr double toleranceM = 5;
+    if (ground.isFlat())
+        return false;
+    const double wayM = distanceBetween(place, view.position);
+    for (double passedM = ground.stepM(); passedM < wayM; passedM += ground.stepM()) {
+        const double share = passedM / wayM;
+        const double rayM = std::lerp(placeHeightM, view.heightAboveHomeM, share);
+        if (rayM > ground.highestM())
+            return false;
+        const GroundPoint below{.eastM = std::lerp(place.eastM, view.position.eastM, share),
+                                .northM = std::lerp(place.northM, view.position.northM, share)};
+        if (ground.heightM(below) > rayM + toleranceM)
+            return true;
+    }
+    return false;
+}
+
+// Where a ray meets uneven ground. The ray must point below the horizon.
+GroundPoint hitOf(const CameraView &view, const Vector3 &ray, const Ground &ground)
+{
+    const auto isAbove = [&](double fallM) {
+        return view.heightAboveHomeM - fallM > ground.heightM(hitOf(view, ray, fallM));
+    };
+    // The ray reaches the lowest ground at the latest.
+    const double lastFallM = view.heightAboveHomeM - ground.lowestM();
+    const double slope = -ray.up / std::hypot(ray.east, ray.north);
+    const double stepM = std::clamp(slope * ground.stepM() / 2, 0.1, std::max(lastFallM, 0.1));
+    double fallM = 0;
+    while (fallM + stepM < lastFallM && isAbove(fallM + stepM))
+        fallM += stepM;
+    double endM = std::min(fallM + stepM, lastFallM);
+    for (int i = 0; i < 14; ++i) {
+        const double middleM = (fallM + endM) / 2;
+        (isAbove(middleM) ? fallM : endM) = middleM;
+    }
+    return hitOf(view, ray, endM);
+}
+
+// Corners of the part of the picture that is not too close to the horizon.
+std::vector<PicturePoint> usefulPartOf(const CameraView &view)
+{
+    const double w = view.halfWidthPx;
+    const double h = view.halfHeightPx;
+    const std::array<PicturePoint, 4> corners{{{-w, -h}, {w, -h}, {w, h}, {-w, h}}};
+
+    // How far a ray points below the lowest useful one. It changes evenly across the
+    // picture, so the limit is a straight line that cuts the frame.
+    const auto depth = [&view](const PicturePoint &point) {
+        return -rayThrough(view, point).up - kMinSlope * view.focalPx;
+    };
+    std::vector<PicturePoint> part;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const PicturePoint &a = corners[i];
+        const PicturePoint &b = corners[(i + 1) % corners.size()];
+        const double depthA = depth(a);
+        const double depthB = depth(b);
+        if (depthA >= 0)
+            part.push_back(a);
+        if ((depthA >= 0) != (depthB >= 0)) {
+            const double share = depthA / (depthA - depthB);
+            part.push_back({a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share});
+        }
+    }
+    return part;
+}
+
 } // namespace
 
 CameraAxes axesOf(double headingDeg, double pitchDeg, double rollDeg)
@@ -76,9 +145,15 @@ double focalPxOf(double horizontalFovDeg, double imageWidthPx)
     return imageWidthPx / 2 / std::tan(horizontalFovDeg * kRadiansPerDegree / 2);
 }
 
-std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place)
+std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place, const Ground &ground)
 {
-    const double heightM = view.heightAboveHomeM - groundHeightAboveHomeM(place);
+    return lookAt(view, place, ground, ground.heightM(place));
+}
+
+std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place, const Ground &ground,
+                                 double placeHeightM)
+{
+    const double heightM = view.heightAboveHomeM - placeHeightM;
     const Vector3 toPlace{.east = place.eastM - view.position.eastM,
                           .north = place.northM - view.position.northM,
                           .up = -heightM};
@@ -90,7 +165,7 @@ std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &plac
                              .y = dot(toPlace, view.axes.down) / depthM * view.focalPx};
     if (std::abs(point.x) > view.halfWidthPx || std::abs(point.y) > view.halfHeightPx)
         return std::nullopt;
-    if (heightM / depthM < kMinSlope)
+    if (heightM / depthM < kMinSlope || isHidden(view, place, placeHeightM, ground))
         return std::nullopt;
 
     // A pixel covers the ground between its ray and the rays of its neighbours. Near the
@@ -109,38 +184,43 @@ std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &plac
     };
 }
 
-std::vector<GroundPoint> footprintOf(const CameraView &view)
+std::vector<GroundPoint> footprintOf(const CameraView &view, const Ground &ground)
 {
-    const double heightM = view.heightAboveHomeM - groundHeightAboveHomeM(view.position);
-    if (heightM <= 0)
-        return {};
-
-    const double w = view.halfWidthPx;
-    const double h = view.halfHeightPx;
-    const std::array<PicturePoint, 4> corners{{{-w, -h}, {w, -h}, {w, h}, {-w, h}}};
-
-    // How far a ray points below the lowest useful one. It changes evenly across the
-    // picture, so the limit is a straight line that cuts the frame.
-    const auto depth = [&view](const PicturePoint &point) {
-        return -rayThrough(view, point).up - kMinSlope * view.focalPx;
-    };
+    const double heightM = view.heightAboveHomeM - ground.heightM(view.position);
     std::vector<GroundPoint> footprint;
-    const auto add = [&](const PicturePoint &point) {
-        footprint.push_back(hitOf(view, rayThrough(view, point), heightM));
-    };
-    for (std::size_t i = 0; i < corners.size(); ++i) {
-        const PicturePoint &a = corners[i];
-        const PicturePoint &b = corners[(i + 1) % corners.size()];
-        const double depthA = depth(a);
-        const double depthB = depth(b);
-        if (depthA >= 0)
-            add(a);
-        if ((depthA >= 0) != (depthB >= 0)) {
-            const double share = depthA / (depthA - depthB);
-            add({a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share});
-        }
+    if (heightM <= 0)
+        return footprint;
+    for (const PicturePoint &point : usefulPartOf(view)) {
+        const Vector3 ray = rayThrough(view, point);
+        footprint.push_back(ground.isFlat() ? hitOf(view, ray, heightM) : hitOf(view, ray, ground));
     }
     return footprint;
+}
+
+std::vector<GroundPoint> reachOf(const CameraView &view, const Ground &ground)
+{
+    // On uneven ground the farthest place may lie between two corners.
+    constexpr int raysPerSide = 8;
+    const std::vector<PicturePoint> part = usefulPartOf(view);
+    if (part.empty() || view.heightAboveHomeM <= ground.heightM(view.position))
+        return {};
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+    GroundPoint southWest{infinity, infinity};
+    GroundPoint northEast{-infinity, -infinity};
+    for (std::size_t i = 0; i < part.size(); ++i) {
+        const PicturePoint &a = part[i];
+        const PicturePoint &b = part[(i + 1) % part.size()];
+        for (int ray = 0; ray < raysPerSide; ++ray) {
+            const double share = double(ray) / raysPerSide;
+            const PicturePoint point{std::lerp(a.x, b.x, share), std::lerp(a.y, b.y, share)};
+            const GroundPoint hit = hitOf(view, rayThrough(view, point), ground);
+            southWest = {std::min(southWest.eastM, hit.eastM), std::min(southWest.northM, hit.northM)};
+            northEast = {std::max(northEast.eastM, hit.eastM), std::max(northEast.northM, hit.northM)};
+        }
+    }
+    const double eastM = (northEast.eastM - southWest.eastM) / 10;
+    const double northM = (northEast.northM - southWest.northM) / 10;
+    return {{southWest.eastM - eastM, southWest.northM - northM}, {northEast.eastM + eastM, northEast.northM + northM}};
 }
 
 } // namespace groundseen

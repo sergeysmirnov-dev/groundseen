@@ -73,6 +73,12 @@ QString MapOptions::tileUrlOfFolder(const QUrl &folder)
     return {};
 }
 
+QString MapOptions::elevationPathOf(const QUrl &folder)
+{
+    const QString path = folder.toLocalFile();
+    return !path.isEmpty() && !QDir(path).entryList({QStringLiteral("*.hgt")}, QDir::Files).isEmpty() ? path : QString();
+}
+
 int MapOptions::maximumZoom() const
 {
     const QString folder = folderOf(m_tileUrl);

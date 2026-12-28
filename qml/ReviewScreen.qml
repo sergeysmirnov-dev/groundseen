@@ -164,6 +164,14 @@ FocusScope {
         onClosed: root.takeFocus()
     }
 
+    ElevationDialog {
+        id: elevationDialog
+
+        anchors.centerIn: parent
+        options: root.mapOptions
+        onClosed: root.takeFocus()
+    }
+
     TrackColors {
         id: trackColors
 
@@ -448,6 +456,10 @@ FocusScope {
                                 close()
                                 serverDialog.open()
                             }
+                            onElevationRequested: {
+                                close()
+                                elevationDialog.open()
+                            }
                         }
                     }
 
@@ -512,7 +524,10 @@ FocusScope {
                         anchors.bottom: parent.bottom
                         visible: root.coverage.available
                         padding: 4
-                        text: qsTr("Flat ground assumed: on slopes the error can be large")
+                        text: root.coverage.groundKnown ? qsTr("Ground heights from files, usually exact to several metres")
+                            : root.coverage.missingElevationFile !== ""
+                              ? qsTr("Flat ground assumed: the folder has no file %1").arg(root.coverage.missingElevationFile)
+                            : qsTr("Flat ground assumed: on slopes the error can be large")
                         font.pixelSize: Theme.fontSmall
                         background: Rectangle {
                             color: Theme.panel

@@ -4,7 +4,6 @@
 #include "coverage/camera_track.h"
 
 #include "core/link_quality.h"
-#include "coverage/ground.h"
 
 namespace groundseen {
 
@@ -106,18 +105,18 @@ CameraView viewOf(const VehicleData &vehicle, const CameraSettings &settings, co
     };
 }
 
-bool isInAir(const Place &place)
+bool isInAir(const Place &place, const Ground &ground)
 {
-    return place.heightAboveHomeM - groundHeightAboveHomeM(place.position) >= kMinHeightM;
+    return place.heightAboveHomeM - ground.heightM(place.position) >= kMinHeightM;
 }
 
 } // namespace
 
 std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSettings &settings,
-                                 const LocalFrame &frame, std::int64_t timestampUs)
+                                 const LocalFrame &frame, std::int64_t timestampUs, const Ground &ground)
 {
     const std::optional<Place> place = placeAt(vehicle, frame, timestampUs);
-    if (!place || !isInAir(*place))
+    if (!place || !isInAir(*place, ground))
         return std::nullopt;
     const std::optional<CameraAxes> axes = axesAt(vehicle, settings.mount, timestampUs);
     if (!axes)
@@ -125,16 +124,22 @@ std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSetting
     return viewOf(vehicle, settings, *place, *axes, timestampUs);
 }
 
-CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings)
+LocalFrame frameOf(const VehicleData &vehicle)
+{
+    if (vehicle.positions.samples().empty())
+        return {};
+    const PositionSample &first = vehicle.positions.samples().front();
+    return LocalFrame({first.latitudeDeg, first.longitudeDeg});
+}
+
+CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings, const Ground &ground)
 {
     CameraTrack track;
     const std::optional<TimeRange> range = vehicle.timeRange();
     if (!range || vehicle.positions.samples().empty())
         return track;
 
-    const PositionSample &first = vehicle.positions.samples().front();
-    track.frame = LocalFrame({first.latitudeDeg, first.longitudeDeg});
-
+    track.frame = frameOf(vehicle);
     constexpr double stepS = double(kStepUs) / 1e6;
     for (std::int64_t timestampUs = range->startUs; timestampUs <= range->endUs; timestampUs += kStepUs) {
         const std::optional<Place> place = placeAt(vehicle, track.frame, timestampUs);
@@ -142,7 +147,7 @@ CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &sett
             track.withoutPositionS += stepS;
             continue;
         }
-        if (!isInAir(*place))
+        if (!isInAir(*place, ground))
             continue;
         if (const auto axes = axesAt(vehicle, settings.mount, timestampUs))
             track.views.push_back(viewOf(vehicle, settings, *place, *axes, timestampUs));

@@ -318,6 +318,45 @@
     </message>
 </context>
 <context>
+    <name>ElevationDialog</name>
+    <message>
+        <source>There are no .hgt files in this folder.</source>
+        <translation>В этой папке нет файлов .hgt.</translation>
+    </message>
+    <message>
+        <source>Ground heights</source>
+        <translation>Рельеф</translation>
+    </message>
+    <message>
+        <source>Folder with .hgt files</source>
+        <translation>Папка с файлами .hgt</translation>
+    </message>
+    <message>
+        <source>No folder is chosen: the ground is considered flat, as high as the takeoff point.</source>
+        <translation>Папка не выбрана: земля считается ровной, на высоте точки взлёта.</translation>
+    </message>
+    <message>
+        <source>Choose a folder…</source>
+        <translation>Выбрать папку…</translation>
+    </message>
+    <message>
+        <source>Do not use</source>
+        <translation>Не использовать</translation>
+    </message>
+    <message>
+        <source>The files have the names of their places, for example N44E020.hgt, and the format of the SRTM mission. The program downloads nothing by itself.</source>
+        <translation>Файлы называются по своему месту, например N44E020.hgt, формат как у съёмки SRTM. Сама программа ничего не скачивает.</translation>
+    </message>
+    <message>
+        <source>The heights are those of the ground or of dense forest and roofs, usually exact to several metres. They do not replace a look at the place before a flight.</source>
+        <translation>Это высота земли, а в густом лесу и на застройке высота крон и крыш. Обычная точность несколько метров. Осмотр места перед полётом они не заменяют.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+</context>
+<context>
     <name>EnableCommandsDialog</name>
     <message>
         <source>Commands to the drone</source>
@@ -634,8 +673,16 @@
         <translation>Без угла камеры: %1 с, они не учтены.</translation>
     </message>
     <message>
-        <source>Calculated from telemetry for flat ground: on slopes the error can be large. The camera is considered on for the whole flight. Trees, shadows and blur are not known.</source>
-        <translation>Рассчитано по телеметрии для ровной земли: на склонах ошибка может быть большой. Считается, что камера снимала весь полёт. Деревья, тени и смаз не учтены.</translation>
+        <source>Calculated from telemetry with ground heights from elevation files.</source>
+        <translation>Рассчитано по телеметрии с высотой земли из файлов рельефа.</translation>
+    </message>
+    <message>
+        <source>Calculated from telemetry for flat ground: on slopes the error can be large.</source>
+        <translation>Рассчитано по телеметрии для ровной земли: на склонах ошибка может быть большой.</translation>
+    </message>
+    <message>
+        <source>The camera is considered on for the whole flight. Trees, shadows and blur are not known.</source>
+        <translation>Считается, что камера работала весь полёт. Деревья, тени и смаз не учитываются.</translation>
     </message>
     <message>
         <source>Markers</source>
@@ -811,6 +858,10 @@
     <message>
         <source>Map server…</source>
         <translation>Сервер карт…</translation>
+    </message>
+    <message>
+        <source>Ground heights…</source>
+        <translation>Рельеф…</translation>
     </message>
 </context>
 <context>
@@ -1491,6 +1542,14 @@
     <message>
         <source>GPS error, estimated by the receiver</source>
         <translation>Ошибка GPS, оценка приёмника</translation>
+    </message>
+    <message>
+        <source>Ground heights from files, usually exact to several metres</source>
+        <translation>Рельеф из файлов, обычная точность несколько метров</translation>
+    </message>
+    <message>
+        <source>Flat ground assumed: the folder has no file %1</source>
+        <translation>Земля считается ровной: в папке нет файла %1</translation>
     </message>
     <message>
         <source>Flat ground assumed: on slopes the error can be large</source>

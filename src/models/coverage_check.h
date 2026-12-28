@@ -7,6 +7,7 @@
 #include "coverage/coverage_grid.h"
 #include "models/coverage_items.h"
 #include "models/flight_notes.h"
+#include "models/ground_reader.h"
 
 #include <QColor>
 #include <QGeoCoordinate>
@@ -17,6 +18,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <memory>
+#include <optional>
 
 // Shows what the camera saw during a flight: colored cells on the map, gaps in the site and
 // the moments when a place was in the frame. The slow part runs in a worker thread.
@@ -33,6 +35,12 @@ class CoverageCheck : public QObject
     Q_PROPERTY(int imageHeightPx READ imageHeightPx WRITE setImageHeightPx NOTIFY cameraChanged)
     Q_PROPERTY(double requiredCmPerPixel READ requiredCmPerPixel WRITE setRequiredCmPerPixel NOTIFY
                    requiredCmPerPixelChanged)
+
+    // Folder with .hgt files. Without them the ground is considered flat.
+    Q_PROPERTY(QString elevationFolder READ elevationFolder WRITE setElevationFolder NOTIFY elevationFolderChanged)
+    Q_PROPERTY(bool groundKnown READ isGroundKnown NOTIFY groundChanged)
+    // The file that the folder should have for this flight, but has not.
+    Q_PROPERTY(QString missingElevationFile READ missingElevationFile NOTIFY groundChanged)
 
     // What the log knows about the camera.
     Q_PROPERTY(bool anglesInLog READ anglesInLog NOTIFY flightChanged)
@@ -79,11 +87,16 @@ public:
     double requiredCmPerPixel() const { return m_requiredCmPerPixel; }
     void setRequiredCmPerPixel(double cmPerPixel);
 
+    QString elevationFolder() const { return m_elevationFolder; }
+    void setElevationFolder(const QString &folder);
+    bool isGroundKnown() const { return !m_ground->isFlat(); }
+    QString missingElevationFile() const { return m_missingElevationFile; }
+
     bool anglesInLog() const;
     bool fovInLog() const;
     FlightNotes::CameraDirection cameraDirection() const;
 
-    bool isBusy() const { return m_updatePending || (m_running && !m_growing); }
+    bool isBusy() const { return m_updatePending || m_groundPending || (m_running && !m_growing); }
     bool isAvailable() const { return !m_grid.cmPerPixel.empty(); }
     CoverageImage coverage() const { return m_coverage; }
     double detailedM2() const { return m_summary.detailedM2; }
@@ -107,6 +120,8 @@ signals:
     void flightChanged();
     void cameraChanged();
     void requiredCmPerPixelChanged();
+    void elevationFolderChanged();
+    void groundChanged();
     void directionChanged();
     void busyChanged();
     void coverageChanged();
@@ -117,6 +132,9 @@ private:
     const groundseen::VehicleData *vehicle() const;
     void followFlight();
     void followData();
+    void resetGround();
+    void requestGround();
+    void takeGround(const GroundResult &result);
     void requestUpdate();
     void update();
     void startWorker();
@@ -136,6 +154,14 @@ private:
     QList<GapItem> m_gaps;
     QList<QGeoCoordinate> m_frame;
     PlaceItem m_place;
+
+    QString m_elevationFolder;
+    GroundReader m_groundReader;
+    std::shared_ptr<const groundseen::Ground> m_ground; // shared with the worker thread too
+    QString m_missingElevationFile;
+    // The last position when the ground around the track was read.
+    std::optional<QGeoCoordinate> m_groundReadAt;
+    bool m_groundPending = false; // the result would be wrong without it
 
     bool m_updatePending = false; // waits for the event loop, so that several changes count as one
     bool m_running = false;

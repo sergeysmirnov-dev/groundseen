@@ -4,6 +4,7 @@
 #pragma once
 
 #include "core/geo.h"
+#include "core/ground.h"
 
 #include <cstdint>
 #include <optional>
@@ -49,11 +50,18 @@ struct GroundLook {
     double directionDeg = 0; // from the place to the camera, 0 is north
 };
 
-// Empty when the place is outside the frame, or seen at such a low angle that nothing can be
-// told about it.
-[[nodiscard]] std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place);
+// Empty when the place is outside the frame, hidden behind a hill, or seen at such a low angle
+// that nothing can be told about it. The size of a pixel is that on level ground.
+[[nodiscard]] std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place,
+                                               const Ground &ground = {});
+// The same when the height of the place is already known: many frames look at one place.
+[[nodiscard]] std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place,
+                                               const Ground &ground, double placeHeightM);
 
 // Corners of the ground area inside the frame. Empty when the camera sees no ground.
-[[nodiscard]] std::vector<GroundPoint> footprintOf(const CameraView &view);
+[[nodiscard]] std::vector<GroundPoint> footprintOf(const CameraView &view, const Ground &ground = {});
+
+// Two opposite corners of a rectangle with all places in the frame and a little more.
+[[nodiscard]] std::vector<GroundPoint> reachOf(const CameraView &view, const Ground &ground);
 
 } // namespace groundseen

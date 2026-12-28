@@ -3,11 +3,11 @@
 
 #include "core/flight_summary.h"
 
-#include "core/geo.h"
 #include "core/mode_spans.h"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string_view>
 
 namespace groundseen {
@@ -73,6 +73,18 @@ FlightSummary summaryOf(const VehicleData &vehicle)
         summary.batteryEndPercent = sample.remainingPercent;
     }
     return summary;
+}
+
+std::optional<GeoPoint> takeoffPlace(const VehicleData &vehicle)
+{
+    constexpr double groundM = 2;
+    if (vehicle.positions.samples().empty())
+        return std::nullopt;
+    const PositionSample &first = vehicle.positions.samples().front();
+    const MotionSample *motion = vehicle.motion.latestAt(first.timestampUs);
+    if (!motion || std::abs(motion->altitudeAboveHomeM) > groundM)
+        return std::nullopt;
+    return GeoPoint{first.latitudeDeg, first.longitudeDeg};
 }
 
 std::vector<PhaseSpan> phasesOf(const VehicleData &vehicle)

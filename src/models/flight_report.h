@@ -24,6 +24,7 @@ struct CoverageReport {
     double withoutPositionS = 0;
     double withoutAngleS = 0;
     QString cameraText;
+    bool groundKnown = false; // otherwise flat ground was assumed
 };
 
 struct FlightReport {

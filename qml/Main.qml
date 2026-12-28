@@ -34,6 +34,7 @@ Window {
         id: coverageCheck
 
         notes: flightNotes
+        elevationFolder: mapLook.elevationFolder
     }
 
     FlightPlan {
@@ -73,6 +74,7 @@ Window {
         property alias mapSaturation: mapLook.saturation
         property alias mapTileUrl: mapLook.tileUrl
         property alias mapAttribution: mapLook.attribution
+        property alias elevationFolder: mapLook.elevationFolder
     }
 
     ReviewScreen {

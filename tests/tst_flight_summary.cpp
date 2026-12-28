@@ -41,6 +41,8 @@ private slots:
     void hoveringAddsNoDistance();
     void extremesAndBatteryAreReported();
     void emptyFlightHasEmptySummary();
+    void takeoffPlaceIsTheFirstOneOnTheGround();
+    void recordingFromTheAirHasNoTakeoffPlace();
     void phasesAreFound();
     void flightWithoutReturnHasNoReturnPhase();
 };
@@ -93,6 +95,25 @@ void TestFlightSummary::emptyFlightHasEmptySummary()
     QVERIFY(!summary.maxAltitudeAboveHomeM);
     QVERIFY(!summary.batteryStartPercent);
     QVERIFY(phasesOf({}).empty());
+}
+
+void TestFlightSummary::takeoffPlaceIsTheFirstOneOnTheGround()
+{
+    VehicleData vehicle;
+    vehicle.motion.append({.timestampUs = 0, .altitudeAboveHomeM = 0.3});
+    vehicle.positions.append({0, 47, 8});
+    vehicle.motion.append({.timestampUs = kSecondUs, .altitudeAboveHomeM = 30});
+    vehicle.positions.append({kSecondUs, 47.1, 8});
+    QCOMPARE(takeoffPlace(vehicle), (GeoPoint{47, 8}));
+}
+
+void TestFlightSummary::recordingFromTheAirHasNoTakeoffPlace()
+{
+    VehicleData vehicle;
+    QVERIFY(!takeoffPlace(vehicle));
+    vehicle.motion.append({.timestampUs = 0, .altitudeAboveHomeM = 30});
+    vehicle.positions.append({0, 47, 8});
+    QVERIFY(!takeoffPlace(vehicle));
 }
 
 void TestFlightSummary::phasesAreFound()

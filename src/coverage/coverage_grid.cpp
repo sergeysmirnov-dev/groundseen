@@ -51,10 +51,10 @@ CoverageGrid emptyGrid(const Bounds &bounds)
     return grid;
 }
 
-void addView(CoverageGrid &grid, const CameraView &view, std::span<const GroundPoint> footprint)
+void addView(CoverageGrid &grid, const CameraView &view, const Ground &ground, std::span<const double> heightsM)
 {
     Bounds bounds;
-    for (const GroundPoint &corner : footprint)
+    for (const GroundPoint &corner : ground.isFlat() ? footprintOf(view) : reachOf(view, ground))
         bounds.include(corner);
     // Limits the numbers before they become integers.
     const auto cellIndex = [&grid](double offsetM, int count) {
@@ -67,10 +67,11 @@ void addView(CoverageGrid &grid, const CameraView &view, std::span<const GroundP
 
     for (int row = firstRow; row <= lastRow; ++row) {
         for (int column = firstColumn; column <= lastColumn; ++column) {
-            float &best = grid.cmPerPixel[std::size_t(row) * std::size_t(grid.columns) + std::size_t(column)];
+            const std::size_t cell = std::size_t(row) * std::size_t(grid.columns) + std::size_t(column);
+            float &best = grid.cmPerPixel[cell];
             if (std::isnan(best))
                 continue;
-            if (const auto look = lookAt(view, grid.centerOf(column, row)))
+            if (const auto look = lookAt(view, grid.centerOf(column, row), ground, heightsM[cell]))
                 best = std::min(best, float(look->cmPerPixel));
         }
     }
@@ -83,20 +84,15 @@ GroundPoint CoverageGrid::centerOf(int column, int row) const
     return {.eastM = northWest.eastM + (column + 0.5) * cellM, .northM = northWest.northM - (row + 0.5) * cellM};
 }
 
-CoverageGrid coverageOf(std::span<const CameraView> views, std::span<const GroundPoint> site)
+CoverageGrid coverageOf(std::span<const CameraView> views, std::span<const GroundPoint> site, const Ground &ground)
 {
-    std::vector<std::vector<GroundPoint>> footprints;
-    footprints.reserve(views.size());
-    for (const CameraView &view : views)
-        footprints.push_back(footprintOf(view));
-
     Bounds bounds;
     const bool hasSite = site.size() >= 3;
     if (hasSite) {
         std::ranges::for_each(site, [&bounds](const GroundPoint &corner) { bounds.include(corner); });
     } else {
-        for (const auto &footprint : footprints)
-            std::ranges::for_each(footprint, [&bounds](const GroundPoint &corner) { bounds.include(corner); });
+        for (const CameraView &view : views)
+            std::ranges::for_each(footprintOf(view, ground), [&bounds](const GroundPoint &corner) { bounds.include(corner); });
     }
 
     CoverageGrid grid = emptyGrid(bounds);
@@ -108,8 +104,14 @@ CoverageGrid coverageOf(std::span<const CameraView> views, std::span<const Groun
             }
         }
     }
-    for (std::size_t i = 0; i < views.size(); ++i)
-        addView(grid, views[i], footprints[i]);
+    std::vector<double> heightsM;
+    heightsM.reserve(grid.cmPerPixel.size());
+    for (int row = 0; row < grid.rows; ++row) {
+        for (int column = 0; column < grid.columns; ++column)
+            heightsM.push_back(ground.heightM(grid.centerOf(column, row)));
+    }
+    for (const CameraView &view : views)
+        addView(grid, view, ground, heightsM);
     return grid;
 }
 

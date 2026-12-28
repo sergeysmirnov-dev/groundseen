@@ -3,6 +3,7 @@
 
 #include "models/coverage_check.h"
 
+#include "core/flight_summary.h"
 #include "coverage/place_history.h"
 #include "models/number_text.h"
 
@@ -61,8 +62,9 @@ QImage imageOf(const CoverageGrid &grid, double requiredCmPerPixel, bool showMis
 } // namespace
 
 CoverageCheck::CoverageCheck(QObject *parent)
-    : QObject(parent), m_track(std::make_shared<const CameraTrack>())
+    : QObject(parent), m_track(std::make_shared<const CameraTrack>()), m_ground(std::make_shared<const Ground>())
 {
+    connect(&m_groundReader, &GroundReader::finished, this, &CoverageCheck::takeGround);
 }
 
 void CoverageCheck::setNotes(FlightNotes *notes)
@@ -81,7 +83,7 @@ void CoverageCheck::setNotes(FlightNotes *notes)
             m_grid = {};
             showGrid();
             emit flightChanged();
-            requestUpdate();
+            resetGround();
         });
         connect(m_notes, &FlightNotes::siteChanged, this, &CoverageCheck::requestUpdate);
         connect(m_notes, &FlightNotes::cameraDirectionChanged, this, &CoverageCheck::requestUpdate);
@@ -92,7 +94,7 @@ void CoverageCheck::setNotes(FlightNotes *notes)
     emit notesChanged();
     emit flightChanged();
     emit directionChanged();
-    requestUpdate();
+    resetGround();
 }
 
 void CoverageCheck::followFlight()
@@ -109,11 +111,17 @@ void CoverageCheck::followFlight()
 void CoverageCheck::followData()
 {
     constexpr qint64 minRestMs = 2'000;
+    constexpr double maxMoveM = 1'000; // half of what is read around the track
     if (!m_notes->flight()->isLive())
         return;
     // The first camera angles may arrive long after the first packet.
     emit flightChanged();
     emit directionChanged();
+    const QGeoCoordinate latest = m_notes->flight()->latestCoordinate();
+    if (!m_elevationFolder.isEmpty() && latest.isValid()
+        && (!m_groundReadAt || m_groundReadAt->distanceTo(latest) > maxMoveM)) {
+        requestGround();
+    }
     if (m_updatePending || m_running
         || (m_sinceFinish.isValid() && m_sinceFinish.elapsed() < std::max(minRestMs, 2 * m_lastDurationMs)))
         return;
@@ -217,6 +225,60 @@ void CoverageCheck::setRequiredCmPerPixel(double cmPerPixel)
     updatePlace();
 }
 
+void CoverageCheck::setElevationFolder(const QString &folder)
+{
+    if (m_elevationFolder == folder)
+        return;
+    m_elevationFolder = folder;
+    emit elevationFolderChanged();
+    resetGround();
+}
+
+// Forgets the ground of another flight or folder.
+void CoverageCheck::resetGround()
+{
+    m_groundReader.cancel();
+    m_groundReadAt.reset();
+    m_groundPending = false;
+    m_ground = std::make_shared<const Ground>();
+    m_missingElevationFile.clear();
+    emit groundChanged();
+    if (!m_elevationFolder.isEmpty() && vehicle() && !vehicle()->positions.samples().empty()) {
+        m_groundPending = true;
+        requestGround();
+    }
+    requestUpdate();
+}
+
+void CoverageCheck::requestGround()
+{
+    const VehicleData &data = *vehicle();
+    const LocalFrame frame = frameOf(data);
+    GroundRequest request{.folder = m_elevationFolder, .frame = frame, .takeoff = takeoffPlace(data)};
+    for (const PositionSample &position : data.positions.samples()) {
+        const GroundPoint point = frame.toGround({position.latitudeDeg, position.longitudeDeg});
+        request.southWest = {std::min(request.southWest.eastM, point.eastM),
+                             std::min(request.southWest.northM, point.northM)};
+        request.northEast = {std::max(request.northEast.eastM, point.eastM),
+                             std::max(request.northEast.northM, point.northM)};
+    }
+    if (!data.motion.samples().empty()) {
+        const MotionSample &motion = data.motion.samples().front();
+        request.homeAboveSeaM = motion.altitudeAboveSeaM - motion.altitudeAboveHomeM;
+    }
+    m_groundReadAt = m_notes->flight()->latestCoordinate();
+    m_groundReader.request(request);
+}
+
+void CoverageCheck::takeGround(const GroundResult &result)
+{
+    m_ground = result.ground;
+    m_missingElevationFile = result.missingFile;
+    m_groundPending = false;
+    emit groundChanged();
+    requestUpdate();
+}
+
 void CoverageCheck::requestUpdate()
 {
     if (m_updatePending)
@@ -230,13 +292,16 @@ void CoverageCheck::requestUpdate()
 void CoverageCheck::update()
 {
     m_updatePending = false;
+    // It starts again as soon as the ground is known.
+    if (m_groundPending)
+        return;
     CameraTrack track;
     const auto direction = cameraDirection();
     m_camera.mount = direction == FlightNotes::FixedDown ? CameraMount::FixedDown
         : direction == FlightNotes::StraightDown         ? CameraMount::StraightDown
                                                          : CameraMount::Gimbal;
     if (vehicle() && direction != FlightNotes::NotConfirmed)
-        track = cameraTrackOf(*vehicle(), m_camera);
+        track = cameraTrackOf(*vehicle(), m_camera, *m_ground);
     m_track = std::make_shared<const CameraTrack>(std::move(track));
     updateFrame();
     updatePlace();
@@ -278,9 +343,9 @@ void CoverageCheck::startWorker()
         }
         emit busyChanged();
     });
-    QThreadPool::globalInstance()->start([promise, track = m_track, site = std::move(site)] {
+    QThreadPool::globalInstance()->start([promise, track = m_track, ground = m_ground, site = std::move(site)] {
         promise->start();
-        promise->addResult(coverageOf(track->views, site));
+        promise->addResult(coverageOf(track->views, site, *ground));
         promise->finish();
     });
 }
@@ -315,9 +380,10 @@ void CoverageCheck::updateFrame()
     QList<QGeoCoordinate> corners;
     if (vehicle() && cameraDirection() != FlightNotes::NotConfirmed) {
         const FlightReplay &flight = *m_notes->flight();
-        const auto view = viewAt(*vehicle(), m_camera, m_track->frame, flight.timestampAt(flight.positionS()));
+        const auto view = viewAt(*vehicle(), m_camera, m_track->frame, flight.timestampAt(flight.positionS()),
+                                 *m_ground);
         if (view) {
-            for (const GroundPoint &corner : footprintOf(*view))
+            for (const GroundPoint &corner : footprintOf(*view, *m_ground))
                 corners.append(coordinateOf(m_track->frame.toGeo(corner)));
         }
     }
@@ -350,7 +416,7 @@ void CoverageCheck::updatePlace()
     if (vehicle()) {
         const FlightReplay &flight = *m_notes->flight();
         const PlaceHistory history = historyOf(
-            m_track->views, groundPointOf(m_track->frame, m_place.coordinate), m_requiredCmPerPixel);
+            m_track->views, groundPointOf(m_track->frame, m_place.coordinate), m_requiredCmPerPixel, *m_ground);
         for (const PlaceMoment &moment : history.moments) {
             m_place.moments.append({.startS = flight.secondsAt(moment.range.startUs),
                                     .endS = flight.secondsAt(moment.range.endUs),

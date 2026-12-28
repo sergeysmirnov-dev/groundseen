@@ -26,6 +26,6 @@ struct PlaceHistory {
 };
 
 [[nodiscard]] PlaceHistory historyOf(std::span<const CameraView> views, const GroundPoint &place,
-                                     double requiredCmPerPixel);
+                                     double requiredCmPerPixel, const Ground &ground = {});
 
 } // namespace groundseen

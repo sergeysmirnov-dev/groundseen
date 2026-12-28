@@ -78,6 +78,7 @@ private slots:
     void gapsAreFoundAndSorted();
     void centerOfACurvedGapIsInside();
     void withoutSiteTheGridTakesEverythingFilmed();
+    void lowerGroundIsCoveredWider();
     void emptyDataGivesEmptyGrid();
     void placeHasOneMomentPerPass();
     void finestMomentComesFirst();
@@ -303,6 +304,18 @@ void TestCoverage::directionsNeedTheRequiredDetail()
     QCOMPARE(historyOf(views, {0, 0}, 5).directionCount, 3);
     QCOMPARE(historyOf(views, {0, 0}, 2).directionCount, 1);
     QCOMPARE(historyOf(views, {0, 0}, 1).directionCount, 0);
+}
+
+void TestCoverage::lowerGroundIsCoveredWider()
+{
+    const std::vector<CameraView> views{viewFrom({0, 0})};
+    const Ground valley({-500, -500}, 500, 3, std::vector<float>(9, -50));
+    const std::vector<GroundPoint> site = rectangle(-60, -60, 60, 60);
+    const CoverageSummary flat = summaryOf(coverageOf(views, site), 5);
+    const CoverageSummary deep = summaryOf(coverageOf(views, site, valley), 5);
+    QVERIFY(near(deep.detailedM2 / flat.detailedM2, 4, 0.1));
+    // The detail is only half as fine.
+    QVERIFY(near(summaryOf(coverageOf(views, site, valley), 2).detailedM2, 0, 0.1));
 }
 
 QTEST_GUILESS_MAIN(TestCoverage)

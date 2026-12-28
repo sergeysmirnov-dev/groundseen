@@ -28,6 +28,8 @@ qt_add_qml_module(groundseen_models
         flight_report.h
         geo_file.cpp
         geo_file.h
+        ground_reader.cpp
+        ground_reader.h
         json_file.cpp
         json_file.h
         language.cpp

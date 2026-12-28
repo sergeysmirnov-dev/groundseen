@@ -453,6 +453,7 @@ Item {
             const center = copyOf(map.map.center)
             const last = flightPlan.route[2].coordinate
             const from = mapPoint(0, 50)
+            waitForRendering(map) // the new points take their places
             mouseDrag(map, from.x, from.y, 0, -20)
             tryVerify(() => flightPlan.route[1].coordinate.latitude > -35.3633 + 52 / 111320)
             compare(flightPlan.route[2].coordinate, last)

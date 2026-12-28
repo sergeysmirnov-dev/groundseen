@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "elevation_file.h"
 #include "live_flight.h"
 #include "models/coverage_check.h"
 
@@ -95,6 +96,8 @@ private slots:
     void placeKnowsItsMoments();
     void lastChangeWins();
     void liveFlightFillsTheMap();
+    void elevationFilesChangeTheFrame();
+    void missingElevationFileIsNamed();
 };
 
 void TestCoverageCheck::initTestCase()
@@ -281,6 +284,45 @@ void TestCoverageCheck::liveFlightFillsTheMap()
     QTRY_VERIFY(!live.coverage.isBusy());
     QCOMPARE(live.coverage.missedM2(), recorded.coverage.missedM2());
     QCOMPARE(live.coverage.detailedM2(), recorded.coverage.detailedM2());
+}
+
+void TestCoverageCheck::elevationFilesChangeTheFrame()
+{
+    QTemporaryDir folder;
+    // One metre down every 10 m to the east.
+    QVERIFY(writeElevationFile(folder.path(), {.southDeg = -36, .westDeg = 149}, [](const groundseen::GeoPoint &point) {
+        return 500 - (point.longitudeDeg - 149.1652) * 90'791 / 10;
+    }));
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    const double flatM2 = check.coverage.detailedM2();
+    QVERIFY(!check.coverage.isGroundKnown());
+
+    check.coverage.setElevationFolder(folder.path());
+    QVERIFY(check.wait());
+    QVERIFY(check.coverage.isGroundKnown());
+    QVERIFY(check.coverage.missingElevationFile().isEmpty());
+    check.flight.seek(300); // 138 m to the east: the ground is 13.8 m lower
+    const QList<QGeoCoordinate> frame = check.coverage.frame();
+    QCOMPARE(frame.size(), 4);
+    QVERIFY(std::abs(frame[0].distanceTo(frame[3]) - 26.2 * 63.8 / 50) < 1);
+    QVERIFY(std::abs(check.coverage.detailedM2() - flatM2) > 100);
+
+    check.coverage.setElevationFolder({});
+    QVERIFY(check.wait());
+    QVERIFY(!check.coverage.isGroundKnown());
+    QCOMPARE(check.coverage.detailedM2(), flatM2);
+}
+
+void TestCoverageCheck::missingElevationFileIsNamed()
+{
+    QTemporaryDir folder;
+    Check check;
+    check.coverage.setElevationFolder(folder.path());
+    QVERIFY(check.open(kSurveyFlight));
+    QVERIFY(!check.coverage.isGroundKnown());
+    QCOMPARE(check.coverage.missingElevationFile(), QStringLiteral("S36E149.hgt"));
+    QVERIFY(check.coverage.isAvailable()); // flat ground is still better than nothing
 }
 
 QTEST_GUILESS_MAIN(TestCoverageCheck)

@@ -35,10 +35,15 @@ struct CameraTrack {
     double withoutAngleS = 0;
 };
 
-[[nodiscard]] CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings);
+// The local frame of a flight begins at its first position.
+[[nodiscard]] LocalFrame frameOf(const VehicleData &vehicle);
+
+[[nodiscard]] CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings,
+                                        const Ground &ground = {});
 
 // Empty when the position or the camera angle is unknown at this moment.
 [[nodiscard]] std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSettings &settings,
-                                               const LocalFrame &frame, std::int64_t timestampUs);
+                                               const LocalFrame &frame, std::int64_t timestampUs,
+                                               const Ground &ground = {});
 
 } // namespace groundseen

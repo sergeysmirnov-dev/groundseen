@@ -35,6 +35,23 @@ bool near(const GroundPoint &point, double eastM, double northM)
     return near(point.eastM, eastM) && near(point.northM, northM);
 }
 
+// Rises to the north by the given number of metres per metre.
+Ground slope(double rise, double heightAtOriginM = 0)
+{
+    const auto at = [&](double northM) { return float(heightAtOriginM + rise * northM); };
+    return Ground({-1000, -1000}, 1000, 3,
+                  {at(-1000), at(-1000), at(-1000), at(0), at(0), at(0), at(1000), at(1000), at(1000)});
+}
+
+// A ridge from west to east, 60 m north of the camera.
+Ground ridge(float heightM)
+{
+    std::vector<float> heights;
+    for (int row = 0; row <= 20; ++row)
+        heights.insert(heights.end(), 21, row == 16 ? heightM : 0.0F);
+    return Ground({-100, -100}, 10, 21, heights);
+}
+
 } // namespace
 
 class TestCameraView : public QObject
@@ -51,6 +68,10 @@ private slots:
     void footprintIsARectangleFromAbove();
     void horizonCutsTheFootprint();
     void noGroundAboveTheHorizon();
+    void lowerGroundIsFartherAndWider();
+    void slopeStretchesTheFootprint();
+    void hillHidesThePlaceBehindIt();
+    void lowHillHidesNothing();
 };
 
 // The numbers come from a separate Python script that looks for the ground point of each
@@ -155,6 +176,56 @@ void TestCameraView::noGroundAboveTheHorizon()
     onGround.heightAboveHomeM = 0;
     QVERIFY(footprintOf(onGround).empty());
     QVERIFY(!lookAt(onGround, {0, 0}));
+}
+
+void TestCameraView::lowerGroundIsFartherAndWider()
+{
+    // The ground is 50 m below the takeoff point, so the camera is twice as high.
+    const auto look = lookAt(view(0, -90), {0, 0}, slope(0, -50));
+    QVERIFY(look.has_value());
+    QVERIFY(near(look->cmPerPixel, 2 * 1.2143));
+    const std::vector<GroundPoint> flat = footprintOf(view(0, -90));
+    const std::vector<GroundPoint> footprint = footprintOf(view(0, -90), slope(0, -50));
+    QCOMPARE(footprint.size(), 4U);
+    for (std::size_t i = 0; i < footprint.size(); ++i)
+        QVERIFY(near(footprint[i].eastM, 2 * flat[i].eastM, 0.1));
+}
+
+void TestCameraView::slopeStretchesTheFootprint()
+{
+    const Ground ground = slope(0.5);
+    const std::vector<GroundPoint> footprint = footprintOf(view(0, -45), ground);
+    QCOMPARE(footprint.size(), 4U);
+    // The middle ray falls one metre for each metre to the north, and the ground rises by half.
+    const GroundPoint middle{0, 100.0 / 3};
+    QVERIFY(near(lookAt(view(0, -45), middle, ground)->angleDeg, 45));
+    for (const GroundPoint &corner : footprint) {
+        // Every corner lies at the edge of the picture.
+        const auto between = [&](double share) {
+            return GroundPoint{std::lerp(middle.eastM, corner.eastM, share), std::lerp(middle.northM, corner.northM, share)};
+        };
+        QVERIFY(lookAt(view(0, -45), between(0.99), ground).has_value());
+        QVERIFY(!lookAt(view(0, -45), between(1.01), ground));
+    }
+    const std::vector<GroundPoint> reach = reachOf(view(0, -45), ground);
+    QCOMPARE(reach.size(), 2U);
+    for (const GroundPoint &corner : footprint) {
+        QVERIFY(corner.eastM >= reach[0].eastM && corner.eastM <= reach[1].eastM);
+        QVERIFY(corner.northM >= reach[0].northM && corner.northM <= reach[1].northM);
+    }
+}
+
+void TestCameraView::hillHidesThePlaceBehindIt()
+{
+    QVERIFY(lookAt(view(0, -30), {0, 80}).has_value());
+    QVERIFY(!lookAt(view(0, -30), {0, 80}, ridge(30)));
+    // The camera still sees what lies in front.
+    QVERIFY(lookAt(view(0, -30), {0, 51}, ridge(30)).has_value());
+}
+
+void TestCameraView::lowHillHidesNothing()
+{
+    QVERIFY(lookAt(view(0, -30), {0, 80}, ridge(8)).has_value());
 }
 
 QTEST_GUILESS_MAIN(TestCameraView)

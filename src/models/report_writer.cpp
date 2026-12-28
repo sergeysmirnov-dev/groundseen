@@ -38,7 +38,8 @@ QString ReportWriter::save(const QUrl &file) const
                     .gaps = m_coverage->gaps(),
                     .withoutPositionS = m_coverage->withoutPositionS(),
                     .withoutAngleS = m_coverage->withoutAngleS(),
-                    .cameraText = m_coverage->cameraText()};
+                    .cameraText = m_coverage->cameraText(),
+                    .groundKnown = m_coverage->isGroundKnown()};
     }
     return writePdf({.title = replay.title(),
                      .logName = replay.logName(),

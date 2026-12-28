@@ -18,6 +18,7 @@ private slots:
     void folderWithTiles();
     void trackIsColored();
     void trackComesInShortPieces();
+    void elevationFolderNeedsElevationFiles();
 };
 
 void TestMapOptions::tileUrlIsChecked_data()
@@ -110,6 +111,17 @@ void TestMapOptions::trackComesInShortPieces()
         if (i > 0)
             QCOMPARE(pieces[i].path.first(), pieces[i - 1].path.last());
     }
+}
+
+void TestMapOptions::elevationFolderNeedsElevationFiles()
+{
+    QTemporaryDir folder;
+    const QUrl url = QUrl::fromLocalFile(folder.path());
+    QVERIFY(MapOptions::elevationPathOf(url).isEmpty());
+    QVERIFY(MapOptions::elevationPathOf({}).isEmpty());
+    QFile file(folder.filePath(QStringLiteral("N44E020.hgt")));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QCOMPARE(MapOptions::elevationPathOf(url), folder.path());
 }
 
 QTEST_GUILESS_MAIN(TestMapOptions)

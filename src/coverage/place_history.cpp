@@ -48,7 +48,8 @@ PlaceMoment momentOf(std::span<const TimedLook> looks)
 
 } // namespace
 
-PlaceHistory historyOf(std::span<const CameraView> views, const GroundPoint &place, double requiredCmPerPixel)
+PlaceHistory historyOf(std::span<const CameraView> views, const GroundPoint &place, double requiredCmPerPixel,
+                       const Ground &ground)
 {
     PlaceHistory history;
     std::bitset<9> directions;
@@ -59,7 +60,7 @@ PlaceHistory historyOf(std::span<const CameraView> views, const GroundPoint &pla
         looks.clear();
     };
     for (const CameraView &view : views) {
-        const std::optional<GroundLook> look = lookAt(view, place);
+        const std::optional<GroundLook> look = lookAt(view, place, ground);
         if (!look)
             continue;
         if (!looks.empty() && view.timestampUs - looks.back().timestampUs > kMaxPauseUs)
