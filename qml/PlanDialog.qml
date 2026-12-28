@@ -15,6 +15,7 @@ Dialog {
     required property FlightPlan plan
     required property DroneCommands commands
     required property PlanExchange exchange
+    required property RouteHeights heights
 
     enum Question { SendRoute, ReadRoute, StartRoute, SendFence }
     property int question: PlanDialog.SendRoute
@@ -78,7 +79,9 @@ Dialog {
                   .arg(root.plan.route.length).arg(Theme.distance(root.plan.lengthM)).arg(root.highestText)
         }
         Repeater {
-            model: root.question === PlanDialog.ReadRoute ? [] : root.plan.problems
+            model: root.question === PlanDialog.ReadRoute ? []
+                 : root.question === PlanDialog.SendFence ? root.plan.problems
+                 : root.plan.problems.concat(root.heights.problems)
 
             delegate: Paragraph {
                 required property string modelData
@@ -110,7 +113,8 @@ Dialog {
         }
         Paragraph {
             visible: root.question === PlanDialog.StartRoute
-            text: qsTr("The program knows nothing about trees, buildings and hills on the way.")
+            text: root.heights.known ? qsTr("The program knows nothing about trees and buildings on the way.")
+                                     : qsTr("The program knows nothing about trees, buildings and hills on the way.")
         }
     }
 

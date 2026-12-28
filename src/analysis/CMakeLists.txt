@@ -7,6 +7,8 @@ add_library(groundseen_analysis STATIC
     flight_event.h
     route_check.cpp
     route_check.h
+    route_clearance.cpp
+    route_clearance.h
     rules.cpp
     rules.h
     track_coloring.cpp

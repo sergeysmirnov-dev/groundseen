@@ -223,6 +223,14 @@ FocusScope {
         active: sidePanel.planOpen
     }
 
+    RouteHeights {
+        id: routeHeights
+
+        flight: root.flight
+        plan: root.plan
+        elevationFolder: root.mapOptions.elevationFolder
+    }
+
     PlanDialog {
         id: planDialog
 
@@ -230,6 +238,7 @@ FocusScope {
         plan: root.plan
         commands: droneCommands
         exchange: planExchange
+        heights: routeHeights
         onClosed: root.takeFocus()
     }
 
@@ -285,6 +294,7 @@ FocusScope {
             root.flight.retranslate()
             trackColors.retranslate()
             root.plan.retranslate()
+            routeHeights.retranslate()
         }
     }
 
@@ -338,6 +348,7 @@ FocusScope {
                 commands: droneCommands
                 exchange: planExchange
                 comparison: planComparison
+                heights: routeHeights
                 connected: root.link.active && droneCommands.supported
                 onSendRouteRequested: planDialog.ask(PlanDialog.SendRoute)
                 onReadRouteRequested: {

@@ -17,6 +17,7 @@ Rectangle {
     required property DroneCommands commands
     required property PlanExchange exchange
     required property PlanComparison comparison
+    required property RouteHeights heights
     required property bool connected
     property string fileText: ""
 
@@ -255,6 +256,7 @@ Rectangle {
                 commands: root.commands
                 exchange: root.exchange
                 comparison: root.comparison
+                heights: root.heights
                 connected: root.connected
                 hasFlight: root.flight.loaded
                 fileText: root.fileText

@@ -16,6 +16,7 @@ ScrollView {
     required property DroneCommands commands
     required property PlanExchange exchange
     required property PlanComparison comparison
+    required property RouteHeights heights
     // A live drone that can take the plan.
     required property bool connected
     // A site belongs to a flight.
@@ -163,7 +164,7 @@ ScrollView {
 
         Repeater {
             objectName: "planProblems"
-            model: root.plan.problems
+            model: root.plan.problems.concat(root.heights.problems)
 
             delegate: Label {
                 required property string modelData
@@ -180,6 +181,17 @@ ScrollView {
             color: Theme.warning
             wrapMode: Text.Wrap
             Layout.fillWidth: true
+        }
+
+        PanelNote {
+            objectName: "routeHeightsNote"
+            visible: text !== ""
+            text: root.heights.missingFile !== ""
+                  ? qsTr("The height above the ground is not checked: the folder has no file %1.").arg(root.heights.missingFile)
+                  : !root.heights.known ? ""
+                  : (root.heights.takeoffKnown ? qsTr("Above the ground: from %1 to %2 m.")
+                                               : qsTr("Above the ground: from %1 to %2 m, if the drone takes off at point 1."))
+                        .arg(Math.round(root.heights.lowestM)).arg(Math.round(root.heights.highestM))
         }
 
         PanelHeading {
@@ -422,6 +434,11 @@ ScrollView {
                         Accessible.name: qsTr("Remove point %1").arg(pointRow.index + 1)
                         onClicked: root.plan.removePoint(pointRow.index)
                     }
+                }
+                PanelNote {
+                    visible: root.heights.known
+                    text: qsTr("%1 m above the ground").arg(Math.round(root.heights.pointsM[pointRow.index] ?? 0))
+                    Layout.leftMargin: 40 + Theme.spacing / 2
                 }
                 MomentButton {
                     objectName: "flownPointButton"

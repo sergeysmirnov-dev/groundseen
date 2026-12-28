@@ -1090,6 +1090,10 @@
         <translation>Дрон больше не будет держаться внутри нарисованной границы.</translation>
     </message>
     <message>
+        <source>The program knows nothing about trees and buildings on the way.</source>
+        <translation>О деревьях и зданиях на пути программа не знает.</translation>
+    </message>
+    <message>
         <source>The program knows nothing about trees, buildings and hills on the way.</source>
         <translation>О деревьях, зданиях и холмах на пути программа не знает.</translation>
     </message>
@@ -1283,6 +1287,18 @@
         <translation>Обвести границу</translation>
     </message>
     <message>
+        <source>The height above the ground is not checked: the folder has no file %1.</source>
+        <translation>Высота над землёй не проверена: в папке нет файла %1.</translation>
+    </message>
+    <message>
+        <source>Above the ground: from %1 to %2 m.</source>
+        <translation>Над землёй: от %1 до %2 м.</translation>
+    </message>
+    <message>
+        <source>Above the ground: from %1 to %2 m, if the drone takes off at point 1.</source>
+        <translation>Над землёй: от %1 до %2 м, если взлёт у точки 1.</translation>
+    </message>
+    <message>
         <source>Drone</source>
         <translation>Дрон</translation>
     </message>
@@ -1405,6 +1421,10 @@
     <message>
         <source>Remove point %1</source>
         <translation>Удалить точку %1</translation>
+    </message>
+    <message>
+        <source>%1 m above the ground</source>
+        <translation>%1 м над землёй</translation>
     </message>
     <message>
         <source>Flown at %1 m</source>
@@ -1578,6 +1598,21 @@
     <message>
         <source>Close</source>
         <translation>Закрыть</translation>
+    </message>
+</context>
+<context>
+    <name>RouteHeights</name>
+    <message>
+        <source>The route runs into the ground on the way to point %1.</source>
+        <translation>Маршрут упирается в землю на пути к точке %1.</translation>
+    </message>
+    <message>
+        <source>Only %1 m above the ground on the way to point %2.</source>
+        <translation>Всего %1 м над землёй на пути к точке %2.</translation>
+    </message>
+    <message>
+        <source>%1 m above the ground on the way to point %2, your limit is %3 m.</source>
+        <translation>%1 м над землёй на пути к точке %2, ваш предел %3 м.</translation>
     </message>
 </context>
 <context>
