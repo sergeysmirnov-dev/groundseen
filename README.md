@@ -75,6 +75,8 @@ It plays the video of a flight next to the map, plans the next flight and compar
 
 ### What the hints can do
 
+The search for people is experimental: it was measured on open pictures, but not yet on a whole search flight.
+
 - They only draw attention. No hint does not mean that nobody is there: people who lie in high grass, sit or stand in deep
   shade are often missed.
 - Only people are looked for. Nobody is recognized or identified.

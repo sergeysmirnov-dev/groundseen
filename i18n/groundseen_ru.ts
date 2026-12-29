@@ -993,6 +993,10 @@
         <translation>Люди на видео</translation>
     </message>
     <message>
+        <source>experimental</source>
+        <translation>экспериментально</translation>
+    </message>
+    <message>
         <source>Not checked yet: %1</source>
         <translation>Ещё не проверено: %1</translation>
     </message>

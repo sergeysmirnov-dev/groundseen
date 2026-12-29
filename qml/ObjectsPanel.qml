@@ -164,6 +164,7 @@ ScrollView {
         }
 
         PanelGroup {
+            objectName: "markersGroup"
             title: qsTr("Markers of this flight")
 
             PanelNote {

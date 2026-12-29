@@ -11,6 +11,8 @@ Rectangle {
     id: root
 
     property string title
+    // A short remark next to the title.
+    property string badge
     // A group that is needed once can be folded. Then the summary says what is inside.
     property bool foldable: false
     property bool open: true
@@ -47,6 +49,20 @@ Rectangle {
                     font.underline: header.visualFocus
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
+                }
+                Label {
+                    objectName: "badge"
+                    visible: text !== ""
+                    leftPadding: 6
+                    rightPadding: 6
+                    text: root.badge
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.fontSmall
+                    background: Rectangle {
+                        radius: 3
+                        color: "transparent"
+                        border.color: Theme.border
+                    }
                 }
                 Shape {
                     visible: root.foldable

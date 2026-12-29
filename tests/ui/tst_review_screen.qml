@@ -894,6 +894,8 @@ Item {
             clickItem("peopleButton")
             const group = findChild(screen, "hintsGroup")
             verify(group.visible)
+            compare(findChild(group, "badge").text, "experimental")
+            verify(!findChild(findChild(screen, "markersGroup"), "badge").visible)
             panel.search.modelPath = "missing.onnx"
             verify(findChild(group, "chooseModelButton").visible)
             verify(!findChild(group, "searchPeopleButton").visible)

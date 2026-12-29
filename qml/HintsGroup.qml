@@ -18,6 +18,7 @@ PanelGroup {
     signal modelRequested()
 
     title: qsTr("People in the video")
+    badge: qsTr("experimental")
     foldable: true
     summary: search.uncheckedCount > 0 ? qsTr("Not checked yet: %1").arg(search.uncheckedCount) : ""
 
