@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <limits>
+#include <numbers>
 
 namespace groundseen {
 
@@ -78,6 +79,23 @@ mavlink_message_t packCommand(const Command &command, std::uint8_t targetSystemI
                                       command.id, std::uint8_t(attempt), param(1), param(2), param(3), param(4),
                                       param(5), param(6), param(7));
     }
+    return message;
+}
+
+mavlink_message_t packSpeeds(const Speeds &speeds, std::uint8_t targetSystemId, std::uint8_t systemId,
+                             std::uint8_t componentId)
+{
+    constexpr std::uint16_t onlySpeeds = POSITION_TARGET_TYPEMASK_X_IGNORE | POSITION_TARGET_TYPEMASK_Y_IGNORE
+        | POSITION_TARGET_TYPEMASK_Z_IGNORE | POSITION_TARGET_TYPEMASK_AX_IGNORE
+        | POSITION_TARGET_TYPEMASK_AY_IGNORE | POSITION_TARGET_TYPEMASK_AZ_IGNORE
+        | POSITION_TARGET_TYPEMASK_YAW_IGNORE;
+    const double turnRadPerS = speeds.turnDegPerS * std::numbers::pi / 180;
+    mavlink_message_t message{};
+    // ArduPilot documents the older name of this frame. The third axis points down.
+    mavlink_msg_set_position_target_local_ned_pack(
+        systemId, componentId, &message, 0, targetSystemId, MAV_COMP_ID_AUTOPILOT1, MAV_FRAME_BODY_OFFSET_NED,
+        onlySpeeds, 0, 0, 0, float(speeds.forwardMps), float(speeds.rightMps), float(-speeds.upMps), 0, 0, 0, 0,
+        float(turnRadPerS));
     return message;
 }
 

@@ -11,6 +11,7 @@
 #include <QTest>
 #include <QTimer>
 #include <QUdpSocket>
+#include <QtMath>
 
 #include <algorithm>
 #include <cmath>
@@ -44,7 +45,9 @@ public:
     double takeOffHeightM = 0;
     int highestConfirmation = 0;
     std::uint32_t mode = COPTER_MODE_GUIDED;
+    bool obeysModes = false;
     bool fenceActive = false;
+    QList<Speeds> speeds;
     PlanStorage route{MAV_MISSION_TYPE_MISSION};
     PlanStorage fence{MAV_MISSION_TYPE_FENCE};
 
@@ -100,6 +103,12 @@ private:
             ++stationHeartbeats;
             return;
         }
+        if (message.msgid == MAVLINK_MSG_ID_SET_POSITION_TARGET_LOCAL_NED) {
+            mavlink_set_position_target_local_ned_t data;
+            mavlink_msg_set_position_target_local_ned_decode(&message, &data);
+            speeds.append({data.vx, data.vy, -data.vz, qRadiansToDegrees(double(data.yaw_rate))});
+            return;
+        }
         for (PlanStorage *storage : {&route, &fence}) {
             for (const mavlink_message_t &reply : storage->answer(message))
                 send(reply);
@@ -113,6 +122,8 @@ private:
             highestConfirmation = std::max(highestConfirmation, int(data.confirmation));
             if (command == MAV_CMD_DO_SET_MODE)
                 modes.append(double(data.param2));
+            if (command == MAV_CMD_DO_SET_MODE && obeysModes)
+                mode = std::uint32_t(data.param2);
             if (command == MAV_CMD_NAV_TAKEOFF)
                 takeOffHeightM = double(data.param7);
             if (command == MAV_CMD_DO_FENCE_ENABLE)

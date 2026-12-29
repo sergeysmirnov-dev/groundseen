@@ -37,6 +37,7 @@ private slots:
     void slowCommandIsNotRepeated();
     void otherAnswersAreIgnored();
     void newCommandReplacesTheOldOne();
+    void speedsKeepTheirAxes();
 };
 
 void TestCommands::placeKeepsItsPrecision()
@@ -154,6 +155,22 @@ void TestCommands::newCommandReplacesTheOldOne()
     QCOMPARE(sending->command.params[1], 6.0);
     runner.onAnswer(answerTo(sending->command), 2);
     QCOMPARE(runner.state(), CommandState::Accepted);
+}
+
+void TestCommands::speedsKeepTheirAxes()
+{
+    const mavlink_message_t message = packSpeeds({.forwardMps = 3, .rightMps = -2, .upMps = 1, .turnDegPerS = 90}, 7,
+                                                 255, 190);
+    QCOMPARE(int(message.msgid), MAVLINK_MSG_ID_SET_POSITION_TARGET_LOCAL_NED);
+    mavlink_set_position_target_local_ned_t data;
+    mavlink_msg_set_position_target_local_ned_decode(&message, &data);
+    QCOMPARE(int(data.target_system), 7);
+    QCOMPARE(int(data.coordinate_frame), 9);
+    QCOMPARE(int(data.type_mask), 1479); // the number from the documentation of ArduPilot
+    QCOMPARE(data.vx, 3.0F);
+    QCOMPARE(data.vy, -2.0F);
+    QCOMPARE(data.vz, -1.0F); // down is positive there
+    QCOMPARE(data.yaw_rate, 1.5707964F);
 }
 
 QTEST_GUILESS_MAIN(TestCommands)

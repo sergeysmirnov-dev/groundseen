@@ -23,6 +23,7 @@ CLIMB_MPS = 2.5
 GIMBAL_DEG_PER_S = 40.0
 FLIGHT_TIME_S = 1500  # of a full battery
 CAMERA_FOV_DEG = 60.0
+SPEEDS_TIMEOUT_S = 3.0  # as in ArduPilot by default
 
 
 def moved(value, goal, step):
@@ -40,6 +41,8 @@ class Copter:
         self.heading_deg = 0.0
         self.velocity = (0.0, 0.0, 0.0)  # east, north, up
         self.goal = None  # east, north, height
+        self.speeds = None  # forward, right, up, turn; replaces the goal
+        self.speeds_age_s = 0.0
         self.camera_pitch_deg = self.camera_yaw_deg = 0.0
         self.camera_goal = (-90.0, 0.0)  # pitch from the horizon, yaw from the nose
         self.camera_target = None  # east, north, height of a place to look at
@@ -61,6 +64,8 @@ class Copter:
     def handle(self, message):
         if message.get_type().startswith("MISSION_"):
             self.exchange_plan(message)
+        if message.get_type() == "SET_POSITION_TARGET_LOCAL_NED":
+            self.take_speeds(message)
         if message.get_type() not in ("COMMAND_LONG", "COMMAND_INT"):
             return
         ok = mavlink.MAV_RESULT_ACCEPTED
@@ -68,6 +73,30 @@ class Copter:
         print(f"command {message.command}: {'accepted' if result == ok else f'refused ({result})'}", flush=True)
         self.out.append(mavlink.MAVLink_command_ack_message(
             message.command, result, 0, 0, message.get_srcSystem(), message.get_srcComponent()))
+
+    def take_speeds(self, message):
+        body_frames = (mavlink.MAV_FRAME_BODY_NED, mavlink.MAV_FRAME_BODY_OFFSET_NED)
+        if not self.armed or self.refuse or self.mode != mavlink.COPTER_MODE_GUIDED or self.height_m < 0.5 \
+                or message.type_mask != 1479 or message.coordinate_frame not in body_frames:
+            return
+        if self.speeds is None:
+            print("speeds: started", flush=True)
+        self.goal = None
+        self.speeds = (message.vx, message.vy, -message.vz, message.yaw_rate)
+        self.speeds_age_s = 0.0
+
+    def fly_by_speeds(self, dt):
+        self.speeds_age_s += dt
+        if self.speeds_age_s > SPEEDS_TIMEOUT_S or self.mode != mavlink.COPTER_MODE_GUIDED or self.goal:
+            print("speeds: ended", flush=True)
+            self.speeds = None
+            return
+        forward, right, up, turn = self.speeds
+        self.heading_deg = (self.heading_deg + math.degrees(turn) * dt) % 360
+        heading = math.radians(self.heading_deg)
+        self.east_m += (forward * math.sin(heading) + right * math.cos(heading)) * dt
+        self.north_m += (forward * math.cos(heading) - right * math.sin(heading)) * dt
+        self.height_m = max(0.0, self.height_m + up * dt)
 
     # The station sends a list or asks for one. Items go one by one, on request.
     def exchange_plan(self, message):
@@ -194,6 +223,8 @@ class Copter:
         if self.armed and self.fence_on and self.mode != mavlink.COPTER_MODE_RTL and not self.is_inside_fence():
             self.say("Fence breached", mavlink.MAV_SEVERITY_WARNING)
             self.start_return()
+        if self.speeds and self.armed:
+            self.fly_by_speeds(dt)
         if self.goal and self.armed:
             east, north, height = self.goal
             self.height_m = moved(self.height_m, height, CLIMB_MPS * dt)

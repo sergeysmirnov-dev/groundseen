@@ -146,6 +146,12 @@ void UdpLink::sendCommand(const Command &command, int attempt)
         transmit(packCommand(command, m_targetSystemId, attempt, kStationSystemId, kStationComponentId));
 }
 
+void UdpLink::sendSpeeds(const Speeds &speeds)
+{
+    if (m_targetSystemId != 0)
+        transmit(packSpeeds(speeds, m_targetSystemId, kStationSystemId, kStationComponentId));
+}
+
 void UdpLink::sendPlanMessage(const PlanMessage &message)
 {
     if (m_targetSystemId != 0)

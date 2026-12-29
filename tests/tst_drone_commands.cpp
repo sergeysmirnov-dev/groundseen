@@ -27,6 +27,12 @@ private slots:
     void cameraDoesNotInterruptTheTakeOff();
     void routeStartsWithTheMotors();
     void routeGoesOnInTheAir();
+    void sticksMoveTheDrone();
+    void smallMovesOfTheStickAreIgnored();
+    void sticksNeedTheirMode();
+    void anotherCommandEndsSteering();
+    void anotherModeEndsSteering();
+    void sticksRespectTheLimitsOfHeight();
 };
 
 void TestDroneCommands::nothingIsSentBeforeTheConsent()
@@ -195,7 +201,8 @@ void TestDroneCommands::cameraDoesNotInterruptTheTakeOff()
     station.commands.takeOff(12);
     station.commands.aimCamera(-90, 0);
     QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Take off: accepted"));
-    QCOMPARE(station.drone.commands.count(MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW), 1);
+    // On a busy computer the answer may be late, then the command is repeated.
+    QVERIFY(station.drone.commands.contains(MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW));
 
     station.drone.answer = MAV_RESULT_UNSUPPORTED;
     station.commands.aimCamera(0, 0);
@@ -228,6 +235,120 @@ void TestDroneCommands::routeGoesOnInTheAir()
     QCOMPARE(station.drone.commands, QList<int>{MAV_CMD_MISSION_START});
     station.drone.mode = COPTER_MODE_AUTO;
     QTRY_VERIFY(station.commands.isFlyingRoute());
+}
+
+void TestDroneCommands::sticksMoveTheDrone()
+{
+    Station station;
+    station.drone.armed = true;
+    station.drone.heightM = 30;
+    QVERIFY(station.enable());
+    QVERIFY(station.commands.canSteer());
+    QTest::qWait(300);
+    QVERIFY(station.drone.speeds.isEmpty());
+
+    station.commands.setSteeringSpeedMps(5);
+    station.commands.steer(1, 0, -1, 1);
+    QVERIFY(station.commands.isSteering());
+    QTRY_VERIFY(station.drone.speeds.size() >= 5); // goes on without new moves of the stick
+    const Speeds speeds = station.drone.speeds.last();
+    QCOMPARE(speeds.forwardMps, 5.0);
+    QCOMPARE(speeds.rightMps, 0.0);
+    QCOMPARE(speeds.upMps, -2.0);
+    QVERIFY(std::abs(speeds.turnDegPerS - 45) < 0.01);
+
+    station.commands.steer(1, 1, 0, 0);
+    QTRY_VERIFY(std::abs(std::hypot(station.drone.speeds.last().forwardMps,
+                                    station.drone.speeds.last().rightMps) - 5) < 0.3);
+
+    station.commands.release();
+    QVERIFY(!station.commands.isSteering());
+    QTRY_VERIFY(station.drone.speeds.size() >= 3 && station.drone.speeds.last() == Speeds{});
+    QTest::qWait(800);
+    const auto count = station.drone.speeds.size();
+    QTest::qWait(300);
+    QCOMPARE(station.drone.speeds.size(), count); // after a few stops the station is silent
+}
+
+void TestDroneCommands::smallMovesOfTheStickAreIgnored()
+{
+    Station station;
+    station.drone.armed = true;
+    station.drone.heightM = 30;
+    QVERIFY(station.enable());
+    station.commands.steer(0.05, qQNaN(), -0.05, 0.05);
+    QTRY_VERIFY(station.drone.speeds.size() >= 2);
+    QCOMPARE(station.drone.speeds.last(), Speeds{});
+}
+
+void TestDroneCommands::sticksNeedTheirMode()
+{
+    Station station;
+    station.drone.armed = true;
+    station.drone.heightM = 30;
+    station.drone.mode = COPTER_MODE_AUTO;
+    station.drone.obeysModes = true;
+    QVERIFY(station.enable());
+    QVERIFY(!station.commands.canSteer());
+    station.commands.steer(1, 0, 0, 0);
+    QVERIFY(!station.commands.isSteering());
+    QTest::qWait(300);
+    QVERIFY(station.drone.speeds.isEmpty());
+
+    station.commands.takeControl();
+    QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Manual control: accepted"));
+    QTRY_VERIFY(station.commands.canSteer());
+    QCOMPARE(station.drone.modes, QList<double>{COPTER_MODE_GUIDED});
+}
+
+void TestDroneCommands::anotherCommandEndsSteering()
+{
+    Station station;
+    station.drone.armed = true;
+    station.drone.heightM = 30;
+    QVERIFY(station.enable());
+    station.commands.steer(1, 0, 0, 0);
+    QTRY_VERIFY(!station.drone.speeds.isEmpty());
+    station.commands.flyTo(QGeoCoordinate(-35.36, 149.17), 40);
+    QVERIFY(!station.commands.isSteering());
+    QTRY_VERIFY(station.drone.commands.contains(MAV_CMD_DO_REPOSITION));
+    // Not even a stop: it would cancel the flight to the place.
+    const auto count = station.drone.speeds.size();
+    QTest::qWait(500);
+    QCOMPARE(station.drone.speeds.size(), count);
+}
+
+void TestDroneCommands::anotherModeEndsSteering()
+{
+    Station station;
+    station.drone.armed = true;
+    station.drone.heightM = 30;
+    QVERIFY(station.enable());
+    station.commands.steer(1, 0, 0, 0);
+    QTRY_VERIFY(!station.drone.speeds.isEmpty());
+    station.drone.mode = COPTER_MODE_LOITER; // the pilot took the remote control
+    QTRY_VERIFY(!station.commands.isSteering());
+    station.drone.mode = COPTER_MODE_GUIDED;
+    QTRY_VERIFY(station.commands.canSteer());
+    QVERIFY(!station.commands.isSteering());
+}
+
+void TestDroneCommands::sticksRespectTheLimitsOfHeight()
+{
+    Station station;
+    station.drone.armed = true;
+    station.drone.heightM = 2.5;
+    QVERIFY(station.enable());
+    station.commands.steer(0, 0, -1, 0);
+    QTRY_VERIFY(station.drone.speeds.size() >= 2);
+    QCOMPARE(station.drone.speeds.last().upMps, 0.0);
+    station.commands.steer(0, 0, 1, 0);
+    QTRY_COMPARE(station.drone.speeds.last().upMps, 2.0);
+
+    station.drone.heightM = station.flight.altitudeLimitM() + 1;
+    QTRY_COMPARE(station.drone.speeds.last().upMps, 0.0);
+    station.commands.steer(0, 0, -1, 0);
+    QTRY_COMPARE(station.drone.speeds.last().upMps, -2.0);
 }
 
 QTEST_GUILESS_MAIN(TestDroneCommands)

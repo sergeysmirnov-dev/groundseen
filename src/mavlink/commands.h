@@ -37,9 +37,24 @@ struct Command {
 // Asks the autopilot to send a message regularly.
 [[nodiscard]] Command messageIntervalCommand(std::uint32_t messageId, double intervalS);
 
+// Along the axes of the vehicle. A positive turn is clockwise, seen from above.
+struct Speeds {
+    double forwardMps = 0;
+    double rightMps = 0;
+    double upMps = 0;
+    double turnDegPerS = 0;
+
+    bool operator==(const Speeds &) const = default;
+};
+
 // Attempt counts from zero: the autopilot can tell a repeated command from a new one.
 // The sender numbers belong to this station.
 [[nodiscard]] mavlink_message_t packCommand(const Command &command, std::uint8_t targetSystemId,
                                             int attempt, std::uint8_t systemId, std::uint8_t componentId);
+
+// Not answered by the autopilot. Works in the Guided mode and has to be repeated: without new
+// messages the vehicle stops after a while.
+[[nodiscard]] mavlink_message_t packSpeeds(const Speeds &speeds, std::uint8_t targetSystemId,
+                                           std::uint8_t systemId, std::uint8_t componentId);
 
 } // namespace groundseen

@@ -91,6 +91,11 @@ void LiveLink::send(const Command &command, int attempt)
     QMetaObject::invokeMethod(m_link, [link = m_link, command, attempt] { link->sendCommand(command, attempt); });
 }
 
+void LiveLink::send(const Speeds &speeds)
+{
+    QMetaObject::invokeMethod(m_link, [link = m_link, speeds] { link->sendSpeeds(speeds); });
+}
+
 void LiveLink::send(const PlanMessage &message)
 {
     QMetaObject::invokeMethod(m_link, [link = m_link, message] { link->sendPlanMessage(message); });

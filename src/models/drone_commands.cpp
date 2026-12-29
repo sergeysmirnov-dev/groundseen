@@ -15,6 +15,19 @@ using namespace groundseen;
 namespace {
 
 constexpr double kFlyingHeightM = 1;
+constexpr double kLowestSteeringM = 3;
+
+// Several in a row, because one may be lost.
+constexpr int kStopMessages = 5;
+
+// A hand that only holds the stick must not move the drone.
+double withoutDeadZone(double position)
+{
+    constexpr double deadZone = 0.08;
+    if (!std::isfinite(position) || std::abs(position) <= deadZone)
+        return 0;
+    return std::copysign((std::min(std::abs(position), 1.0) - deadZone) / (1 - deadZone), position);
+}
 
 template <typename Sample>
 bool arrivesNow(const TimeSeries<Sample> &series, std::int64_t nowUs)
@@ -44,6 +57,7 @@ void DroneCommands::setLink(LiveLink *link)
 
 void DroneCommands::reset()
 {
+    endSteering(0);
     m_enabled = false;
     m_view = {};
     m_flying = {};
@@ -90,6 +104,7 @@ void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::i
     if (states() != before)
         emit changed();
     updateView(nowUs);
+    sendSteering();
 }
 
 void DroneCommands::updateView(std::int64_t nowUs)
@@ -107,6 +122,7 @@ void DroneCommands::updateView(std::int64_t nowUs)
             const bool flying = m_motorsRunning && heightM > kFlyingHeightM;
             view.canTakeOff = heard && !flying;
             view.canFly = heard && flying;
+            view.canSteer = view.canFly && vehicle->heartbeats.samples().back().modeName == "GUIDED";
             // Worth trying even when nothing is heard: the drone may still hear the station.
             view.canStop = m_motorsRunning;
             view.flyingRoute = m_motorsRunning && vehicle->heartbeats.samples().back().modeName == "AUTO";
@@ -124,6 +140,8 @@ void DroneCommands::updateView(std::int64_t nowUs)
     if (m_view == view)
         return;
     m_view = view;
+    if (m_steering && !m_view.canSteer)
+        release();
     emit changed();
 }
 
@@ -154,6 +172,9 @@ void DroneCommands::run(Channel &channel, Action action, std::vector<Command> st
 {
     if (!m_enabled)
         return;
+    // Speeds sent after another command would cancel it.
+    if (&channel == &m_flying)
+        endSteering(0);
     channel.action = action;
     channel.runner.start(std::move(steps));
     emit changed();
@@ -207,6 +228,74 @@ void DroneCommands::returnHome()
 {
     if (m_view.canStop)
         run(m_flying, Action::Return, {setModeCommand(COPTER_MODE_RTL)});
+}
+
+void DroneCommands::takeControl()
+{
+    if (m_view.canFly && !m_view.canSteer)
+        run(m_flying, Action::TakeControl, {setModeCommand(COPTER_MODE_GUIDED)});
+}
+
+void DroneCommands::steer(double forward, double right, double up, double turn)
+{
+    constexpr double maxClimbMps = 2;
+    constexpr double maxTurnDegPerS = 45;
+    if (!m_view.canSteer)
+        return;
+    // The corner of a stick is not faster than its edge.
+    const double shrink = std::max(1.0, std::hypot(forward, right));
+    m_speeds = {.forwardMps = withoutDeadZone(forward / shrink) * m_steeringSpeedMps,
+                .rightMps = withoutDeadZone(right / shrink) * m_steeringSpeedMps,
+                .upMps = withoutDeadZone(up) * std::min(maxClimbMps, m_steeringSpeedMps),
+                .turnDegPerS = withoutDeadZone(turn) * maxTurnDegPerS};
+    m_stopMessagesLeft = 0;
+    if (!m_steering) {
+        m_steering = true;
+        emit steeringChanged();
+    }
+}
+
+void DroneCommands::release()
+{
+    if (m_steering)
+        endSteering(kStopMessages);
+}
+
+void DroneCommands::endSteering(int stopMessages)
+{
+    m_stopMessagesLeft = stopMessages;
+    if (!m_steering)
+        return;
+    m_steering = false;
+    emit steeringChanged();
+}
+
+// Runs in the thread of the screen on purpose: if the screen freezes, the drone hears nothing
+// more and stops by itself.
+void DroneCommands::sendSteering()
+{
+    if (m_steering) {
+        Speeds speeds = m_speeds;
+        if (m_view.heightM <= kLowestSteeringM)
+            speeds.upMps = std::max(speeds.upMps, 0.0);
+        if (m_view.heightM >= m_link->flight()->altitudeLimitM())
+            speeds.upMps = std::min(speeds.upMps, 0.0);
+        m_link->send(speeds);
+    } else if (m_stopMessagesLeft > 0) {
+        --m_stopMessagesLeft;
+        m_link->send(Speeds{});
+    }
+}
+
+void DroneCommands::setSteeringSpeedMps(double speedMps)
+{
+    if (!std::isfinite(speedMps))
+        return;
+    speedMps = std::clamp(speedMps, 1.0, 10.0);
+    if (m_steeringSpeedMps == speedMps)
+        return;
+    m_steeringSpeedMps = speedMps;
+    emit steeringSpeedMpsChanged();
 }
 
 void DroneCommands::aimCamera(double pitchDeg, double yawDeg)
@@ -269,6 +358,9 @@ QString DroneCommands::Channel::statusText() const
         break;
     case Action::Return:
         name = tr("Return");
+        break;
+    case Action::TakeControl:
+        name = tr("Manual control");
         break;
     case Action::StartRoute:
         name = tr("Start the route");

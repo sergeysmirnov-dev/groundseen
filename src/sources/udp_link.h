@@ -46,6 +46,7 @@ public:
     // They go to the address its packets come from. Zero means listening only.
     void setTarget(std::uint8_t systemId);
     void sendCommand(const groundseen::Command &command, int attempt);
+    void sendSpeeds(const groundseen::Speeds &speeds);
     void sendPlanMessage(const groundseen::PlanMessage &message);
 
 signals:

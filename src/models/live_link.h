@@ -47,6 +47,7 @@ public:
     // Nothing is sent to a drone before it has been chosen.
     void setTarget(std::uint8_t systemId);
     void send(const groundseen::Command &command, int attempt);
+    void send(const groundseen::Speeds &speeds);
     void send(const groundseen::PlanMessage &message);
 
 signals:

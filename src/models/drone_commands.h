@@ -34,6 +34,14 @@ class DroneCommands : public QObject
     Q_PROPERTY(int cameraPitchDeg READ cameraPitchDeg NOTIFY changed)
     Q_PROPERTY(int cameraYawDeg READ cameraYawDeg NOTIFY changed)
 
+    // The drone accepts speeds from the sticks on the screen.
+    Q_PROPERTY(bool canSteer READ canSteer NOTIFY changed)
+    // Somebody holds a stick now.
+    Q_PROPERTY(bool steering READ isSteering NOTIFY steeringChanged)
+    // With a stick pushed all the way.
+    Q_PROPERTY(double steeringSpeedMps READ steeringSpeedMps WRITE setSteeringSpeedMps NOTIFY
+                   steeringSpeedMpsChanged)
+
     // The last command and the answer of the autopilot.
     Q_PROPERTY(QString statusText READ statusText NOTIFY changed)
     Q_PROPERTY(bool failed READ hasFailed NOTIFY changed)
@@ -51,6 +59,12 @@ public:
     Q_INVOKABLE void aimCamera(double pitchDeg, double yawDeg);
     // The place is taken at the height of the takeoff point.
     Q_INVOKABLE void watchPlace(const QGeoCoordinate &coordinate);
+    // Ends the route or the braking, then the drone hovers and waits for the sticks.
+    Q_INVOKABLE void takeControl();
+    // Positions of the sticks from -1 to 1. Repeated to the drone until it is released or gets
+    // another command.
+    Q_INVOKABLE void steer(double forward, double right, double up, double turn);
+    Q_INVOKABLE void release();
     Q_INVOKABLE void clearStatus();
 
     LiveLink *link() const { return m_link; }
@@ -65,6 +79,10 @@ public:
     bool canAim() const { return m_view.canAim; }
     int cameraPitchDeg() const { return m_view.cameraPitchDeg; }
     int cameraYawDeg() const { return m_view.cameraYawDeg; }
+    bool canSteer() const { return m_view.canSteer; }
+    bool isSteering() const { return m_steering; }
+    double steeringSpeedMps() const { return m_steeringSpeedMps; }
+    void setSteeringSpeedMps(double speedMps);
     QString statusText() const;
     bool hasFailed() const;
 
@@ -74,9 +92,11 @@ public:
 signals:
     void linkChanged();
     void changed();
+    void steeringChanged();
+    void steeringSpeedMpsChanged();
 
 private:
-    enum class Action { None, TakeOff, Fly, Stop, Return, StartRoute, AimCamera, Fence };
+    enum class Action { None, TakeOff, Fly, Stop, Return, TakeControl, StartRoute, AimCamera, Fence };
 
     // One command at a time. Flying, the camera and the fence are independent, so each has its own.
     struct Channel {
@@ -97,6 +117,7 @@ private:
         bool canAim = false;
         int cameraPitchDeg = 0;
         int cameraYawDeg = 0;
+        bool canSteer = false;
 
         bool operator==(const View &) const = default;
     };
@@ -105,6 +126,8 @@ private:
     void receive(const std::vector<groundseen::ReceivedMessage> &messages, std::int64_t nowUs);
     void updateView(std::int64_t nowUs);
     void requestMissingData(std::int64_t nowUs);
+    void sendSteering();
+    void endSteering(int stopMessages);
     void run(Channel &channel, Action action, std::vector<groundseen::Command> steps);
 
     QPointer<LiveLink> m_link;
@@ -116,4 +139,9 @@ private:
     Channel m_fence;
     std::int64_t m_nextRequestUs = 0;
     int m_requestCount = 0;
+
+    double m_steeringSpeedMps = 3;
+    bool m_steering = false;
+    groundseen::Speeds m_speeds;
+    int m_stopMessagesLeft = 0;
 };
