@@ -61,4 +61,18 @@ struct TrackOrigin {
                                                const LocalFrame &frame, std::int64_t timestampUs,
                                                const Ground &ground = {});
 
+// Where the camera was when it took a picture, for programs that work with pictures.
+struct PicturePose {
+    std::int64_t timestampUs = 0;
+    GeoPoint place;
+    double heightAboveHomeM = 0;
+    std::optional<double> heightAboveSeaM;
+    std::optional<double> directionDeg; // from the north, empty when the camera angle is unknown
+    double horizontalFovDeg = 0;
+};
+
+// Empty when the position is unknown at this moment.
+[[nodiscard]] std::optional<PicturePose> poseAt(const VehicleData &vehicle, const CameraSettings &settings,
+                                                std::int64_t timestampUs);
+
 } // namespace groundseen

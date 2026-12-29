@@ -647,6 +647,29 @@ CameraSettings CoverageCheck::videoCamera() const
     return video;
 }
 
+std::vector<PicturePose> CoverageCheck::picturePoses(const TimeRange &range, double stepM, bool onlySite) const
+{
+    if (!vehicle() || m_videoSize.isEmpty())
+        return {};
+    const LocalFrame frame = frameOf(*vehicle());
+    PictureSeries series{.range = range, .stepM = stepM};
+    if (onlySite) {
+        for (const QGeoCoordinate &corner : m_notes->site())
+            series.site.push_back(groundPointOf(frame, corner));
+    }
+    return posesOf(*vehicle(), videoCamera(), frame, series, *m_ground);
+}
+
+std::optional<PicturePose> CoverageCheck::picturePoseAt(std::int64_t timestampUs) const
+{
+    return vehicle() ? poseAt(*vehicle(), videoCamera(), timestampUs) : std::nullopt;
+}
+
+std::optional<double> CoverageCheck::usualPictureStepM(const TimeRange &range) const
+{
+    return vehicle() && !m_videoSize.isEmpty() ? usualStepM(*vehicle(), videoCamera(), range) : std::nullopt;
+}
+
 std::optional<CameraView> CoverageCheck::videoView() const
 {
     if (!vehicle() || m_videoSize.isEmpty() || cameraDirection() == FlightNotes::NotConfirmed)

@@ -44,6 +44,10 @@ qt_add_qml_module(groundseen_models
         map_options.cpp
         map_options.h
         number_text.h
+        photo_tags.cpp
+        photo_tags.h
+        picture_export.cpp
+        picture_export.h
         plan_comparison.cpp
         plan_comparison.h
         plan_exchange.cpp

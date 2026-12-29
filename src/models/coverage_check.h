@@ -5,6 +5,7 @@
 
 #include "coverage/camera_track.h"
 #include "coverage/coverage_grid.h"
+#include "coverage/picture_series.h"
 #include "models/added_flights.h"
 #include "models/coverage_items.h"
 #include "models/flight_notes.h"
@@ -154,6 +155,12 @@ public:
     int photosWithoutAngle() const;
     // Camera settings and the added flights in several sentences, for the report.
     QString cameraText() const;
+
+    // Where the pictures of the video were taken. The site counts only when it is wanted and there is one.
+    std::vector<groundseen::PicturePose> picturePoses(const groundseen::TimeRange &range, double stepM,
+                                                      bool onlySite) const;
+    std::optional<groundseen::PicturePose> picturePoseAt(std::int64_t timestampUs) const;
+    std::optional<double> usualPictureStepM(const groundseen::TimeRange &range) const;
 
     QList<QGeoCoordinate> frame() const { return m_frame; }
     PlaceItem place() const { return m_place; }

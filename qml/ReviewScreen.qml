@@ -108,6 +108,37 @@ FocusScope {
         value: flightVideo.pictureSize
     }
 
+    PictureExport {
+        id: pictureExport
+
+        video: flightVideo
+        coverage: root.coverage
+    }
+
+    PicturesDialog {
+        id: picturesDialog
+
+        anchors.centerIn: parent
+        pictures: pictureExport
+        coverage: root.coverage
+        onClosed: root.takeFocus()
+    }
+
+    FileDialog {
+        id: pictureDialog
+
+        title: qsTr("Save the picture")
+        fileMode: FileDialog.SaveFile
+        currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        defaultSuffix: "jpg"
+        nameFilters: [qsTr("Pictures (*.jpg)")]
+        onAccepted: {
+            const problem = pictureExport.saveShown(selectedFile)
+            if (problem !== "")
+                root.flight.showError(qsTr("Cannot save the picture: %1").arg(problem))
+        }
+    }
+
     FileDialog {
         id: videoDialog
 
@@ -708,6 +739,13 @@ FocusScope {
                             root.takeFocus()
                         }
                         onOtherVideoRequested: videoDialog.open()
+                        onSavePictureRequested: {
+                            if (root.flight.playing)
+                                root.flight.togglePlaying()
+                            pictureDialog.selectedFile = pictureDialog.currentFolder + "/" + pictureExport.suggestedName()
+                            pictureDialog.open()
+                        }
+                        onSaveSeriesRequested: picturesDialog.ask()
                         onEditingFinished: root.takeFocus()
                     }
                 }

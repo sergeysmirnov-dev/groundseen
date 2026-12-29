@@ -5,6 +5,9 @@
 
 #include "core/link_quality.h"
 
+#include <cmath>
+#include <numbers>
+
 namespace groundseen {
 
 namespace {
@@ -44,7 +47,12 @@ struct Place {
     double heightAboveHomeM = 0;
 };
 
-std::optional<Place> placeAt(const VehicleData &vehicle, const LocalFrame &frame, std::int64_t timestampUs)
+struct GeoPlace {
+    GeoPoint position;
+    double heightAboveHomeM = 0;
+};
+
+std::optional<GeoPlace> geoPlaceAt(const VehicleData &vehicle, std::int64_t timestampUs)
 {
     // Without a satellite fix the autopilot repeats an old position.
     const GpsSample *gps = vehicle.gps.latestAt(timestampUs);
@@ -55,7 +63,15 @@ std::optional<Place> placeAt(const VehicleData &vehicle, const LocalFrame &frame
     const auto heightM = valueAt(vehicle.motion, timestampUs, &MotionSample::altitudeAboveHomeM);
     if (!latitudeDeg || !longitudeDeg || !heightM)
         return std::nullopt;
-    return Place{.position = frame.toGround({*latitudeDeg, *longitudeDeg}), .heightAboveHomeM = *heightM};
+    return GeoPlace{.position = {*latitudeDeg, *longitudeDeg}, .heightAboveHomeM = *heightM};
+}
+
+std::optional<Place> placeAt(const VehicleData &vehicle, const LocalFrame &frame, std::int64_t timestampUs)
+{
+    const std::optional<GeoPlace> place = geoPlaceAt(vehicle, timestampUs);
+    if (!place)
+        return std::nullopt;
+    return Place{.position = frame.toGround(place->position), .heightAboveHomeM = place->heightAboveHomeM};
 }
 
 std::optional<CameraAxes> axesAt(const VehicleData &vehicle, CameraMount mount, std::int64_t timestampUs)
@@ -86,20 +102,29 @@ std::optional<CameraAxes> axesAt(const VehicleData &vehicle, CameraMount mount, 
     return std::nullopt;
 }
 
+double fovAt(const VehicleData &vehicle, const CameraSettings &settings, std::int64_t timestampUs)
+{
+    const CameraFovSample *sample = settings.fovFromLog ? vehicle.cameraFovs.latestAt(timestampUs) : nullptr;
+    return sample ? sample->horizontalDeg : settings.horizontalFovDeg;
+}
+
+// The top of the picture helps when the camera looks straight down.
+double directionOf(const CameraAxes &axes)
+{
+    const double direction = std::atan2(axes.forward.east - axes.down.east, axes.forward.north - axes.down.north)
+        * 180 / std::numbers::pi;
+    return direction < 0 ? direction + 360 : direction;
+}
+
 CameraView viewOf(const VehicleData &vehicle, const CameraSettings &settings, const Place &place,
                   const CameraAxes &axes, std::int64_t timestampUs)
 {
-    double fovDeg = settings.horizontalFovDeg;
-    if (settings.fovFromLog) {
-        if (const CameraFovSample *sample = vehicle.cameraFovs.latestAt(timestampUs))
-            fovDeg = sample->horizontalDeg;
-    }
     return {
         .timestampUs = timestampUs,
         .position = place.position,
         .heightAboveHomeM = place.heightAboveHomeM,
         .axes = axes,
-        .focalPx = focalPxOf(fovDeg, settings.imageWidthPx),
+        .focalPx = focalPxOf(fovAt(vehicle, settings, timestampUs), settings.imageWidthPx),
         .halfWidthPx = settings.imageWidthPx / 2.0,
         .halfHeightPx = settings.imageHeightPx / 2.0,
     };
@@ -122,6 +147,25 @@ std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSetting
     if (!axes)
         return std::nullopt;
     return viewOf(vehicle, settings, *place, *axes, timestampUs);
+}
+
+std::optional<PicturePose> poseAt(const VehicleData &vehicle, const CameraSettings &settings, std::int64_t timestampUs)
+{
+    const std::optional<GeoPlace> place = geoPlaceAt(vehicle, timestampUs);
+    if (!place)
+        return std::nullopt;
+    PicturePose pose{
+        .timestampUs = timestampUs,
+        .place = place->position,
+        .heightAboveHomeM = place->heightAboveHomeM,
+        .heightAboveSeaM = valueAt(vehicle.motion, timestampUs, &MotionSample::altitudeAboveSeaM),
+        .horizontalFovDeg = fovAt(vehicle, settings, timestampUs),
+    };
+    if (const auto axes = axesAt(vehicle, settings.mount, timestampUs))
+        pose.directionDeg = directionOf(*axes);
+    if (pose.heightAboveSeaM && !std::isfinite(*pose.heightAboveSeaM))
+        pose.heightAboveSeaM.reset();
+    return pose;
 }
 
 LocalFrame frameOf(const VehicleData &vehicle)

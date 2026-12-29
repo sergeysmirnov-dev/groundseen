@@ -22,6 +22,8 @@ Rectangle {
 
     signal closeRequested()
     signal otherVideoRequested()
+    signal savePictureRequested()
+    signal saveSeriesRequested()
     signal editingFinished()
 
     color: Theme.panel
@@ -187,6 +189,22 @@ Rectangle {
             spacing: Theme.spacing / 2
             Layout.fillWidth: true
 
+            Button {
+                objectName: "savePictureButton"
+                visible: root.player.loaded
+                enabled: root.showsPicture
+                opacity: enabled ? 1 : 0.5
+                focusPolicy: Qt.TabFocus
+                text: qsTr("Save picture…")
+                onClicked: root.savePictureRequested()
+            }
+            Button {
+                objectName: "saveSeriesButton"
+                visible: root.player.loaded
+                focusPolicy: Qt.TabFocus
+                text: qsTr("Pictures for a map…")
+                onClicked: root.saveSeriesRequested()
+            }
             Button {
                 focusPolicy: Qt.TabFocus
                 text: qsTr("Another video…")
