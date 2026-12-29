@@ -197,6 +197,12 @@ void TestFlightPlan::linesAreMeasuredAndSaved()
         plan.addLine(kPath.first(2), "two corners are not an area", true);
         plan.addLine(kPath);
         QCOMPARE(plan.lines().size(), 3);
+        QCOMPARE(plan.lines()[2].name, "Line 1");
+        plan.addLine(kPath);
+        QCOMPARE(plan.lines()[3].name, "Line 2");
+        plan.closeLine(3);
+        QVERIFY(plan.lines()[3].closed);
+        plan.removeLine(3);
         plan.renameLine(2, "Pipe");
         plan.removeLine(9);
     }

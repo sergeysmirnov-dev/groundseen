@@ -13,24 +13,28 @@ QtObject {
     required property MapView view
     property bool active: false
     property bool closed: true
+    // A line that becomes an area when the user clicks its first point.
+    property bool mayClose: false
     property var corners: []
     property color color: "#e8590c"
 
-    signal finished(var corners)
+    signal finished(var corners, bool closed)
 
     // Goes on from the given points.
-    function start(isClosed: bool, first: var) {
+    function start(isClosed: bool, first: var, isClosable = false) {
         closed = isClosed
+        mayClose = isClosable
         corners = first
         active = true
     }
 
     function addCorner(coordinate) {
         // A click on the first corner closes the area.
-        if (closed && corners.length >= 3) {
+        if ((closed || mayClose) && corners.length >= 3) {
             const first = view.map.fromCoordinate(corners[0], false)
             const click = view.map.fromCoordinate(coordinate, false)
             if (Math.hypot(first.x - click.x, first.y - click.y) < 12) {
+                closed = true
                 finish()
                 return
             }
@@ -46,7 +50,7 @@ QtObject {
         if (!active || corners.length < (closed ? 3 : 2))
             return
         active = false
-        finished(corners)
+        finished(corners, closed)
         corners = []
     }
 

@@ -167,7 +167,13 @@ void FlightPlan::setFence(const QList<QGeoCoordinate> &corners)
 
 void FlightPlan::addLine(const QList<QGeoCoordinate> &path, const QString &name, bool closed)
 {
-    addLines({{.name = name, .path = path, .closed = closed}});
+    QString used = name.trimmed();
+    for (qsizetype number = 1; used.isEmpty(); ++number) {
+        const QString next = (closed ? tr("Area %1") : tr("Line %1")).arg(number);
+        if (std::ranges::none_of(m_lines, [&next](const PlanLineItem &line) { return line.name == next; }))
+            used = next;
+    }
+    addLines({{.name = used, .path = path, .closed = closed}});
 }
 
 void FlightPlan::addLines(const QList<PlanLineItem> &lines)
@@ -186,6 +192,14 @@ void FlightPlan::renameLine(int index, const QString &name)
     if (index < 0 || index >= m_lines.size() || m_lines[index].name == name.trimmed())
         return;
     m_lines[index].name = name.trimmed();
+    emit linesChanged();
+}
+
+void FlightPlan::closeLine(int index)
+{
+    if (index < 0 || index >= m_lines.size() || m_lines[index].closed || m_lines[index].path.size() < 3)
+        return;
+    m_lines[index].closed = true;
     emit linesChanged();
 }
 

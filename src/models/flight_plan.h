@@ -76,8 +76,11 @@ public:
     Q_INVOKABLE void setPointHeight(int index, double heightM);
     Q_INVOKABLE void removePoint(int index);
     Q_INVOKABLE void clearRoute();
+    // A line without a name gets one with a number.
     Q_INVOKABLE void addLine(const QList<QGeoCoordinate> &path, const QString &name = {}, bool closed = false);
     Q_INVOKABLE void renameLine(int index, const QString &name);
+    // Makes an area out of a line.
+    Q_INVOKABLE void closeLine(int index);
     Q_INVOKABLE void removeLine(int index);
     // Writes the texts again in the current language.
     Q_INVOKABLE void retranslate();

@@ -12,7 +12,8 @@
 #include <QPointer>
 #include <QtQml/qqmlregistration.h>
 
-// Prepares a route that films an area, or only its gaps, with a camera looking straight down.
+// Prepares a route that films an area, only its gaps or the ground along a line, with a camera
+// looking straight down.
 class SiteRoute : public QObject
 {
     Q_OBJECT
@@ -22,6 +23,8 @@ class SiteRoute : public QObject
     Q_PROPERTY(CoverageCheck *coverage READ coverage WRITE setCoverage NOTIFY changed REQUIRED)
     Q_PROPERTY(FlightPlan *plan READ plan WRITE setPlan NOTIFY changed REQUIRED)
     Q_PROPERTY(QList<QGeoCoordinate> area READ area WRITE setArea NOTIFY changed)
+    // A road or a pipeline. Then the area is not used either.
+    Q_PROPERTY(QList<QGeoCoordinate> line READ line WRITE setLine NOTIFY changed)
     // Of the coverage check. Then the area is not used.
     Q_PROPERTY(bool onlyGaps READ onlyGaps WRITE setOnlyGaps NOTIFY changed)
     Q_PROPERTY(double heightM READ heightM WRITE setHeightM NOTIFY changed)
@@ -29,6 +32,8 @@ class SiteRoute : public QObject
     Q_PROPERTY(int overlapPercent READ overlapPercent WRITE setOverlapPercent NOTIFY changed)
 
     Q_PROPERTY(double viewAngleDeg READ viewAngleDeg NOTIFY changed)
+    // Of the ground in the picture, across the flight.
+    Q_PROPERTY(double frameWidthM READ frameWidthM NOTIFY changed)
     Q_PROPERTY(double cmPerPixel READ cmPerPixel NOTIFY changed)
     Q_PROPERTY(bool detailed READ isDetailed NOTIFY changed)
     Q_PROPERTY(int stripCount READ stripCount NOTIFY changed)
@@ -50,6 +55,8 @@ public:
     void setPlan(FlightPlan *plan);
     QList<QGeoCoordinate> area() const { return m_area; }
     void setArea(const QList<QGeoCoordinate> &area);
+    QList<QGeoCoordinate> line() const { return m_line; }
+    void setLine(const QList<QGeoCoordinate> &line);
     bool onlyGaps() const { return m_onlyGaps; }
     void setOnlyGaps(bool onlyGaps);
     double heightM() const { return m_heightM; }
@@ -58,6 +65,7 @@ public:
     void setOverlapPercent(int percent);
 
     double viewAngleDeg() const;
+    double frameWidthM() const;
     double cmPerPixel() const;
     bool isDetailed() const;
     int stripCount() const { return int(m_path.size() / 2); }
@@ -69,12 +77,12 @@ signals:
     void changed();
 
 private:
-    double frameWidthM() const;
     void update();
 
     QPointer<CoverageCheck> m_coverage;
     QPointer<FlightPlan> m_plan;
     QList<QGeoCoordinate> m_area;
+    QList<QGeoCoordinate> m_line;
     bool m_onlyGaps = false;
     double m_heightM = 40;
     int m_overlapPercent = 20;

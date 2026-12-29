@@ -631,6 +631,14 @@
         <translation>Прежний маршрут</translation>
     </message>
     <message>
+        <source>Area %1</source>
+        <translation>Зона %1</translation>
+    </message>
+    <message>
+        <source>Line %1</source>
+        <translation>Линия %1</translation>
+    </message>
+    <message>
         <source>Above your limit of %1 m, points: %2</source>
         <translation>Выше вашего предела %1 м, точки: %2</translation>
     </message>
@@ -1067,7 +1075,90 @@
     </message>
 </context>
 <context>
+    <name>ObjectsPanel</name>
+    <message>
+        <source>Draw on the map</source>
+        <translation>Нарисовать на карте</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Метка</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Линия</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Зона</translation>
+    </message>
+    <message>
+        <source>Roads, pipelines, fields and everything worth remembering. The drone does not fly along them until you make a route.</source>
+        <translation>Дороги, трубопроводы, поля и всё, что стоит запомнить. Дрон не летит по ним, пока вы не сделаете маршрут.</translation>
+    </message>
+    <message>
+        <source>Markers of this flight</source>
+        <translation>Метки этого полёта</translation>
+    </message>
+    <message>
+        <source>Click a place on the map to add a marker.</source>
+        <translation>Чтобы добавить метку, щёлкните место на карте.</translation>
+    </message>
+    <message>
+        <source>Markers belong to a flight. Open a log first.</source>
+        <translation>Метки относятся к полёту. Сначала откройте запись.</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Изменить</translation>
+    </message>
+    <message>
+        <source>Lines and areas</source>
+        <translation>Линии и зоны</translation>
+    </message>
+    <message>
+        <source>Nothing is drawn yet.</source>
+        <translation>Пока ничего не нарисовано.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Show on the map</source>
+        <translation>Показать на карте</translation>
+    </message>
+    <message>
+        <source>Make a route along the line…</source>
+        <translation>Маршрут вдоль линии…</translation>
+    </message>
+    <message>
+        <source>Make a route over the area…</source>
+        <translation>Маршрут над зоной…</translation>
+    </message>
+    <message>
+        <source>Use as the fence</source>
+        <translation>Сделать границей</translation>
+    </message>
+    <message>
+        <source>Use as the site to check</source>
+        <translation>Проверить съёмку здесь</translation>
+    </message>
+    <message>
+        <source>Turn into an area</source>
+        <translation>Превратить в зону</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+</context>
+<context>
     <name>OutlineBar</name>
+    <message>
+        <source>Click the place</source>
+        <translation>Щёлкните нужное место</translation>
+    </message>
     <message>
         <source>Click the first corner or press Enter to finish</source>
         <translation>Чтобы закончить, щёлкните первый угол или нажмите Enter</translation>
@@ -1075,6 +1166,10 @@
     <message>
         <source>Click the corners of the area</source>
         <translation>Щёлкните углы участка</translation>
+    </message>
+    <message>
+        <source>Enter finishes the line, the first point makes an area</source>
+        <translation>Enter завершает линию, щелчок по первой точке делает зону</translation>
     </message>
     <message>
         <source>Click the next point or press Enter to finish</source>
@@ -1562,50 +1657,6 @@
         <translation>Дрон не выходил за границу.</translation>
     </message>
     <message>
-        <source>Lines on the map</source>
-        <translation>Линии на карте</translation>
-    </message>
-    <message>
-        <source>Draw a line or measure</source>
-        <translation>Начертить линию, измерить</translation>
-    </message>
-    <message>
-        <source>Area</source>
-        <translation>Участок</translation>
-    </message>
-    <message>
-        <source>Line</source>
-        <translation>Линия</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Ещё</translation>
-    </message>
-    <message>
-        <source>Show on the map</source>
-        <translation>Показать на карте</translation>
-    </message>
-    <message>
-        <source>Use as the route</source>
-        <translation>Сделать маршрутом</translation>
-    </message>
-    <message>
-        <source>Make a route over this area…</source>
-        <translation>Построить маршрут по этой области…</translation>
-    </message>
-    <message>
-        <source>Use as the fence</source>
-        <translation>Сделать границей</translation>
-    </message>
-    <message>
-        <source>Use as the site to check</source>
-        <translation>Проверить съёмку здесь</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
         <source>Exchange with other programs: GeoJSON, KML</source>
         <translation>Обмен с другими программами: GeoJSON, KML</translation>
     </message>
@@ -1865,8 +1916,8 @@
         <translation>Съёмка</translation>
     </message>
     <message>
-        <source>Markers</source>
-        <translation>Метки</translation>
+        <source>Objects</source>
+        <translation>Объекты</translation>
     </message>
     <message>
         <source>Plan</source>
@@ -1879,18 +1930,6 @@
     <message>
         <source>Nothing unusual found.</source>
         <translation>Ничего необычного не найдено.</translation>
-    </message>
-    <message>
-        <source>Click a place on the map to add a marker.</source>
-        <translation>Чтобы добавить метку, щёлкните место на карте.</translation>
-    </message>
-    <message>
-        <source>Marker</source>
-        <translation>Метка</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Изменить</translation>
     </message>
     <message>
         <source>The autopilot sent no messages.</source>
@@ -1908,12 +1947,20 @@
         <translation>Маршрут по пропускам</translation>
     </message>
     <message>
+        <source>Route along the line</source>
+        <translation>Маршрут вдоль линии</translation>
+    </message>
+    <message>
         <source>Height above takeoff point, m</source>
         <translation>Высота от точки взлёта, м</translation>
     </message>
     <message>
         <source>Overlap of the strips, %</source>
         <translation>Перекрытие полос, %</translation>
+    </message>
+    <message>
+        <source>Length: %1. The picture covers %2 m on each side of the line.</source>
+        <translation>Длина: %1. В кадр попадёт по %2 м с каждой стороны линии.</translation>
     </message>
     <message>
         <source>Strips: %1. Length: %2.</source>

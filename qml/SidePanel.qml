@@ -21,8 +21,8 @@ Rectangle {
     required property bool connected
     property string fileText: ""
 
-    // The plan needs no flight.
-    readonly property bool planOpen: tabs.currentIndex === 3
+    // Drawing and planning need no flight.
+    readonly property bool planOpen: tabs.currentIndex === 2 || tabs.currentIndex === 3
 
     signal eventSelected(int index)
     signal gapSelected(int index)
@@ -35,7 +35,9 @@ Rectangle {
     signal fenceRequested()
     signal routePointSelected(int index)
     signal momentSelected(real timeS)
+    signal markerRequested()
     signal lineRequested()
+    signal areaRequested()
     signal openPlanRequested()
     signal savePlanRequested()
     signal lineSelected(int index)
@@ -44,6 +46,7 @@ Rectangle {
     signal startRouteRequested()
     signal sendFenceRequested()
     signal siteRouteRequested(var corners)
+    signal routeAlongRequested(var path)
     signal gapRouteRequested()
     signal addFlightRequested()
 
@@ -58,6 +61,8 @@ Rectangle {
         id: tab
 
         focusPolicy: Qt.TabFocus
+        leftPadding: 4
+        rightPadding: 4
         contentItem: Label {
             text: tab.text
             font.pixelSize: Theme.fontNormal
@@ -90,16 +95,19 @@ Rectangle {
             PanelTab {
                 objectName: "eventsTab"
                 text: qsTr("Events")
-                // The longest words in Russian; the other tabs share the rest.
+                // The words are long in Russian; the shortest one gets the rest.
                 width: implicitWidth
             }
             PanelTab {
                 objectName: "coverageTab"
                 text: qsTr("Coverage")
+                width: implicitWidth
             }
             PanelTab {
-                objectName: "markersTab"
-                text: qsTr("Markers")
+                objectName: "objectsTab"
+                text: qsTr("Objects")
+                width: implicitWidth
+                onClicked: root.planOpened()
             }
             PanelTab {
                 objectName: "planTab"
@@ -191,94 +199,36 @@ Rectangle {
                 onGapSelected: index => root.gapSelected(index)
             }
 
-            // Places that the user marked.
-            ListView {
-                id: markerList
-
-                objectName: "markerList"
-                clip: true
-                model: root.coverage.notes.markers
-
-                EmptyHint {
-                    visible: root.flight.loaded && markerList.count === 0
-                    text: qsTr("Click a place on the map to add a marker.")
+            ObjectsPanel {
+                notes: root.coverage.notes
+                plan: root.plan
+                hasFlight: root.flight.loaded
+                onMarkerRequested: root.markerRequested()
+                onMarkerSelected: index => root.markerSelected(index)
+                onMarkerEditRequested: index => root.markerEditRequested(index)
+                onLineRequested: root.lineRequested()
+                onAreaRequested: root.areaRequested()
+                onLineSelected: index => root.lineSelected(index)
+                onRouteAlongRequested: path => root.routeAlongRequested(path)
+                onRouteOverRequested: corners => root.siteRouteRequested(corners)
+                onSiteChosen: corners => {
+                    root.coverage.notes.site = corners
+                    tabs.currentIndex = 1
                 }
-
-                delegate: ItemDelegate {
-                    id: markerRow
-
-                    required property int index
-                    required property markerItem modelData
-
-                    width: ListView.view.width
-                    padding: Theme.spacing
-                    focusPolicy: Qt.TabFocus
-                    onClicked: root.markerSelected(index)
-
-                    background: Rectangle {
-                        color: markerRow.hovered || markerRow.visualFocus ? Theme.panelRaised : "transparent"
-                    }
-                    contentItem: RowLayout {
-                        spacing: Theme.spacing
-
-                        ColumnLayout {
-                            spacing: 2
-                            Layout.alignment: Qt.AlignTop
-
-                            Label {
-                                text: (markerRow.index + 1) + ". " + (markerRow.modelData.name || qsTr("Marker"))
-                                textFormat: Text.PlainText
-                                font.pixelSize: Theme.fontNormal
-                                wrapMode: Text.Wrap
-                                Layout.fillWidth: true
-                            }
-                            Label {
-                                visible: text !== ""
-                                text: markerRow.modelData.note
-                                maximumLineCount: 4
-                                elide: Text.ElideRight
-                                textFormat: Text.PlainText
-                                color: Theme.textMuted
-                                font.pixelSize: Theme.fontSmall
-                                wrapMode: Text.Wrap
-                                Layout.fillWidth: true
-                            }
-                        }
-                        Label {
-                            text: Theme.clock(markerRow.modelData.timeS)
-                            color: Theme.textMuted
-                            Layout.alignment: Qt.AlignTop
-                        }
-                        ToolButton {
-                            objectName: "editMarkerButton"
-                            focusPolicy: Qt.TabFocus
-                            text: "✎"
-                            Accessible.name: qsTr("Edit")
-                            onClicked: root.markerEditRequested(markerRow.index)
-                            Layout.alignment: Qt.AlignTop
-                        }
-                    }
-                }
+                onEditingFinished: root.editingFinished()
             }
 
             PlanPanel {
                 plan: root.plan
+                hasFlight: root.flight.loaded
                 commands: root.commands
                 exchange: root.exchange
                 comparison: root.comparison
                 heights: root.heights
                 connected: root.connected
-                hasFlight: root.flight.loaded
                 fileText: root.fileText
                 onOpenFileRequested: root.openPlanRequested()
                 onSaveFileRequested: root.savePlanRequested()
-                onLineRequested: root.lineRequested()
-                onLineSelected: index => root.lineSelected(index)
-                onSiteChosen: corners => {
-                    root.coverage.notes.site = corners
-                    tabs.currentIndex = 1
-                }
-                onSiteRouteRequested: corners => root.siteRouteRequested(corners)
                 onSendRouteRequested: root.sendRouteRequested()
                 onReadRouteRequested: root.readRouteRequested()
                 onStartRouteRequested: root.startRouteRequested()

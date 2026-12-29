@@ -13,6 +13,10 @@ Pane {
     property int cornerCount: 0
     // A line has two points or more, an area three corners.
     property bool closed: true
+    // The first point of a line makes an area.
+    property bool mayClose: false
+    // Only one place is wanted.
+    property bool single: false
     // Of a line, for measuring.
     property real lengthM: 0
     readonly property bool complete: cornerCount >= (closed ? 3 : 2)
@@ -27,8 +31,11 @@ Pane {
         spacing: Theme.spacing / 2
 
         Label {
-            text: root.closed ? (root.complete ? qsTr("Click the first corner or press Enter to finish")
+            text: root.single ? qsTr("Click the place")
+                : root.closed ? (root.complete ? qsTr("Click the first corner or press Enter to finish")
                                                : qsTr("Click the corners of the area"))
+                              : root.mayClose && root.cornerCount > 2
+                                    ? qsTr("Enter finishes the line, the first point makes an area")
                               : (root.complete ? qsTr("Click the next point or press Enter to finish")
                                                : qsTr("Click the points one after another"))
             Layout.leftMargin: Theme.spacing / 2
@@ -43,6 +50,7 @@ Pane {
         }
         Button {
             focusPolicy: Qt.TabFocus
+            visible: !root.single
             text: qsTr("Undo")
             enabled: root.cornerCount > 0
             onClicked: root.undoRequested()
@@ -50,6 +58,7 @@ Pane {
         Button {
             objectName: "finishOutlineButton"
             focusPolicy: Qt.TabFocus
+            visible: !root.single
             text: qsTr("Done")
             enabled: root.complete
             onClicked: root.finishRequested()

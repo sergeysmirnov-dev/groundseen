@@ -130,6 +130,7 @@ Item {
             editor.addCorner(at(104, 103))
             compare(outlines.count, 1)
             compare(outlines.signalArguments[0][0].length, 3)
+            verify(outlines.signalArguments[0][1])
             verify(!editor.active)
         }
 

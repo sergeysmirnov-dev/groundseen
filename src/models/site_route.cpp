@@ -47,6 +47,14 @@ void SiteRoute::setArea(const QList<QGeoCoordinate> &area)
     update();
 }
 
+void SiteRoute::setLine(const QList<QGeoCoordinate> &line)
+{
+    if (m_line == line)
+        return;
+    m_line = line;
+    update();
+}
+
 void SiteRoute::setOnlyGaps(bool onlyGaps)
 {
     if (m_onlyGaps == onlyGaps)
@@ -117,6 +125,10 @@ void SiteRoute::update()
                                      : QList<QGeoCoordinate>();
         m_tooLong = !path;
         m_path = path.value_or(QList<QGeoCoordinate>());
+    } else if (!m_line.isEmpty()) {
+        m_tooLong = m_line.size() > FlightPlan::kMaxPoints;
+        if (!m_tooLong)
+            m_path = m_line;
     } else if (!m_area.isEmpty() && stripM > 0) {
         const LocalFrame frame({m_area.first().latitude(), m_area.first().longitude()});
         std::vector<GroundPoint> corners;

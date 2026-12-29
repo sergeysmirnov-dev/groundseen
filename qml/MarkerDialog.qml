@@ -21,7 +21,7 @@ Dialog {
         markerIndex = -1
         root.coordinate = coordinate
         root.timeS = timeS
-        nameField.text = ""
+        nameField.text = qsTr("Marker %1").arg(notes.markers.length + 1)
         noteField.text = ""
         open()
     }
@@ -39,7 +39,12 @@ Dialog {
     title: markerIndex < 0 ? qsTr("New marker") : qsTr("Marker %1").arg(markerIndex + 1)
     modal: true
     width: 360
-    onOpened: nameField.forceActiveFocus()
+    onOpened: {
+        nameField.forceActiveFocus()
+        // Typing replaces the suggested name.
+        if (markerIndex < 0)
+            nameField.selectAll()
+    }
     onAccepted: {
         if (markerIndex < 0)
             notes.addMarker(coordinate, timeS, nameField.text, noteField.text)

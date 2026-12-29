@@ -74,7 +74,7 @@ FocusScope {
     }
 
     function showPlan() {
-        map.showPath(plan.routePath.concat(plan.fence))
+        map.showPath(plan.routePath.concat(plan.fence, ...plan.lines.map(line => line.path)))
     }
 
     function showEvent(index: int) {
@@ -86,6 +86,18 @@ FocusScope {
         const marker = coverage.notes.markers[index]
         showMoment(marker.timeS, marker.coordinate)
         coverage.selectPlace(marker.coordinate)
+    }
+
+    function addMarkerHere() {
+        const place = coverage.place
+        // A place that this flight never filmed gets the moment on the screen.
+        const moment = place.moments.find(moment => moment.flightName === "")
+        markerDialog.add(place.coordinate, moment ? moment.bestS : flight.positionS)
+    }
+
+    function draw(what: int) {
+        map.startOutline(what)
+        takeFocus()
     }
 
     FrameAnimation {
@@ -435,8 +447,7 @@ FocusScope {
                 onMarkerEditRequested: index => markerDialog.edit(index)
                 onOutlineRequested: {
                     root.coverage.clearPlace()
-                    map.startOutline(FlightMap.Site)
-                    root.takeFocus()
+                    root.draw(FlightMap.Site)
                 }
                 commands: droneCommands
                 exchange: planExchange
@@ -452,6 +463,7 @@ FocusScope {
                 }
                 onStartRouteRequested: planDialog.ask(PlanDialog.StartRoute)
                 onSiteRouteRequested: corners => siteRouteDialog.ask(corners)
+                onRouteAlongRequested: path => siteRouteDialog.askAlong(path)
                 onGapRouteRequested: siteRouteDialog.askForGaps()
                 onAddFlightRequested: addFlightDialog.open()
                 onSendFenceRequested: planDialog.ask(PlanDialog.SendFence)
@@ -459,20 +471,13 @@ FocusScope {
                     if (!root.flight.loaded)
                         root.showPlan()
                 }
-                onRouteRequested: {
-                    map.startOutline(FlightMap.Route)
-                    root.takeFocus()
-                }
-                onFenceRequested: {
-                    map.startOutline(FlightMap.Fence)
-                    root.takeFocus()
-                }
+                onRouteRequested: root.draw(FlightMap.Route)
+                onFenceRequested: root.draw(FlightMap.Fence)
                 onOpenPlanRequested: openPlanDialog.open()
                 onSavePlanRequested: savePlanDialog.open()
-                onLineRequested: {
-                    map.startOutline(FlightMap.Line)
-                    root.takeFocus()
-                }
+                onMarkerRequested: root.draw(FlightMap.Marker)
+                onLineRequested: root.draw(FlightMap.Line)
+                onAreaRequested: root.draw(FlightMap.Area)
                 onLineSelected: index => {
                     root.mapFollows = false
                     map.showPath(root.plan.lines[index].path)
@@ -537,13 +542,18 @@ FocusScope {
                         lines: root.plan.lines
                         planVisible: root.mapOptions.planVisible
                         onRoutePointMoved: (index, coordinate) => root.plan.movePoint(index, coordinate)
-                        onOutlineFinished: (drawing, corners) => {
+                        onMarkerPlaced: coordinate => {
+                            root.coverage.selectPlace(coordinate)
+                            // The click itself moves the keyboard focus to the map a little later.
+                            Qt.callLater(root.addMarkerHere)
+                        }
+                        onOutlineFinished: (drawing, corners, closed) => {
                             if (drawing === FlightMap.Route)
                                 root.plan.routePath = corners
                             else if (drawing === FlightMap.Fence)
                                 root.plan.fence = corners
-                            else if (drawing === FlightMap.Line)
-                                root.plan.addLine(corners)
+                            else if (drawing === FlightMap.Line || drawing === FlightMap.Area)
+                                root.plan.addLine(corners, "", closed)
                             else
                                 root.coverage.notes.site = corners
                         }
@@ -634,12 +644,7 @@ FocusScope {
                             onWatchRequested: droneCommands.watchPlace(root.coverage.place.coordinate)
                             onFlyRequested: flyDialog.flyTo(root.coverage.place.coordinate, root.flight.latestCoordinate())
                             onMomentSelected: timeS => root.flight.seek(timeS)
-                            onMarkerRequested: {
-                                const place = root.coverage.place
-                                // A place that this flight never filmed gets the moment on the screen.
-                                const moment = place.moments.find(moment => moment.flightName === "")
-                                markerDialog.add(place.coordinate, moment ? moment.bestS : root.flight.positionS)
-                            }
+                            onMarkerRequested: root.addMarkerHere()
                         }
 
                         TrackLegend {

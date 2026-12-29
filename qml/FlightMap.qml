@@ -47,7 +47,7 @@ BaseMap {
     property bool planVisible: true
 
     // What the user draws on the map.
-    enum Drawing { Site, Route, Fence, Line }
+    enum Drawing { Site, Route, Fence, Line, Area, Marker }
     property int drawing: FlightMap.Site
 
     // The user is drawing: clicks add corners. The editor itself stays inside,
@@ -59,13 +59,15 @@ BaseMap {
     signal markerClicked(int index)
     signal placeClicked(var coordinate)
     signal placeMarkerClicked(int index)
-    signal outlineFinished(int drawing, var corners)
+    signal outlineFinished(int drawing, var corners, bool closed)
+    signal markerPlaced(var coordinate)
     signal routePointMoved(int index, var coordinate)
 
     // A route goes on from its points, everything else starts again.
     function startOutline(what: int) {
         drawing = what
-        editor.start(what === FlightMap.Site || what === FlightMap.Fence, what === FlightMap.Route ? routePath : [])
+        editor.start(what === FlightMap.Site || what === FlightMap.Fence || what === FlightMap.Area,
+                     what === FlightMap.Route ? routePath : [], what === FlightMap.Line)
     }
 
     function cancelOutline() {
@@ -81,10 +83,14 @@ BaseMap {
     }
 
     onClicked: coordinate => {
-        if (editor.active)
-            editor.addCorner(coordinate)
-        else
+        if (!editor.active) {
             placeClicked(coordinate)
+        } else if (drawing === FlightMap.Marker) {
+            editor.cancel()
+            markerPlaced(coordinate)
+        } else {
+            editor.addCorner(coordinate)
+        }
     }
 
     function showCoordinate(coordinate) {
@@ -104,7 +110,7 @@ BaseMap {
         id: editor
 
         view: root
-        onFinished: corners => root.outlineFinished(root.drawing, corners)
+        onFinished: (corners, closed) => root.outlineFinished(root.drawing, corners, closed)
     }
 
     OutlineBar {
@@ -114,6 +120,8 @@ BaseMap {
         visible: editor.active
         cornerCount: editor.corners.length
         closed: editor.closed
+        mayClose: editor.mayClose
+        single: root.drawing === FlightMap.Marker
         lengthM: {
             let sum = 0
             for (let i = 1; i < editor.corners.length; ++i)
@@ -154,6 +162,16 @@ BaseMap {
         border.color: Theme.fence
     }
 
+    // Readable on any map.
+    component MapLabel: Text {
+        textFormat: Text.PlainText
+        color: Theme.background
+        style: Text.Outline
+        styleColor: "#ffffff"
+        font.pixelSize: Theme.fontNormal
+        font.bold: true
+    }
+
     MapItemView {
         id: lineView
 
@@ -172,14 +190,9 @@ BaseMap {
             MapQuickItem {
                 coordinate: drawnLine.modelData.path[0]
                 visible: root.planVisible && drawnLine.modelData.name !== ""
-                sourceItem: Text {
+                sourceItem: MapLabel {
+                    objectName: "lineName"
                     text: drawnLine.modelData.name
-                    textFormat: Text.PlainText
-                    color: Theme.background
-                    style: Text.Outline
-                    styleColor: "#ffffff"
-                    font.pixelSize: Theme.fontNormal
-                    font.bold: true
                 }
             }
         }
@@ -373,21 +386,34 @@ BaseMap {
             anchorPoint: Qt.point(11, 11)
             z: 1
 
-            sourceItem: Rectangle {
-                objectName: "placeSign"
+            // The item is as small as the sign: the name must not take clicks from the map.
+            sourceItem: Item {
                 width: 22
                 height: 22
-                radius: 3
-                color: Theme.accent
-                border.color: Theme.background
-                border.width: 2
 
-                Text {
-                    anchors.centerIn: parent
-                    text: placeMarker.index + 1
-                    color: Theme.background
-                    font.pixelSize: 12
-                    font.bold: true
+                Rectangle {
+                    objectName: "placeSign"
+                    anchors.fill: parent
+                    radius: 3
+                    color: Theme.accent
+                    border.color: Theme.background
+                    border.width: 2
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: placeMarker.index + 1
+                        color: Theme.background
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                }
+                MapLabel {
+                    objectName: "placeName"
+                    anchors.top: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(implicitWidth, 160)
+                    text: placeMarker.modelData.name
+                    elide: Text.ElideRight
                 }
                 HoverHandler {
                     id: placeHover
@@ -398,8 +424,8 @@ BaseMap {
                     enabled: !root.outlining
                     onTapped: root.placeMarkerClicked(placeMarker.index)
                 }
-                ToolTip.visible: placeHover.hovered && placeMarker.modelData.name !== ""
-                ToolTip.text: placeMarker.modelData.name
+                ToolTip.visible: placeHover.hovered && placeMarker.modelData.note !== ""
+                ToolTip.text: placeMarker.modelData.note
             }
         }
     }

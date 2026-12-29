@@ -25,6 +25,7 @@ qt_add_qml_module(groundseen_ui
         MapOptionsPanel.qml
         MapServerDialog.qml
         MarkerDialog.qml
+        ObjectsPanel.qml
         OutlineBar.qml
         PanelHeading.qml
         PanelNote.qml

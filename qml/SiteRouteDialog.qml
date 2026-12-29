@@ -6,7 +6,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import GroundSeen.Models
 
-// Makes a route of parallel strips over an area or over its gaps.
+// Makes a route of parallel strips over an area or over its gaps, or a route along a line.
 Dialog {
     id: root
 
@@ -19,16 +19,27 @@ Dialog {
         open()
     }
 
+    function askAlong(line: var) {
+        route.line = line
+        route.heightM = plan.heightM
+        open()
+    }
+
     function askForGaps() {
         route.onlyGaps = true
         route.heightM = plan.heightM
         open()
     }
 
-    // The gaps of a live flight change all the time, there is no need to follow them.
-    onClosed: route.onlyGaps = false
+    readonly property bool alongLine: route.line.length > 0
 
-    title: route.onlyGaps ? qsTr("Route over the gaps") : qsTr("Route over the site")
+    // The gaps of a live flight change all the time, there is no need to follow them.
+    onClosed: {
+        route.onlyGaps = false
+        route.line = []
+    }
+
+    title: alongLine ? qsTr("Route along the line") : route.onlyGaps ? qsTr("Route over the gaps") : qsTr("Route over the site")
     modal: true
     width: 460
     onAccepted: route.apply()
@@ -67,9 +78,11 @@ Dialog {
                 onValueModified: route.heightM = value
             }
             Label {
+                visible: !root.alongLine
                 text: qsTr("Overlap of the strips, %")
             }
             SpinBox {
+                visible: !root.alongLine
                 from: 0
                 to: 90
                 stepSize: 5
@@ -80,7 +93,10 @@ Dialog {
         }
         Paragraph {
             objectName: "siteRouteSummary"
-            text: route.possible ? qsTr("Strips: %1. Length: %2.").arg(route.stripCount).arg(Theme.distance(route.lengthM))
+            text: route.possible && root.alongLine
+                    ? qsTr("Length: %1. The picture covers %2 m on each side of the line.")
+                          .arg(Theme.distance(route.lengthM)).arg(Theme.number(route.frameWidthM / 2, 0))
+                : route.possible ? qsTr("Strips: %1. Length: %2.").arg(route.stripCount).arg(Theme.distance(route.lengthM))
                 : route.tooLong ? qsTr("Too many strips for one route: fly higher or split the site.")
                 : qsTr("There is nothing left to film.")
             color: route.possible ? Theme.text : Theme.warning

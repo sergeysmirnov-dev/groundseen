@@ -555,7 +555,7 @@ Item {
         }
 
         function test_lineIsMeasured() {
-            clickItem("planTab")
+            clickItem("objectsTab")
             clickItem("drawLineButton")
             clickMap(-100, 0)
             const length = findChild(screen, "drawnLength")
@@ -565,8 +565,12 @@ Item {
             fuzzyCompare(parseInt(length.text), 200, 2)
             keyClick(Qt.Key_Return)
             compare(flightPlan.lines.length, 1)
+            compare(flightPlan.lines[0].name, "Line 1")
+            verify(!flightPlan.lines[0].closed)
 
-            clickItem("lineNameField")
+            const nameField = findChild(screen, "lineNameField")
+            mouseDoubleClickSequence(nameField, 20, nameField.height / 2)
+            keyClick(Qt.Key_A, Qt.ControlModifier)
             for (const key of "Road")
                 keyClick(key)
             keyClick(Qt.Key_Return)
@@ -578,6 +582,46 @@ Item {
             flightPlan.addLine(flightPlan.lines[0].path, "Pipe")
             flightPlan.removeLine(0)
             compare(findChild(screen, "lineNameField").text, "Pipe")
+        }
+
+        function test_lineBecomesAnArea() {
+            clickItem("objectsTab")
+            clickItem("drawLineButton")
+            clickMap(-100, 0)
+            clickMap(100, 0)
+            clickMap(100, 80)
+            clickMap(-100, 0)
+            compare(flightPlan.lines.length, 1)
+            verify(flightPlan.lines[0].closed)
+            compare(flightPlan.lines[0].path.length, 3)
+            compare(flightPlan.lines[0].name, "Area 1")
+
+            clickItem("drawAreaButton")
+            clickMap(-100, -20)
+            clickMap(100, -20)
+            keyClick(Qt.Key_Return) // two corners are not an area
+            clickMap(0, -80)
+            keyClick(Qt.Key_Return)
+            compare(flightPlan.lines.length, 2)
+            compare(flightPlan.lines[1].name, "Area 2")
+        }
+
+        function test_routeAlongALine() {
+            flightPlan.addLine([mapPlace(-100, 0), mapPlace(0, 40), mapPlace(100, 0)], "Road")
+            clickItem("objectsTab")
+            clickItem("lineMenuButton")
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, "routeAlongItem") !== null)
+            const along = findChild(overlay, "routeAlongItem")
+            verify(!findChild(overlay, "routeOverItem").visible)
+            waitUntilArranged(along)
+            mouseClick(along)
+            const make = findChild(overlay, "makeSiteRouteButton")
+            waitUntilArranged(make)
+            mouseClick(make)
+            compare(flightPlan.route.length, 3)
+            compare(flightPlan.route[1].coordinate, flightPlan.lines[0].path[1])
+            compare(flightPlan.lines.length, 1)
         }
 
         function test_placeShowsMomentsAndSeeks() {
@@ -679,6 +723,8 @@ Item {
             compare(flightNotes.markers.length, 1)
             compare(flightNotes.markers[0].name, "Roof")
             fuzzyCompare(flightNotes.markers[0].timeS, 193, 1)
+            tryVerify(() => findChild(screen, "placeName") !== null)
+            compare(findChild(screen, "placeName").text, "Roof")
 
             // The sign on the map and the line in the list lead to the same moment.
             coverageCheck.clearPlace()
@@ -693,11 +739,11 @@ Item {
             wait(300)
             compare(map.map.center, center)
             replay.seek(0)
-            clickItem("markersTab")
+            clickItem("objectsTab")
             const list = findChild(screen, "markerList")
-            tryVerify(() => list.itemAtIndex(0) !== null)
-            waitUntilArranged(list.itemAtIndex(0))
-            mouseClick(list.itemAtIndex(0), 40, 20)
+            tryVerify(() => list.itemAt(0) !== null)
+            waitUntilArranged(list.itemAt(0))
+            mouseClick(list.itemAt(0), 40, 20)
             fuzzyCompare(replay.positionS, 193, 1)
 
             clickItem("editMarkerButton")
@@ -710,6 +756,22 @@ Item {
             tryVerify(() => !remove.visible)
             keyClick(Qt.Key_Space)
             verify(replay.playing)
+        }
+
+        function test_markerIsPlacedFromThePanel() {
+            clickItem("objectsTab")
+            clickItem("drawMarkerButton")
+            verify(findChild(screen, "outlineBar").visible)
+            clickMap(0, -100)
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, "markerNameField") !== null)
+            const nameField = findChild(overlay, "markerNameField")
+            tryVerify(() => nameField.activeFocus)
+            verify(!findChild(screen, "outlineBar").visible)
+            compare(nameField.text, "Marker 1")
+            keyClick(Qt.Key_Return)
+            compare(flightNotes.markers[0].name, "Marker 1")
+            flightNotes.removeMarker(0)
         }
 
         function openMapPanel() {
