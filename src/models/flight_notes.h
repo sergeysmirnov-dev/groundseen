@@ -71,6 +71,9 @@ public:
     };
     static Camera savedCamera(const QString &flightId);
 
+    // Where the notes are kept, empty without an id.
+    static QString filePath(const QString &flightId);
+
     explicit FlightNotes(QObject *parent = nullptr);
 
     Q_INVOKABLE void addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
@@ -113,7 +116,6 @@ signals:
     void errorTextChanged();
 
 private:
-    static QString filePath(const QString &flightId);
     QString filePath() const { return filePath(m_flight ? m_flight->flightId() : QString()); }
     void followFlight();
     void load();

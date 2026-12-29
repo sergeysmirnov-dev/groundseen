@@ -1,0 +1,321 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "models/hint_search.h"
+#include "video_fixture.h"
+
+#include <QDir>
+#include <QMap>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <memory>
+
+namespace {
+
+constexpr std::int64_t kStartUs = 1'778'581'800'000'000; // 12 May 2026, 10:30 UTC
+constexpr int kVideoS = 8;
+// The test model finds red squares of this size, see tools/make_test_model.py.
+constexpr int kSquarePx = 48;
+
+// Finds red squares instead of people.
+const QString kRedFinder = QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/red_finder.onnx");
+
+// The drone flies 10 m/s and looks down. At some seconds there is a red square in the picture, in one
+// of its rows, and it does not move for this second.
+using RedRows = QMap<int, int>;
+
+bool writeVideo(const QString &path, const RedRows &rows)
+{
+    const VideoWriter::Settings settings{.withKlv = true};
+    VideoWriter writer(path, settings);
+    for (int number = 0; number < kVideoS * settings.framesPerSecond; ++number) {
+        const double timeS = double(number) / settings.framesPerSecond;
+        if (number % 5 == 0 && !writer.addKlv(klvPacketOf(telemetryAt(kStartUs, timeS))))
+            return false;
+        QImage picture(settings.size, QImage::Format_RGB32);
+        picture.fill(QColor(90, 120, 70));
+        const auto row = rows.find(number / settings.framesPerSecond);
+        if (row != rows.end())
+            QPainter(&picture).fillRect(2 * kSquarePx, *row * kSquarePx, kSquarePx, kSquarePx, Qt::red);
+        if (!writer.addPicture(picture))
+            return false;
+    }
+    return writer.isOpen();
+}
+
+// A flight that was read from its video, with everything the search needs.
+struct Screen {
+    FlightReplay flight;
+    FlightNotes notes;
+    CoverageCheck coverage;
+    VideoPlayer player;
+    FlightVideo video;
+    HintSearch search;
+
+    Screen()
+    {
+        notes.setFlight(&flight);
+        coverage.setNotes(&notes);
+        video.setPlayer(&player);
+        video.setNotes(&notes);
+        search.setVideo(&video);
+        search.setCoverage(&coverage);
+        search.setModelPath(kRedFinder);
+    }
+
+    bool open(const QString &path)
+    {
+        flight.open(QUrl::fromLocalFile(path));
+        const bool ready = QTest::qWaitFor([this] { return !flight.isLoading() && player.isLoaded(); });
+        coverage.setVideoSize(video.pictureSize());
+        return ready && QTest::qWaitFor([this] { return !coverage.isBusy(); });
+    }
+    bool searchAll()
+    {
+        search.start();
+        return QTest::qWaitFor([this] { return !search.isRunning(); }, 20'000);
+    }
+};
+
+} // namespace
+
+class TestHintSearch : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanupTestCase();
+    void findsPlacesInTheVideo();
+    void joinsPicturesOfOnePlace();
+    void makesMarkersOfTheVerdicts();
+    void remembersEverything();
+    void goesOnAfterAStop();
+    void framesTheFindingInThePicture();
+    void hidesUnsureHints();
+    void worksWithoutTheCameraDirection();
+    void explainsABadModel();
+    void forgetsAnotherFlight();
+
+private:
+    std::unique_ptr<QTemporaryDir> m_folder;
+    QString m_path; // red at 2 and at 6 seconds
+};
+
+void TestHintSearch::initTestCase()
+{
+    if (!HintSearch::isAvailable())
+        QSKIP("Built without ONNX Runtime.");
+    QStandardPaths::setTestModeEnabled(true);
+    m_folder = std::make_unique<QTemporaryDir>();
+    m_path = m_folder->filePath("flight.ts");
+    QVERIFY(writeVideo(m_path, {{2, 1}, {6, 1}}));
+}
+
+void TestHintSearch::init()
+{
+    QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
+}
+
+void TestHintSearch::cleanupTestCase()
+{
+    init();
+}
+
+void TestHintSearch::findsPlacesInTheVideo()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    QCOMPARE(screen.search.progress(), 0.0);
+    QVERIFY(screen.search.isModelFound());
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.errorText(), QString());
+    QCOMPARE(screen.search.progress(), 1.0);
+
+    // The same part of the picture, but the drone has flown 40 m.
+    const QList<HintItem> hints = screen.search.hints();
+    QCOMPARE(hints.size(), 2);
+    QCOMPARE(screen.search.uncheckedCount(), 2);
+    QVERIFY(std::abs(hints[0].timeS - 2) < 0.1);
+    QVERIFY(std::abs(hints[1].timeS - 6) < 0.1);
+    for (const HintItem &hint : hints) {
+        QVERIFY(hint.percent > 80);
+        QVERIFY(hint.coordinate.isValid());
+        const QByteArray jpeg = QByteArray::fromBase64(hint.picture.section(',', 1).toLatin1());
+        const QColor middle = QImage::fromData(jpeg, "jpg").pixelColor(48, 48);
+        QVERIFY(middle.red() > 180 && middle.green() < 80);
+    }
+    QVERIFY(std::abs(hints[0].coordinate.distanceTo(hints[1].coordinate) - 40) < 3);
+}
+
+void TestHintSearch::joinsPicturesOfOnePlace()
+{
+    const QString path = m_folder->filePath("near.ts");
+    // In a second the ground moves down by 55 pixels, about one row.
+    QVERIFY(writeVideo(path, {{3, 1}, {4, 2}}));
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.hints().size(), 1);
+    QCOMPARE(screen.search.hints().first().pictureCount, 2);
+}
+
+void TestHintSearch::makesMarkersOfTheVerdicts()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    QVERIFY(screen.searchAll());
+    const HintItem first = screen.search.hints().first();
+    screen.search.judge(0, HintSearch::Clue);
+    QCOMPARE(screen.search.hints().size(), 1);
+    QCOMPARE(screen.search.checkedCount(), 1);
+    QCOMPARE(screen.notes.markers().size(), 1);
+    QCOMPARE(screen.notes.markers().first().name, QString("A clue"));
+    QCOMPARE(screen.notes.markers().first().coordinate, first.coordinate);
+    QCOMPARE(screen.notes.markers().first().timeS, first.timeS);
+
+    screen.search.judge(0, HintSearch::Mistake);
+    QCOMPARE(screen.search.hints().size(), 0);
+    QCOMPARE(screen.notes.markers().size(), 1);
+
+    // The operator changes the verdict and then takes it back.
+    screen.search.setShowChecked(true);
+    QCOMPARE(screen.search.hints().size(), 2);
+    QCOMPARE(screen.search.hints()[0].verdict, int(HintSearch::Clue));
+    screen.search.judge(0, HintSearch::Person);
+    QCOMPARE(screen.notes.markers().size(), 1);
+    QCOMPARE(screen.notes.markers().first().name, QString("Possibly a person"));
+    screen.search.judge(0, HintSearch::Unchecked);
+    QCOMPARE(screen.notes.markers().size(), 0);
+    QCOMPARE(screen.search.uncheckedCount(), 1);
+    screen.search.judge(7, HintSearch::Person); // no such hint
+    QCOMPARE(screen.notes.markers().size(), 0);
+}
+
+void TestHintSearch::remembersEverything()
+{
+    QString picture;
+    {
+        Screen screen;
+        QVERIFY(screen.open(m_path));
+        QVERIFY(screen.searchAll());
+        screen.search.judge(0, HintSearch::Mistake);
+        picture = screen.search.hints().first().picture;
+    }
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    QTRY_COMPARE(screen.search.hints().size(), 1);
+    QCOMPARE(screen.search.hints().first().picture, picture);
+    QCOMPARE(screen.search.checkedCount(), 1);
+    QCOMPARE(screen.search.progress(), 1.0);
+    // Nothing is left to search.
+    screen.search.start();
+    QVERIFY(!screen.search.isRunning());
+}
+
+void TestHintSearch::goesOnAfterAStop()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    screen.search.start();
+    QVERIFY(screen.search.isRunning());
+    QTRY_VERIFY(screen.search.progress() > 0);
+    screen.search.stop();
+    QVERIFY(!screen.search.isRunning());
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.progress(), 1.0);
+    QCOMPARE(screen.search.hints().size(), 2);
+}
+
+void TestHintSearch::framesTheFindingInThePicture()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.marks().size(), 0);
+    screen.flight.seek(2);
+    QCOMPARE(screen.search.marks().size(), 1);
+    const QRectF box = screen.search.marks().first().box;
+    QVERIFY(std::abs(box.left() * 320 - 2 * kSquarePx) < 2);
+    QVERIFY(std::abs(box.top() * 180 - kSquarePx) < 2);
+    // The drone flies on, so the place moves down in the picture.
+    screen.flight.seek(2.3);
+    QCOMPARE(screen.search.marks().size(), 1);
+    QVERIFY(screen.search.marks().first().box.top() > box.top() + 0.02);
+    screen.flight.seek(4);
+    QCOMPARE(screen.search.marks().size(), 0);
+
+    screen.search.judge(0, HintSearch::Mistake);
+    screen.search.judge(0, HintSearch::Mistake);
+    screen.flight.seek(2);
+    QCOMPARE(screen.search.marks().size(), 0);
+}
+
+void TestHintSearch::hidesUnsureHints()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    QVERIFY(screen.searchAll());
+    screen.search.setLeastPercent(1000);
+    QCOMPARE(screen.search.leastPercent(), 95);
+    const int count = int(std::ranges::count_if(screen.search.hints(), [](const HintItem &h) { return h.percent < 95; }));
+    QCOMPARE(count, 0);
+    screen.search.setLeastPercent(0);
+    QCOMPARE(screen.search.leastPercent(), HintSearch::lowestPercent());
+    QCOMPARE(screen.search.hints().size(), 2);
+}
+
+void TestHintSearch::worksWithoutTheCameraDirection()
+{
+    const QString path = m_folder->filePath("numbered.ts");
+    QVERIFY(writeVideo(path, {{2, 1}}));
+    Screen screen;
+    // The survey flight has no video of its own, and nobody said where its camera looked.
+    screen.flight.open(QUrl::fromLocalFile(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog")));
+    QTRY_VERIFY(screen.flight.isLoaded());
+    screen.video.open(QUrl::fromLocalFile(path));
+    QTRY_VERIFY(screen.player.isLoaded());
+    screen.video.setStartS(300);
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.hints().size(), 1);
+    screen.search.judge(0, HintSearch::Person);
+    QCOMPARE(screen.notes.markers().size(), 1);
+    QVERIFY(screen.notes.markers().first().coordinate.isValid());
+}
+
+void TestHintSearch::explainsABadModel()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    screen.search.setModelPath(m_folder->filePath("none.onnx"));
+    QVERIFY(!screen.search.isModelFound());
+    screen.search.start();
+    QVERIFY(!screen.search.isRunning());
+
+    screen.search.setModelPath(m_path); // not a model at all
+    QVERIFY(screen.searchAll());
+    QVERIFY(!screen.search.errorText().isEmpty());
+    QCOMPARE(screen.search.progress(), 0.0);
+    screen.search.setModelPath(kRedFinder);
+    QCOMPARE(screen.search.errorText(), QString());
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.hints().size(), 2);
+}
+
+void TestHintSearch::forgetsAnotherFlight()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.hints().size(), 2);
+    screen.flight.open(QUrl::fromLocalFile(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog")));
+    QTRY_VERIFY(!screen.flight.isLoading());
+    QTRY_COMPARE(screen.search.hints().size(), 0);
+    QCOMPARE(screen.search.progress(), 0.0);
+}
+
+QTEST_GUILESS_MAIN(TestHintSearch)
+#include "tst_hint_search.moc"

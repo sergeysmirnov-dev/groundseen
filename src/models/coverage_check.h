@@ -171,6 +171,12 @@ public:
     std::optional<groundseen::PicturePose> picturePoseAt(std::int64_t timestampUs) const;
     std::optional<double> usualPictureStepM(const groundseen::TimeRange &range) const;
 
+    // What the video shows at any moment, for those who find something in it. The metres are counted
+    // in the frame of the open flight, which has to have a vehicle.
+    std::optional<groundseen::CameraView> videoViewAt(std::int64_t timestampUs) const;
+    groundseen::LocalFrame flightFrame() const { return groundseen::frameOf(*vehicle()); }
+    const groundseen::Ground &ground() const { return *m_ground; }
+
     QList<QGeoCoordinate> frame() const { return m_frame; }
     PlaceItem place() const { return m_place; }
     bool isPlaceInPicture() const { return m_picturePlace.has_value(); }

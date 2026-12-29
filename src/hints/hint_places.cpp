@@ -62,13 +62,15 @@ std::vector<HintPlace> placesOf(const std::vector<Sighting> &sightings)
             HintPlace &hint = places[place].hint;
             hint.range.endUs = timestampUs;
             ++hint.sightingCount;
+            hint.sightings.push_back(i);
             if (sightings[i].finding.confidence > hint.best.finding.confidence)
                 hint.best = sightings[i];
             places[place].last = sightings[i];
         }
         for (std::size_t i = first; i < end; ++i) {
             if (!sightingTaken[i - first]) {
-                places.push_back({.hint = {.range = {timestampUs, timestampUs}, .sightingCount = 1, .best = sightings[i]},
+                places.push_back({.hint = {.range = {timestampUs, timestampUs}, .sightingCount = 1, .best = sightings[i],
+                                           .sightings = {i}},
                                   .last = sightings[i]});
             }
         }

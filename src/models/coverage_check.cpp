@@ -796,6 +796,13 @@ std::optional<CameraView> CoverageCheck::videoView() const
     return viewAt(*vehicle(), videoCamera(), localFrame(), flight.timestampAt(flight.positionS()), *m_ground);
 }
 
+std::optional<CameraView> CoverageCheck::videoViewAt(std::int64_t timestampUs) const
+{
+    if (!vehicle() || m_videoSize.isEmpty() || cameraDirection() == FlightNotes::NotConfirmed)
+        return std::nullopt;
+    return viewAt(*vehicle(), videoCamera(), flightFrame(), timestampUs, *m_ground);
+}
+
 QGeoCoordinate CoverageCheck::coordinateAt(const QPointF &picturePlace) const
 {
     const auto view = videoView();

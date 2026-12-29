@@ -35,6 +35,9 @@ qt_add_qml_module(groundseen_models
         geo_file.h
         ground_reader.cpp
         ground_reader.h
+        hint_items.h
+        hint_search.cpp
+        hint_search.h
         json_file.cpp
         json_file.h
         language.cpp
@@ -72,7 +75,7 @@ target_include_directories(groundseen_models
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 )
 target_link_libraries(groundseen_models
-    PUBLIC groundseen_analysis groundseen_core groundseen_coverage groundseen_klv groundseen_mavlink groundseen_sources
+    PUBLIC groundseen_analysis groundseen_core groundseen_coverage groundseen_hints groundseen_klv groundseen_mavlink groundseen_sources
         groundseen_video Qt6::Gui Qt6::Positioning Qt6::Qml
     PRIVATE groundseen_warnings
 )

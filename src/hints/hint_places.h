@@ -7,6 +7,7 @@
 #include "coverage/camera_view.h"
 #include "hints/picture_tiles.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -24,6 +25,7 @@ struct HintPlace {
     TimeRange range;
     int sightingCount = 0;
     Sighting best; // the surest one
+    std::vector<std::size_t> sightings; // their numbers in the list, in the order of time
 };
 
 // Puts together the sightings of one person, who may walk. Two findings in the same picture are

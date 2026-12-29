@@ -84,6 +84,14 @@ public:
     QStringList names() const;
     int currentIndex() const { return m_current; }
     void setCurrentIndex(int index);
+    // The videos that have been read, for those who want their pictures.
+    struct Ready {
+        QString path;
+        std::shared_ptr<const video::VideoIndex> index;
+        double startS = 0;
+    };
+    QList<Ready> readyVideos() const;
+    QString currentPath() const { return current().path; }
     QList<TimelineSpan> spans() const;
     QList<TrackPieceItem> tracks() const;
     QSize pictureSize() const;

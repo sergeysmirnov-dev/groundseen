@@ -145,6 +145,16 @@ void FlightVideo::setCurrentIndex(int index)
         flight()->seek(beginS);
 }
 
+QList<FlightVideo::Ready> FlightVideo::readyVideos() const
+{
+    QList<Ready> ready;
+    for (const Entry &video : m_videos) {
+        if (video.isReady())
+            ready.append({.path = video.path, .index = video.index, .startS = video.startS});
+    }
+    return ready;
+}
+
 QList<TimelineSpan> FlightVideo::spans() const
 {
     QList<TimelineSpan> spans;
