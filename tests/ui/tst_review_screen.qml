@@ -510,7 +510,13 @@ Item {
             const center = copyOf(map.map.center)
             const last = flightPlan.route[2].coordinate
             const from = mapPoint(0, 50)
-            waitForRendering(map) // the new points take their places
+            // On a busy computer the new points take their places some frames later.
+            tryVerify(() => map.map.mapItems.some(item => {
+                if (item.sourceItem?.objectName !== "routePointSign")
+                    return false
+                const sign = item.sourceItem.mapToItem(map, 11, 11)
+                return Math.abs(sign.x - from.x) < 3 && Math.abs(sign.y - from.y) < 3
+            }))
             mouseDrag(map, from.x, from.y, 0, -20)
             tryVerify(() => flightPlan.route[1].coordinate.latitude > -35.3633 + 52 / 111320)
             compare(flightPlan.route[2].coordinate, last)
