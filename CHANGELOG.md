@@ -21,6 +21,8 @@ What changed for the user in each version. The latest version is at the top.
 - A flight can be opened from its video alone: with telemetry inside the video or with the `.srt` file of a DJI drone.
 - Hints for a search: places in a video where there may be a person, on the map, on the time line, in the picture and in a
   list to check. Works on this computer without internet.
+- People and clues that were found in a video have their own signs on the map.
+- The picture of a video can be enlarged with the mouse wheel, and the marks over it can be hidden.
 - Pictures from the video with coordinates, one or a series over the site, for programs that build maps.
 - Coverage is calculated during the flight.
 - Warnings of a live flight stay until they are closed.

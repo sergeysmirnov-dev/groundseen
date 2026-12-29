@@ -86,7 +86,9 @@ It plays the video of a flight next to the map, plans the next flight and compar
   | HERIDAL, 34 photos of wild terrain, up to 4000 x 3000 | 84% | 1.3 |
 
 - A person has to be at least about 20 pixels long in the picture. The program tells how much of the video is too coarse.
-- It takes one picture of each second. With four processor threads a Full HD picture needs less than a second.
+- It looks at a place that goes through the picture at least three times, and more often than once a second only when the
+  picture moves fast. A thorough search looks about twice as often. With four processor threads a Full HD picture needs
+  less than a second.
 - The model is made for ordinary cameras, not for thermal ones.
 
 ## Download

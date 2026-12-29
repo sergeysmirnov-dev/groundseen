@@ -342,15 +342,19 @@ Only copters with ArduPilot are supported: the numbers of the modes differ betwe
 
 The program marks places in a video where there may be a person. It never says that nobody is there.
 
-- **One picture of each second** is searched. A drone at 10 m/s keeps a place in the picture for several seconds, so more
-  pictures would mostly show the same.
+- **The movement of the camera decides how often to look.** From the telemetry the program knows how far the ground moves in
+  the picture, and it looks again before that is a third of the picture: a place that goes through is seen at least three
+  times. A picture that stands still is searched once a second, a fast one up to five times. The thorough search takes a
+  sixth instead of a third and looks only at pictures where nothing was found before. Without the camera angle the pace
+  is constant.
 - **Tiles.** From the air a person is some tens of pixels long, and the model takes only 384 x 384 pixels. So the picture is
   made half as large and cut into squares that overlap by more than a person. The full size takes four times longer and found
   only 2% more people in a drone video.
 - **A place, not a picture.** Findings are put on the ground with the camera angle, and those that a walking person can
   connect become one hint. Two findings in one picture are always two hints. Without the camera angle every finding stays
-  alone.
-- **The operator decides.** A person or a clue becomes an ordinary marker, so it gets into the report and the exported files.
+  alone. Between two searched pictures the frame on the screen follows the ground, not the picture.
+- **The operator decides.** A person or a clue becomes a marker with its own sign, so it gets into the report and the
+  exported files.
   The model has classes for bags too, but it did not find real rucksacks from above, so clues are marked only by hand.
 - **Results are kept** next to the notes of the flight, with small cut-outs. Weak findings are kept as well: moving the limit
   needs no new search.
