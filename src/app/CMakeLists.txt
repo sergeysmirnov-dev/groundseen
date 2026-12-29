@@ -20,4 +20,7 @@ if(WIN32)
     # Icon of the file and of the window, version in the file properties.
     configure_file(groundseen.rc.in groundseen.rc @ONLY)
     target_sources(groundseen PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/groundseen.rc)
+    # Nothing else tells the build that a new icon has to be put into the program.
+    set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/groundseen.rc PROPERTIES
+        OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/groundseen.ico)
 endif()
