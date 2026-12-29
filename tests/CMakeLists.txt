@@ -34,6 +34,8 @@ groundseen_add_test(tst_plan_transfer groundseen_mavlink)
 groundseen_add_test(tst_tlog_reader groundseen_sources)
 groundseen_add_test(tst_packet_stream groundseen_sources)
 groundseen_add_test(tst_udp_link groundseen_sources)
+groundseen_add_test(tst_video_file groundseen_video video_writer)
+groundseen_add_test(tst_video_player groundseen_video video_writer)
 groundseen_add_test(tst_event_text groundseen_models)
 groundseen_add_test(tst_language groundseen_models)
 groundseen_add_test(tst_flight_replay groundseen_models)
@@ -65,7 +67,7 @@ if(WIN32)
         ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:${font_dir}")
 endif()
 
-foreach(name tst_tlog_reader tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
+foreach(name tst_tlog_reader tst_video_file tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
         tst_added_flights tst_map_options tst_live_link tst_flight_alerts tst_plan_comparison tst_plan_files tst_route_heights
         tst_review_screen)
     target_compile_definitions(${name} PRIVATE

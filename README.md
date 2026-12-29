@@ -122,8 +122,8 @@ Flight commands are developed and tested with a simulator.
 
 ## Build
 
-Requirements: a C++20 compiler, CMake 3.25+, Ninja, Qt 6.8+ with the Qt Location and
-Qt Positioning modules and the Qt Linguist tools.
+Requirements: a C++20 compiler, CMake 3.25+, Ninja, Qt 6.12 with the Qt Location,
+Qt Multimedia and Qt Positioning modules and the Qt Linguist tools. The FFmpeg libraries come with Qt Multimedia.
 
 On Windows, run these commands in the "x64 Native Tools Command Prompt for VS 2022",
 with `CMAKE_PREFIX_PATH` pointing to the Qt kit, for example `D:\Qt\6.12.1\msvc2022_64`:
@@ -152,5 +152,7 @@ GNU General Public License as published by the Free Software Foundation, either 
 License, or (at your option) any later version. It comes with no warranty. See [LICENSE](LICENSE).
 
 The application uses [Qt](https://www.qt.io) under the LGPLv3, linked dynamically.
+Video is decoded by [FFmpeg](https://ffmpeg.org) under the [LGPL 2.1](third_party/ffmpeg/COPYING.LGPLv2.1) or later, linked
+dynamically; its libraries come with Qt.
 It includes generated [MAVLink](https://mavlink.io) headers under the [MIT license](third_party/mavlink/LICENSE).
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

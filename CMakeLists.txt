@@ -9,7 +9,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Gui LinguistTools Location Network Positioning Qml Quick QuickTest Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Gui LinguistTools Location Multimedia Network
+    Positioning Qml Quick QuickTest Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
 # Link to this target to compile our own code with warnings enabled.
@@ -28,13 +29,14 @@ add_subdirectory(src/mavlink)
 add_subdirectory(src/sources)
 add_subdirectory(src/models)
 add_subdirectory(src/map)
+add_subdirectory(src/video)
 add_subdirectory(qml)
 add_subdirectory(src/app)
 
 # After a change of texts build the target "update_translations" and translate the new ones
 # in i18n/groundseen_ru.ts. The English file only holds plural forms.
 qt_add_translations(groundseen_models
-    SOURCE_TARGETS groundseen_models groundseen_map groundseen_ui
+    SOURCE_TARGETS groundseen_models groundseen_map groundseen_ui groundseen_video
     TS_FILES i18n/groundseen_ru.ts
     PLURALS_TS_FILE i18n/groundseen_en.ts
     RESOURCE_PREFIX /i18n
@@ -47,5 +49,6 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_subdirectory(tools)
     add_subdirectory(tests)
 endif()

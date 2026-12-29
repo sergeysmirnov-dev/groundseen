@@ -1,0 +1,20 @@
+EXPORTS
+    av_find_best_stream
+    av_interleaved_write_frame
+    av_read_frame
+    av_seek_frame
+    av_write_trailer
+    avformat_alloc_output_context2
+    avformat_close_input
+    avformat_find_stream_info
+    avformat_free_context
+    avformat_index_get_entries_count
+    avformat_index_get_entry
+    avformat_new_stream
+    avformat_open_input
+    avformat_version
+    avformat_write_header
+    avio_closep
+    avio_open
+    avio_seek
+    avio_size
