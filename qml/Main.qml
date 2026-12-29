@@ -62,6 +62,7 @@ Window {
     Settings {
         property alias language: speech.code
         property alias livePort: liveLink.port
+        property alias cameraAddress: reviewScreen.cameraAddress
         property alias batteryLimitPercent: replay.batteryLimitPercent
         property alias altitudeLimitM: replay.altitudeLimitM
         property alias cameraFovDeg: coverageCheck.horizontalFovDeg

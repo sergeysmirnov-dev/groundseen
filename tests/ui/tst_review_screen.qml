@@ -946,6 +946,77 @@ Item {
             panel.search.modelPath = ""
         }
 
+        function test_videoOfTheCamera() {
+            replay.open(Qt.resolvedUrl("nothing.tlog"))
+            liveLink.logFolder = drone.logFolder()
+            liveLink.localOnly = true
+            liveLink.port = drone.freePort()
+            const overlay = screen.Overlay.overlay
+            clickItem("linkButton")
+            tryVerify(() => findChild(overlay, "addressField") !== null)
+            const field = findChild(overlay, "addressField")
+            const connectButton = findChild(overlay, "connectButton")
+            waitUntilArranged(connectButton)
+            verify(connectButton.enabled) // the video is optional
+            field.forceActiveFocus()
+            for (const letter of "camera")
+                keyClick(letter)
+            compare(field.text, "camera")
+            verify(!connectButton.enabled)
+            compare(screen.cameraAddress, "")
+            field.text = drone.turnCameraOn()
+            verify(connectButton.enabled)
+            mouseClick(connectButton)
+            compare(screen.cameraAddress, field.text)
+
+            const panel = findChild(screen, "videoPanel")
+            tryVerify(() => panel.visible)
+            drone.hover(liveLink.port)
+            tryVerify(() => replay.loaded)
+            const sign = findChild(panel, "liveSign")
+            tryVerify(() => sign.visible)
+            compare(panel.video.alignment, FlightVideo.FromArrival)
+            verify(!findChild(panel, "removeVideoButton").visible)
+            verify(findChild(screen, "videoButton").visible)
+            tryVerify(() => panel.player.pictureTimeS > 2)
+
+            // Back to the last second and forward again.
+            const timeS = panel.player.pictureTimeS
+            replay.seek(replay.positionS - 1)
+            verify(!sign.visible)
+            tryVerify(() => panel.player.pictureTimeS < timeS - 0.5)
+            verify(panel.showsPicture)
+            clickItem("nowButton")
+            tryVerify(() => sign.visible)
+
+            // An old picture is not shown as a new one.
+            const frozen = findChild(panel, "frozenNote")
+            verify(!frozen.visible)
+            drone.silenceCamera(true)
+            tryVerify(() => frozen.visible)
+            verify(!sign.visible)
+            drone.silenceCamera(false)
+            tryVerify(() => !frozen.visible)
+
+            clickItem("addressButton")
+            tryVerify(() => findChild(overlay, "stopVideoButton") !== null)
+            const stop = findChild(overlay, "stopVideoButton")
+            waitUntilArranged(stop)
+            mouseClick(stop)
+            tryVerify(() => !panel.video.recording)
+            compare(panel.video.names.length, 1)
+            verify(!panel.video.live)
+
+            liveLink.stop()
+            tryVerify(() => !liveLink.active)
+            drone.land()
+            drone.turnCameraOff()
+            screen.cameraAddress = ""
+            replay.seek(panel.video.startS + 1)
+            tryVerify(() => panel.showsPicture && panel.player.pictureTimeS > 0.9)
+            clickItem("removeVideoButton")
+        }
+
         function test_videoNextToTheMap() {
             const button = findChild(screen, "videoButton")
             compare(button.text, "Add video…")

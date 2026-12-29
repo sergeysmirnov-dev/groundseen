@@ -6,6 +6,7 @@
 #include "models/flight_notes.h"
 #include "models/timeline_items.h"
 #include "models/track_colors.h"
+#include "video/live_video.h"
 #include "video/video_index.h"
 #include "video/video_player.h"
 
@@ -31,6 +32,9 @@ class FlightVideo : public QObject
     Q_PROPERTY(FlightNotes *notes READ notes WRITE setNotes NOTIFY notesChanged REQUIRED)
     Q_PROPERTY(VideoPlayer *player READ player WRITE setPlayer NOTIFY playerChanged REQUIRED)
 
+    // Its recordings become videos of the flight that is live.
+    Q_PROPERTY(LiveVideo *camera READ camera WRITE setCamera NOTIFY cameraChanged)
+
     // File names of all videos.
     Q_PROPERTY(QStringList names READ names NOTIFY currentChanged)
     // The one in the player, -1 without videos. Choosing one moves the time cursor into it.
@@ -53,6 +57,10 @@ class FlightVideo : public QObject
     Q_PROPERTY(bool reading READ isReading NOTIFY videoChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged) // of reading, from 0 to 1
     Q_PROPERTY(QString errorText READ errorText NOTIFY videoChanged)
+    // The current video is still growing.
+    Q_PROPERTY(bool recording READ isRecording NOTIFY videoChanged)
+    // The player shows what the camera sees now and not the file.
+    Q_PROPERTY(bool live READ isLive NOTIFY cursorChanged)
     // There is a picture for the time cursor.
     Q_PROPERTY(bool atCursor READ isAtCursor NOTIFY cursorChanged)
 
@@ -62,6 +70,7 @@ public:
         Unknown,       // nothing fits, so the video begins together with the flight
         FromTelemetry, // the video has telemetry with the same clock
         FromFile,      // the file says when it was made
+        FromArrival,   // this program recorded it and knows when it came
         ByHand,
     };
     Q_ENUM(Alignment)
@@ -80,6 +89,8 @@ public:
     void setNotes(FlightNotes *notes);
     VideoPlayer *player() const { return m_player; }
     void setPlayer(VideoPlayer *player);
+    LiveVideo *camera() const { return m_camera; }
+    void setCamera(LiveVideo *camera);
 
     QStringList names() const;
     int currentIndex() const { return m_current; }
@@ -89,6 +100,7 @@ public:
         QString path;
         std::shared_ptr<const video::VideoIndex> index;
         double startS = 0;
+        bool growing = false; // still being recorded
     };
     QList<Ready> readyVideos() const;
     QString currentPath() const { return current().path; }
@@ -105,11 +117,14 @@ public:
     bool isReading() const { return m_current >= 0 && !current().index; }
     double progress() const;
     QString errorText() const;
+    bool isRecording() const { return current().growing; }
+    bool isLive() const { return m_live; }
     bool isAtCursor() const { return m_atCursor; }
 
 signals:
     void notesChanged();
     void playerChanged();
+    void cameraChanged();
     void currentChanged();
     void videoChanged();
     void progressChanged();
@@ -126,6 +141,8 @@ private:
         double startS = 0; // before the reading, and without the file, as it was the last time
         double endS = 0;
         Alignment alignment = Unknown;
+        std::int64_t recordedUs = 0; // Unix time, for a video that this program recorded
+        bool growing = false;
 
         bool isReady() const { return index && index->errorText.isEmpty(); }
         bool covers(double timeS) const;
@@ -135,6 +152,7 @@ private:
     const Entry &current() const;
     // Takes the list of videos from the notes.
     void follow();
+    void followLiveFlight();
     void readNext();
     void finishReading();
     void align(Entry &entry) const;
@@ -143,12 +161,16 @@ private:
     void showCurrent();
     void followCursor();
     void movePlayer();
+    void takeRecording(const LiveVideo::Recording &recording);
+    void showLive(const QVideoFrame &picture, double timeS);
 
     QPointer<FlightNotes> m_notes;
     QPointer<VideoPlayer> m_player;
+    QPointer<LiveVideo> m_camera;
     QList<Entry> m_videos;
     int m_current = -1;
     QString m_readingPath; // one file at a time, empty when there is nothing to read
     QFutureWatcher<Index> m_watcher;
     bool m_atCursor = false;
+    bool m_live = false;
 };

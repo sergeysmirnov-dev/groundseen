@@ -19,8 +19,9 @@ using namespace groundseen;
 
 bool FlightVideo::Entry::covers(double timeS) const
 {
-    constexpr double roundingS = 1e-6;
-    return isReady() && timeS >= startS - roundingS && timeS <= endS + roundingS;
+    // The table of a growing file is a little behind the camera.
+    const double toleranceS = growing ? 2 : 1e-6;
+    return isReady() && timeS >= startS - 1e-6 && timeS <= endS + toleranceS;
 }
 
 FlightVideo::FlightVideo(QObject *parent) : QObject(parent)
@@ -48,8 +49,11 @@ void FlightVideo::setNotes(FlightNotes *notes)
         // Together with another flight and when the user changes something.
         connect(m_notes, &FlightNotes::videosChanged, this, &FlightVideo::follow);
         const auto followFlight = [this] {
-            if (flight())
-                connect(flight(), &FlightReplay::positionChanged, this, &FlightVideo::followCursor, Qt::UniqueConnection);
+            if (!flight())
+                return;
+            connect(flight(), &FlightReplay::positionChanged, this, &FlightVideo::followCursor, Qt::UniqueConnection);
+            connect(flight(), &FlightReplay::followingChanged, this, &FlightVideo::movePlayer, Qt::UniqueConnection);
+            connect(flight(), &FlightReplay::flightChanged, this, &FlightVideo::followLiveFlight, Qt::UniqueConnection);
         };
         connect(m_notes, &FlightNotes::flightChanged, this, followFlight);
         followFlight();
@@ -73,6 +77,59 @@ void FlightVideo::setPlayer(VideoPlayer *player)
     }
     emit playerChanged();
     showCurrent();
+}
+
+void FlightVideo::setCamera(LiveVideo *camera)
+{
+    if (m_camera == camera)
+        return;
+    if (m_camera)
+        m_camera->disconnect(this);
+    m_camera = camera;
+    if (m_camera) {
+        connect(m_camera, &LiveVideo::recordingChanged, this, &FlightVideo::takeRecording);
+        connect(m_camera, &LiveVideo::pictureReceived, this, &FlightVideo::showLive);
+        connect(m_camera, &LiveVideo::stateChanged, this, &FlightVideo::movePlayer);
+    }
+    emit cameraChanged();
+    movePlayer();
+}
+
+void FlightVideo::takeRecording(const LiveVideo::Recording &recording)
+{
+    if (!m_notes || !flight())
+        return;
+    const auto known = std::ranges::find(m_videos, recording.path, &Entry::path);
+    if (known == m_videos.end()) {
+        // The last word about a file of a flight that is not open any more, or that the user removed.
+        if (recording.finished || !flight()->isLive())
+            return;
+        m_videos.append({.path = recording.path, .index = recording.index, .recordedUs = recording.startUs, .growing = true});
+        QList<FlightNotes::Video> videos = m_notes->videos();
+        videos.append({.path = recording.path, .recordedUs = recording.startUs});
+        m_notes->setVideos(videos);
+        if (flight()->isFollowing()) {
+            m_current = int(m_videos.size()) - 1;
+            emit currentChanged();
+            showCurrent();
+        }
+        return;
+    }
+    known->index = recording.index;
+    known->recordedUs = recording.startUs;
+    known->growing = !recording.finished;
+    align(*known);
+    if (recording.finished)
+        saveSpans();
+    if (m_player && recording.path == current().path)
+        m_player->setIndex(recording.index);
+    emit videoChanged();
+}
+
+void FlightVideo::showLive(const QVideoFrame &picture, double timeS)
+{
+    if (m_live && m_player)
+        m_player->show(picture, timeS);
 }
 
 void FlightVideo::open(const QUrl &file)
@@ -150,7 +207,7 @@ QList<FlightVideo::Ready> FlightVideo::readyVideos() const
     QList<Ready> ready;
     for (const Entry &video : m_videos) {
         if (video.isReady())
-            ready.append({.path = video.path, .index = video.index, .startS = video.startS});
+            ready.append({.path = video.path, .index = video.index, .startS = video.startS, .growing = video.growing});
     }
     return ready;
 }
@@ -214,6 +271,13 @@ const FlightVideo::Entry &FlightVideo::current() const
     return m_current < 0 ? none : m_videos[m_current];
 }
 
+// The camera may be there before the drone. Now its video gets a place in the flight.
+void FlightVideo::followLiveFlight()
+{
+    if (flight()->isLive() && flight()->isLoaded())
+        follow();
+}
+
 void FlightVideo::follow()
 {
     if (!flight())
@@ -222,8 +286,12 @@ void FlightVideo::follow()
     const QList<Entry> before = std::exchange(m_videos, {});
     const auto add = [&](Entry video) {
         const auto old = std::ranges::find(before, video.path, &Entry::path);
-        if (!video.index && old != before.end())
+        if (!video.index && old != before.end()) {
             video.index = old->index;
+            video.growing = old->growing;
+            if (old->recordedUs != 0)
+                video.recordedUs = old->recordedUs;
+        }
         align(video);
         m_videos.append(video);
     };
@@ -234,7 +302,8 @@ void FlightVideo::follow()
         add({.path = own.path, .own = true, .index = own.index});
     for (const FlightNotes::Video &video : added) {
         if (video.path != own.path) {
-            add({.path = video.path, .byHandS = video.byHandS, .startS = video.startS, .endS = video.endS});
+            add({.path = video.path, .byHandS = video.byHandS, .startS = video.startS, .endS = video.endS,
+                 .recordedUs = video.recordedUs});
         } else {
             m_videos.first().byHandS = video.byHandS;
             align(m_videos.first());
@@ -308,6 +377,10 @@ void FlightVideo::align(Entry &video) const
     if (std::isfinite(video.byHandS)) {
         video.startS = video.byHandS;
         video.alignment = ByHand;
+    } else if (video.recordedUs != 0) {
+        // The log has the time of arrival too, while the clock of the drone may be wrong.
+        video.startS = flight()->secondsAt(video.recordedUs);
+        video.alignment = FromArrival;
     } else if (video.own || fits(firstPictureUs(*video.index))) {
         if (video.own)
             video.startS = flight()->secondsAt(flight()->ownVideo().startUs);
@@ -326,11 +399,12 @@ void FlightVideo::saveSpans()
     bool changed = false;
     for (FlightNotes::Video &video : videos) {
         const auto entry = std::ranges::find(m_videos, video.path, &Entry::path);
-        if (entry == m_videos.end() || !entry->isReady()
-            || (video.startS == entry->startS && video.endS == entry->endS))
+        if (entry == m_videos.end() || !entry->isReady() || entry->growing
+            || (video.startS == entry->startS && video.endS == entry->endS && video.recordedUs == entry->recordedUs))
             continue;
         video.startS = entry->startS;
         video.endS = entry->endS;
+        video.recordedUs = entry->recordedUs;
         changed = true;
     }
     if (changed)
@@ -367,15 +441,19 @@ void FlightVideo::followCursor()
 
 void FlightVideo::movePlayer()
 {
-    bool atCursor = false;
-    if (m_player && m_player->isLoaded() && flight() && flight()->isLoaded()) {
+    // During a break of the connection the last picture stays: the file has nothing newer.
+    const bool live = m_camera && m_camera->isActive() && flight() && flight()->isLive() && flight()->isFollowing()
+        && (m_live || m_camera->state() == LiveVideo::Playing);
+    bool atCursor = live;
+    if (!live && m_player && m_player->isLoaded() && flight() && flight()->isLoaded()) {
         const double timeS = flight()->positionS();
         atCursor = current().covers(timeS);
         if (atCursor)
             m_player->setTimeS(std::max(timeS - startS(), 0.0));
     }
-    if (m_atCursor == atCursor)
+    if (m_atCursor == atCursor && m_live == live)
         return;
     m_atCursor = atCursor;
+    m_live = live;
     emit cursorChanged();
 }

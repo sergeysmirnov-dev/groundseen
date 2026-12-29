@@ -21,6 +21,7 @@ FocusScope {
     // Kept in the settings.
     property alias peopleModel: hintSearch.modelPath
     property alias leastHintPercent: hintSearch.leastPercent
+    property alias cameraAddress: liveVideo.address
 
     // The map moves with a live drone until the user moves it by hand.
     property bool mapFollows: true
@@ -125,13 +126,30 @@ FocusScope {
         id: videoPlayer
     }
 
+    LiveVideo {
+        id: liveVideo
+
+        folder: root.link.logFolder
+    }
+    Connections {
+        target: root.link
+
+        function onActiveChanged() {
+            if (root.link.active && liveVideo.address !== "")
+                liveVideo.start()
+            else
+                liveVideo.stop()
+        }
+    }
+
     FlightVideo {
         id: flightVideo
 
-        readonly property bool any: names.length > 0
+        readonly property bool any: names.length > 0 || liveVideo.active
 
         notes: root.coverage.notes
         player: videoPlayer
+        camera: liveVideo
         onAnyChanged: videoPanel.open = any
     }
 
@@ -400,6 +418,15 @@ FocusScope {
 
         anchors.centerIn: parent
         link: root.link
+        camera: liveVideo
+        onClosed: root.takeFocus()
+    }
+
+    VideoAddressDialog {
+        id: videoAddressDialog
+
+        anchors.centerIn: parent
+        camera: liveVideo
         onClosed: root.takeFocus()
     }
 
@@ -444,13 +471,16 @@ FocusScope {
             link: root.link
             language: root.language
             video: flightVideo
+            hasVideo: flightVideo.any
             videoOpen: videoPanel.open
             Layout.fillWidth: true
             onVideoRequested: {
-                if (flightVideo.name === "")
-                    videoDialog.open()
-                else
+                if (flightVideo.any)
                     videoPanel.open = !videoPanel.open
+                else if (root.link.active)
+                    videoAddressDialog.open()
+                else
+                    videoDialog.open()
             }
             onMenuClosed: {
                 if (!aboutDialog.visible && !limitsDialog.visible)
@@ -809,7 +839,7 @@ FocusScope {
                         property bool open: false
 
                         objectName: "videoPanel"
-                        visible: open && flightVideo.name !== ""
+                        visible: open && flightVideo.any
                         flight: root.flight
                         video: flightVideo
                         coverage: root.coverage
@@ -821,6 +851,7 @@ FocusScope {
                             root.takeFocus()
                         }
                         onAddVideoRequested: videoDialog.open()
+                        onAddressRequested: videoAddressDialog.open()
                         onSavePictureRequested: {
                             if (root.flight.playing)
                                 root.flight.togglePlaying()

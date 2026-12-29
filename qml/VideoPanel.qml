@@ -19,13 +19,17 @@ Rectangle {
     required property CoverageCheck coverage
     required property HintSearch search
     readonly property VideoPlayer player: video.player
-    readonly property bool showsPicture: player.loaded && video.atCursor
+    readonly property LiveVideo camera: video.camera
+    readonly property bool showsPicture: video.live ? player.pictureSize.width > 0 : player.loaded && video.atCursor
+    // There is a flight to line the video up with.
+    readonly property bool hasFlight: flight.loaded && !flight.onlyVideo
 
     // Frames and signs over the picture hide a little of it.
     property bool marksVisible: true
 
     signal closeRequested()
     signal addVideoRequested()
+    signal addressRequested()
     signal savePictureRequested()
     signal saveSeriesRequested()
     signal searchRequested()
@@ -67,7 +71,7 @@ Rectangle {
             Label {
                 objectName: "videoName"
                 visible: root.video.names.length < 2
-                text: root.video.name
+                text: root.video.name === "" ? qsTr("Video of the camera") : root.video.name
                 elide: Text.ElideMiddle
                 Layout.fillWidth: true
             }
@@ -230,6 +234,40 @@ Rectangle {
                 }
             }
 
+            Label {
+                objectName: "liveSign"
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: 6
+                visible: root.showsPicture && root.video.live && !root.camera.frozen
+                padding: 4
+                text: qsTr("Live")
+                color: Theme.background
+                font.pixelSize: Theme.fontSmall
+                background: Rectangle {
+                    color: Theme.accent
+                    radius: 3
+                }
+            }
+
+            // An old picture must not look like a new one.
+            Rectangle {
+                objectName: "frozenNote"
+                anchors.fill: parent
+                visible: root.showsPicture && root.video.live && root.camera.frozen
+                color: "#b0000000"
+
+                Label {
+                    anchors.centerIn: parent
+                    width: parent.width - 2 * Theme.spacing
+                    text: root.camera.errorText === "" ? qsTr("The picture stands still: the camera sends nothing.")
+                        : qsTr("The picture stands still. %1").arg(root.camera.errorText)
+                    color: Theme.warning
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                }
+            }
+
             Row {
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -288,10 +326,11 @@ Rectangle {
 
                 Label {
                     objectName: "videoStatus"
-                    text: root.video.reading ? qsTr("Reading the video, %1%").arg(Math.floor(root.video.progress * 100))
+                    text: root.camera.active && (root.video.name === "" || root.video.live) ? root.cameraText()
+                        : root.video.reading ? qsTr("Reading the video, %1%").arg(Math.floor(root.video.progress * 100))
                         : root.video.errorText !== "" ? root.video.errorText
                         : qsTr("The video has no picture for this moment. It covers %1 – %2.")
-                              .arg(root.clock(root.video.startS)).arg(root.clock(root.video.endS))
+                              .arg(Theme.clock(root.video.startS)).arg(Theme.clock(root.video.endS))
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
@@ -309,7 +348,7 @@ Rectangle {
 
         PanelNote {
             objectName: "alignmentNote"
-            visible: root.player.loaded && !root.flight.onlyVideo
+            visible: root.player.loaded && root.hasFlight
             text: {
                 switch (root.video.alignment) {
                 case FlightVideo.FromTelemetry:
@@ -317,6 +356,9 @@ Rectangle {
                 case FlightVideo.FromFile:
                     return qsTr("Lined up by the time in the file. Cameras are often wrong by seconds: "
                                 + "compare a turn or the takeoff and correct the start.")
+                case FlightVideo.FromArrival:
+                    return qsTr("Lined up by the time when the video came. The camera and the radio need a part of a "
+                                + "second for it: compare a turn and correct the start.")
                 case FlightVideo.ByHand:
                     return qsTr("The start was set by hand.")
                 default:
@@ -325,8 +367,14 @@ Rectangle {
                 }
             }
         }
+        PanelNote {
+            objectName: "cameraProblem"
+            visible: root.camera.state === LiveVideo.Playing && text !== ""
+            text: root.camera.errorText
+            color: Theme.warning
+        }
         RowLayout {
-            visible: root.player.loaded && !root.flight.onlyVideo
+            visible: root.player.loaded && root.hasFlight
             spacing: Theme.spacing
 
             Label {
@@ -362,7 +410,7 @@ Rectangle {
 
             Button {
                 objectName: "savePictureButton"
-                visible: root.player.loaded
+                visible: root.player.loaded && root.flight.loaded
                 enabled: root.showsPicture
                 opacity: enabled ? 1 : 0.5
                 focusPolicy: Qt.TabFocus
@@ -371,7 +419,7 @@ Rectangle {
             }
             Button {
                 objectName: "saveSeriesButton"
-                visible: root.player.loaded && !root.flight.onlyVideo
+                visible: root.player.loaded && root.hasFlight
                 focusPolicy: Qt.TabFocus
                 text: qsTr("Pictures for a map…")
                 onClicked: root.saveSeriesRequested()
@@ -384,13 +432,21 @@ Rectangle {
                 onClicked: root.searchRequested()
             }
             Button {
+                objectName: "addressButton"
+                visible: root.flight.live
+                focusPolicy: Qt.TabFocus
+                text: qsTr("Camera…")
+                onClicked: root.addressRequested()
+            }
+            Button {
+                visible: root.flight.loaded
                 focusPolicy: Qt.TabFocus
                 text: qsTr("Add video…")
                 onClicked: root.addVideoRequested()
             }
             Button {
                 objectName: "removeVideoButton"
-                visible: !root.video.own
+                visible: !root.video.own && !root.video.recording && root.video.name !== ""
                 focusPolicy: Qt.TabFocus
                 text: qsTr("Remove")
                 onClicked: root.video.close()
@@ -398,7 +454,9 @@ Rectangle {
         }
     }
 
-    function clock(seconds: real): string {
-        return (seconds < 0 ? "−" : "") + Theme.clock(Math.abs(seconds))
+    function cameraText(): string {
+        if (root.camera.state === LiveVideo.Waiting)
+            return qsTr("%1 Trying again…").arg(root.camera.errorText)
+        return qsTr("Connecting to the camera…")
     }
 }

@@ -1,14 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "camera_stand_in.h"
 #include "models/flight_video.h"
 #include "video_fixture.h"
 
+#include <QDateTime>
 #include <QFile>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
 #include <cmath>
 
@@ -73,6 +76,8 @@ private slots:
     void opensAVideoWithoutTelemetry();
     void readingIsStoppedByAnotherFile();
     void subtitlesNextToTheVideo();
+    void cameraIsPartOfALiveFlight();
+    void cameraMayBeThereBeforeTheDrone();
 
 private:
     QUrl file(const QString &name) const { return QUrl::fromLocalFile(m_folder.filePath(name)); }
@@ -375,6 +380,118 @@ void TestFlightVideo::subtitlesNextToTheVideo()
     QVERIFY(isNear(screen.flight.speedMps(), 10, 0.2));
     QVERIFY(isNear(screen.flight.headingDeg(), 0, 0.5) || isNear(screen.flight.headingDeg(), 360, 0.5));
     QVERIFY(screen.flight.vehicle()->headingIsCourse);
+}
+
+namespace {
+
+std::vector<groundseen::ReceivedMessage> heartbeatAt(std::int64_t timeUs)
+{
+    groundseen::ReceivedMessage received{.timestampUs = timeUs};
+    mavlink_msg_heartbeat_pack(1, MAV_COMP_ID_AUTOPILOT1, &received.message, MAV_TYPE_QUADROTOR,
+                               MAV_AUTOPILOT_ARDUPILOTMEGA, 0, 0, MAV_STATE_ACTIVE);
+    return {received};
+}
+
+std::int64_t nowUs()
+{
+    return QDateTime::currentMSecsSinceEpoch() * 1000;
+}
+
+// A drone and its camera, both on this computer.
+struct LiveScreen : Screen {
+    CameraStandIn stream;
+    LiveVideo camera;
+    QTimer drone;
+
+    LiveScreen(const QString &video, const QString &folder) : stream(video, kVideoS)
+    {
+        camera.setProperty("address", stream.address());
+        camera.setProperty("folder", folder);
+        this->video.setCamera(&camera);
+        QObject::connect(&drone, &QTimer::timeout, [this] { flight.addLive(heartbeatAt(nowUs()), nowUs()); });
+        flight.startLive();
+    }
+};
+
+} // namespace
+
+void TestFlightVideo::cameraIsPartOfALiveFlight()
+{
+    const QString id = QStringLiteral("live_with_a_camera");
+    QString path;
+    double startS = 0;
+    {
+        LiveScreen screen(this->path("minute.ts"), this->path("recordings"));
+        screen.drone.start(100);
+        QTRY_VERIFY(screen.flight.isLoaded());
+        screen.flight.setLiveId(id);
+        QTest::qWait(700);
+        screen.camera.start();
+        QTRY_VERIFY(screen.video.isLive() && screen.shownNumber() > 40);
+        QVERIFY(screen.video.isRecording());
+        QCOMPARE(screen.video.alignment(), FlightVideo::FromArrival);
+        startS = screen.video.startS();
+        QVERIFY(startS > 0.6 && startS < 2.5);
+        // The newest picture and the newest telemetry were made at the same time.
+        QVERIFY(isNear(startS + screen.player.pictureTimeS(), screen.flight.positionS(), 0.4));
+
+        // Back to what the camera saw a moment ago, while it goes on.
+        screen.flight.seek(startS + 1.02);
+        QVERIFY(!screen.video.isLive());
+        QVERIFY(screen.video.isAtCursor());
+        QTRY_COMPARE(screen.shownNumber(), 25);
+        QTest::qWait(300);
+        QCOMPARE(screen.shownNumber(), 25);
+        QVERIFY(screen.video.spans().first().endS > 2);
+
+        screen.flight.seek(screen.flight.durationS() + 1);
+        QVERIFY(screen.video.isLive());
+        QTRY_VERIFY(screen.shownNumber() > 60);
+
+        path = screen.video.currentPath();
+        screen.drone.stop();
+        screen.flight.finishLive();
+        screen.camera.stop();
+        QVERIFY(!screen.video.isLive());
+        QTRY_VERIFY(!screen.video.isRecording());
+        startS = screen.video.startS();
+        screen.flight.seek(startS + 2.02);
+        QTRY_COMPARE(screen.shownNumber(), 50);
+    }
+    const QList<FlightNotes::Video> saved = FlightNotes::savedCamera(id).videos;
+    QCOMPARE(saved.size(), 1);
+    QCOMPARE(saved.first().path, path);
+    QVERIFY(std::abs(saved.first().recordedUs - nowUs()) < 60'000'000);
+    QVERIFY(isNear(saved.first().startS, startS, 1e-6));
+    QVERIFY(saved.first().endS > saved.first().startS + 2);
+}
+
+void TestFlightVideo::cameraMayBeThereBeforeTheDrone()
+{
+    LiveScreen screen(path("minute.ts"), path("early"));
+    screen.camera.start();
+    QTRY_VERIFY(screen.shownNumber() > 25);
+    QVERIFY(screen.video.isLive());
+    QVERIFY(!screen.flight.isLoaded());
+    screen.drone.start(100);
+    QTRY_VERIFY(screen.flight.isLoaded());
+    screen.flight.setLiveId(QStringLiteral("live_with_an_early_camera"));
+    QCOMPARE(screen.video.names().size(), 1);
+    // The stand-in sends equal parts of the file, not of the time, so this is not exactly a second.
+    QVERIFY(screen.video.startS() < -0.3);
+    QTRY_VERIFY(!screen.video.spans().isEmpty());
+    const int numberBefore = screen.shownNumber();
+    QTRY_VERIFY(screen.shownNumber() > numberBefore + 10);
+    QVERIFY(screen.video.isLive());
+
+    // The camera of the last flight has nothing to do with another one.
+    screen.camera.stop();
+    screen.flight.finishLive();
+    screen.drone.stop();
+    screen.flight.startLive();
+    QVERIFY(screen.video.name().isEmpty());
+    QTest::qWait(200);
+    QVERIFY(screen.video.name().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestFlightVideo)

@@ -269,7 +269,7 @@ Rectangle {
                 Rectangle {
                     required property hintItem modelData
 
-                    x: plot.xAt(modelData.timeS) - 3
+                    x: plot.xAt(Math.max(modelData.timeS, 0)) - 3 // a video may begin earlier
                     y: videoRow.y
                     width: 6
                     height: videoRow.height

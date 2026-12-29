@@ -14,6 +14,7 @@
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
+#include <cstdint>
 #include <limits>
 
 // What the user added to a flight. It is saved after every change in the data folder of the
@@ -67,6 +68,8 @@ public:
         // What it covers, known without reading the file again. Empty before the first reading.
         double startS = 0;
         double endS = 0;
+        // When the first picture came, Unix time. Only for a video that this program recorded.
+        std::int64_t recordedUs = 0;
     };
 
     // What another flight needs to know about this one.

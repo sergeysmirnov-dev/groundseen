@@ -38,7 +38,8 @@ FlightNotes::Camera cameraFrom(const QJsonObject &notes)
             camera.videos.append({.path = video[QLatin1String("path")].toString(),
                                   .byHandS = video[QLatin1String("byHandS")].toDouble(qQNaN()),
                                   .startS = video[QLatin1String("startS")].toDouble(),
-                                  .endS = video[QLatin1String("endS")].toDouble()});
+                                  .endS = video[QLatin1String("endS")].toDouble(),
+                                  .recordedUs = video[QLatin1String("recordedUs")].toInteger()});
         }
     }
     if (camera.site.size() < 3)
@@ -169,10 +170,10 @@ QString FlightNotes::filePath(const QString &flightId)
 
 void FlightNotes::followFlight()
 {
-    // The first notes of a live flight may be older than the id of its recording.
+    // The first notes of a live flight may be older than its first message and the id of its recording.
     const bool hasNotes = !m_site.isEmpty() || m_cameraDirection != NotConfirmed || m_filming != NotChosen
         || !m_addedFlights.isEmpty() || !m_videos.isEmpty() || !m_markers.isEmpty();
-    if (m_flight->isLive() && !m_flight->flightId().isEmpty() && hasNotes)
+    if (m_flight->isLive() && m_flight->isLoaded() && hasNotes)
         save();
     else
         load();
@@ -246,6 +247,8 @@ void FlightNotes::save()
                           {QStringLiteral("endS"), item.endS}};
         if (std::isfinite(item.byHandS))
             video.insert(QStringLiteral("byHandS"), item.byHandS);
+        if (item.recordedUs != 0)
+            video.insert(QStringLiteral("recordedUs"), qint64(item.recordedUs));
         videos.append(video);
     }
     const QJsonObject notes{

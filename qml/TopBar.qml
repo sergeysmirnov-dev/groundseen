@@ -15,6 +15,7 @@ Rectangle {
     required property LiveLink link
     required property Language language
     required property FlightVideo video
+    property bool hasVideo: false
     property bool videoOpen: false
 
     signal openRequested()
@@ -99,9 +100,10 @@ Rectangle {
         }
         Button {
             objectName: "videoButton"
-            visible: root.flight.loaded && !root.flight.live
+            visible: root.flight.loaded || root.link.active
             focusPolicy: Qt.TabFocus
-            text: root.video.name === "" ? qsTr("Add video…") : root.videoOpen ? qsTr("Hide video") : qsTr("Show video")
+            text: root.hasVideo ? (root.videoOpen ? qsTr("Hide video") : qsTr("Show video"))
+                : root.link.active ? qsTr("Camera…") : qsTr("Add video…")
             onClicked: root.videoRequested()
         }
         Button {

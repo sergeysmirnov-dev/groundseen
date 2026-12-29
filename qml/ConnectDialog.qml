@@ -5,16 +5,21 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import GroundSeen.Models
+import GroundSeen.Video
 
 Dialog {
     id: root
 
     required property LiveLink link
+    required property LiveVideo camera
 
     title: qsTr("Connect to a drone")
     modal: true
     width: 440
-    onOpened: addressText.text = root.link.addresses().join(", ")
+    onOpened: {
+        addressText.text = root.link.addresses().join(", ")
+        addressField.text = root.camera.address
+    }
 
     Connections {
         target: root.link
@@ -61,6 +66,19 @@ Dialog {
             Layout.fillWidth: true
         }
         Label {
+            text: qsTr("Video of the camera")
+        }
+        TextField {
+            id: addressField
+
+            readonly property bool fits: text === "" || root.camera.isAddress(text)
+
+            objectName: "addressField"
+            placeholderText: "rtsp://192.168.0.10:554/stream"
+            selectByMouse: true
+            Layout.fillWidth: true
+        }
+        Label {
             objectName: "linkProblem"
             visible: text !== ""
             text: root.link.problem === "" ? "" : qsTr("Cannot use this port: %1").arg(root.link.problem)
@@ -75,7 +93,12 @@ Dialog {
             Layout.columnSpan: 2
         }
         Note {
-            text: qsTr("The flight is recorded to %1").arg(root.link.logFolder)
+            text: qsTr("The video is optional: RTSP, RTMP, or a transport stream over UDP. The address is saved on "
+                       + "this computer the way it is typed, also a password in it.")
+            Layout.columnSpan: 2
+        }
+        Note {
+            text: qsTr("The flight and the video are recorded to %1").arg(root.link.logFolder)
             Layout.columnSpan: 2
         }
     }
@@ -84,8 +107,13 @@ Dialog {
         Button {
             objectName: "connectButton"
             text: qsTr("Connect")
+            enabled: addressField.fits
+            opacity: enabled ? 1 : 0.5
             DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
-            onClicked: root.link.start()
+            onClicked: {
+                root.camera.address = addressField.text
+                root.link.start()
+            }
         }
         Button {
             text: qsTr("Cancel")

@@ -48,6 +48,7 @@ qt_add_qml_module(groundseen_ui
         Timeline.qml
         TopBar.qml
         TrackLegend.qml
+        VideoAddressDialog.qml
         VideoPanel.qml
     DEPENDENCIES
         TARGET groundseen_map

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "camera_stand_in.h"
 #include "fake_drone.h"
 #include "live_flight.h"
 #include "log_copy.h"
@@ -115,6 +116,18 @@ public slots:
         m_hovering->obeysModes = true;
     }
 
+    // Films for eight seconds. The address is empty when it cannot.
+    QString turnCameraOn()
+    {
+        const QUrl video = surveyVideo();
+        if (video.isEmpty())
+            return {};
+        m_camera.emplace(video.toLocalFile(), 8);
+        return m_camera->address();
+    }
+    void silenceCamera(bool silent) { m_camera->silent = silent; }
+    void turnCameraOff() { m_camera.reset(); }
+
     void land() { m_hovering.reset(); }
     int freePort() const { return groundseen::freePort(); }
     QString logFolder() const { return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation); }
@@ -137,6 +150,7 @@ private:
     QTemporaryDir m_folder;
     std::optional<LiveFlight> m_flight;
     std::optional<groundseen::FakeDrone> m_hovering;
+    std::optional<CameraStandIn> m_camera;
 };
 
 // Runs the QML tests from the ui folder.

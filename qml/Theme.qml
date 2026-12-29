@@ -71,7 +71,9 @@ QtObject {
     }
 
     function clock(seconds: real): string {
-        const whole = Math.floor(seconds)
+        if (seconds <= -1) // a video may begin before the flight
+            return "−" + clock(-seconds)
+        const whole = Math.max(Math.floor(seconds), 0)
         const hours = Math.floor(whole / 3600)
         const minutes = Math.floor(whole / 60) % 60
         const start = hours > 0 ? hours + ":" + String(minutes).padStart(2, "0") : String(minutes)
