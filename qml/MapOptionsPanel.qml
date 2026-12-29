@@ -11,6 +11,7 @@ Popup {
     id: root
 
     required property MapOptions options
+    property bool hasVideo: false
 
     signal serverRequested()
     signal elevationRequested()
@@ -71,6 +72,13 @@ Popup {
                 text: qsTr("Site and coverage")
                 checked: root.options.coverageVisible
                 onToggled: root.options.coverageVisible = checked
+            }
+            Layer {
+                objectName: "videoLayerBox"
+                visible: root.hasVideo
+                text: qsTr("Filmed on video")
+                checked: root.options.videoZoneVisible
+                onToggled: root.options.videoZoneVisible = checked
             }
             Layer {
                 text: qsTr("Camera frame")

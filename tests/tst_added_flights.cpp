@@ -58,6 +58,7 @@ private slots:
     void cleanupTestCase();
     void init();
     void addedFlightClosesTheGap();
+    void addedFlightCountsOnlyItsVideo();
     void siteComesWithTheAddedFlight();
     void sameGroundUnderBothFlights();
     void flightThatIsNotCountedSaysWhy();
@@ -127,6 +128,34 @@ void TestAddedFlights::addedFlightClosesTheGap()
     check.coverage.removeFlight(0);
     QVERIFY(check.wait());
     QCOMPARE(check.coverage.gaps().size(), 2);
+}
+
+void TestAddedFlights::addedFlightCountsOnlyItsVideo()
+{
+    QTemporaryDir folder;
+    const QString next = folder.filePath("next.tlog");
+    QVERIFY(writeNextDay(next, 100, 300));
+    const auto momentCount = [&next] {
+        Check check;
+        if (!check.open(kSurveyFlight))
+            return qsizetype(-1);
+        check.coverage.addFlights({QUrl::fromLocalFile(next)});
+        if (!check.wait())
+            return qsizetype(-1);
+        check.coverage.selectPlace(place(0, -100)); // passed at 193 s, 93 s of the added flight
+        return check.coverage.place().moments.size();
+    };
+    QCOMPARE(momentCount(), 2);
+    const auto saveVideo = [&next](double startS, double endS) {
+        Check check;
+        QVERIFY(check.open(next));
+        check.notes.setVideos({{.path = "gone.mp4", .startS = startS, .endS = endS}});
+        check.notes.setFilming(FlightNotes::OnlyVideo);
+    };
+    saveVideo(10, 50);
+    QCOMPARE(momentCount(), 1);
+    saveVideo(80, 120);
+    QCOMPARE(momentCount(), 2);
 }
 
 void TestAddedFlights::siteComesWithTheAddedFlight()

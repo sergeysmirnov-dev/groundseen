@@ -24,6 +24,10 @@ struct CameraSettings {
     int imageWidthPx = 3840;
     int imageHeightPx = 2160;
     bool onlyPhotos = false; // that the autopilot reported
+    // When it is set, the camera counts as on only at these times. Photos do not depend on it.
+    std::optional<std::vector<TimeRange>> recorded;
+
+    [[nodiscard]] bool isRecorded(std::int64_t timestampUs) const;
 };
 
 // What the camera saw during the flight: every photo, or several frames a second. Without

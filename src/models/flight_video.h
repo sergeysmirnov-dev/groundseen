@@ -5,6 +5,7 @@
 
 #include "models/flight_notes.h"
 #include "models/timeline_items.h"
+#include "models/track_colors.h"
 #include "video/video_index.h"
 #include "video/video_player.h"
 
@@ -36,6 +37,8 @@ class FlightVideo : public QObject
     Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY currentChanged)
     // Parts of the flight that have a video, one for each file.
     Q_PROPERTY(QList<TimelineSpan> spans READ spans NOTIFY videoChanged)
+    // The way of the drone during these parts.
+    Q_PROPERTY(QList<TrackPieceItem> tracks READ tracks NOTIFY videoChanged)
     // Of the first video that has been read.
     Q_PROPERTY(QSize pictureSize READ pictureSize NOTIFY videoChanged)
 
@@ -82,12 +85,13 @@ public:
     int currentIndex() const { return m_current; }
     void setCurrentIndex(int index);
     QList<TimelineSpan> spans() const;
+    QList<TrackPieceItem> tracks() const;
     QSize pictureSize() const;
 
     QString name() const { return names().value(m_current); }
     double startS() const { return current().startS; }
     void setStartS(double startS);
-    double endS() const { return current().endS(); }
+    double endS() const { return current().endS; }
     bool isOwn() const { return current().own; }
     Alignment alignment() const { return current().alignment; }
     bool isReading() const { return m_current >= 0 && !current().index; }
@@ -111,11 +115,11 @@ private:
         bool own = false;
         double byHandS = std::numeric_limits<double>::quiet_NaN();
         Index index; // nullptr until the file has been read
-        double startS = 0;
+        double startS = 0; // before the reading, and without the file, as it was the last time
+        double endS = 0;
         Alignment alignment = Unknown;
 
         bool isReady() const { return index && index->errorText.isEmpty(); }
-        double endS() const { return startS + (isReady() ? double(index->durationUs) / 1e6 : 0); }
         bool covers(double timeS) const;
     };
 

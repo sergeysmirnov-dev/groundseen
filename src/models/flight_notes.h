@@ -49,16 +49,9 @@ public:
         NotChosen,
         OnlyPhotos,
         WholeFlight,
+        OnlyVideo, // the time that has a video
     };
     Q_ENUM(Filming)
-
-    // What another flight needs to know about this one.
-    struct Camera {
-        CameraDirection direction = NotConfirmed;
-        Filming filming = NotChosen;
-        QList<QGeoCoordinate> site;
-    };
-    static Camera savedCamera(const QString &flightId);
 
     // A video that belongs to the flight, see FlightVideo.
     struct Video {
@@ -68,6 +61,15 @@ public:
         double startS = 0;
         double endS = 0;
     };
+
+    // What another flight needs to know about this one.
+    struct Camera {
+        CameraDirection direction = NotConfirmed;
+        Filming filming = NotChosen;
+        QList<QGeoCoordinate> site;
+        QList<Video> videos;
+    };
+    static Camera savedCamera(const QString &flightId);
 
     explicit FlightNotes(QObject *parent = nullptr);
 

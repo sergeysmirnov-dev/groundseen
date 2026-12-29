@@ -109,17 +109,24 @@ ScrollView {
         }
 
         PanelHeading {
-            visible: root.coverage.photoCount > 0
+            visible: filmingBox.visible
             text: qsTr("What counts as filmed")
         }
         ComboBox {
+            id: filmingBox
+
             objectName: "filmingBox"
-            visible: root.coverage.photoCount > 0
+            visible: model.length > 1
             textRole: "text"
-            model: [
-                { text: qsTr("Only the photos: %1").arg(root.coverage.photoCount), value: FlightNotes.OnlyPhotos },
-                { text: qsTr("The whole flight, as video"), value: FlightNotes.WholeFlight },
-            ]
+            model: {
+                const choices = [{ text: qsTr("The whole flight, as video"), value: FlightNotes.WholeFlight }]
+                if (root.coverage.videoSpans.length > 0)
+                    choices.unshift({ text: qsTr("Only what is on the added video"), value: FlightNotes.OnlyVideo })
+                if (root.coverage.photoCount > 0)
+                    choices.unshift({ text: qsTr("Only the photos: %1").arg(root.coverage.photoCount),
+                                      value: FlightNotes.OnlyPhotos })
+                return choices
+            }
             // Read again when the model gets a new number of photos.
             currentIndex: {
                 const filming = root.coverage.filming
@@ -130,6 +137,13 @@ ScrollView {
                 root.editingFinished()
             }
             Layout.fillWidth: true
+        }
+
+        PanelNote {
+            objectName: "wholeFlightNote"
+            visible: root.coverage.videoSpans.length > 0 && root.coverage.filming === FlightNotes.WholeFlight
+            text: qsTr("The colors and the percentages count the whole flight. The blue outline on the map is "
+                       + "what the added video shows.")
         }
 
         PanelHeading {

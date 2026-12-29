@@ -126,6 +126,11 @@ FocusScope {
         property: "videoSize"
         value: flightVideo.pictureSize
     }
+    Binding {
+        target: root.coverage
+        property: "videoSpans"
+        value: flightVideo.spans
+    }
 
     PictureExport {
         id: pictureExport
@@ -530,6 +535,9 @@ FocusScope {
                         markersVisible: root.mapOptions.eventsVisible
                         placesVisible: root.mapOptions.markersVisible
                         coverageVisible: root.mapOptions.coverageVisible
+                        videoZone: root.coverage.videoZone
+                        videoTracks: flightVideo.tracks
+                        videoZoneVisible: root.mapOptions.videoZoneVisible
                         cameraFrameVisible: root.mapOptions.cameraFrameVisible
                         backgroundBrightness: root.mapOptions.brightness
                         backgroundContrast: root.mapOptions.contrast
@@ -589,6 +597,7 @@ FocusScope {
 
                                 y: mapButton.height + 4
                                 options: root.mapOptions
+                                hasVideo: flightVideo.any
                                 onClosed: root.takeFocus()
                                 onServerRequested: {
                                     close()

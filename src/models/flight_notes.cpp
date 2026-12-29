@@ -33,6 +33,14 @@ FlightNotes::Camera cameraFrom(const QJsonObject &notes)
         .direction = enumFrom(notes[QLatin1String("cameraDirection")], FlightNotes::NotConfirmed),
         .filming = enumFrom(notes[QLatin1String("filming")], FlightNotes::NotChosen),
         .site = pathFrom(notes[QLatin1String("site")])};
+    for (const QJsonValue video : notes[QLatin1String("videos")].toArray()) {
+        if (!video[QLatin1String("path")].toString().isEmpty()) {
+            camera.videos.append({.path = video[QLatin1String("path")].toString(),
+                                  .byHandS = video[QLatin1String("byHandS")].toDouble(qQNaN()),
+                                  .startS = video[QLatin1String("startS")].toDouble(),
+                                  .endS = video[QLatin1String("endS")].toDouble()});
+        }
+    }
     if (camera.site.size() < 3)
         camera.site.clear();
     return camera;
@@ -192,14 +200,7 @@ void FlightNotes::load()
             if (!path.toString().isEmpty())
                 m_addedFlights.append(path.toString());
         }
-        for (const QJsonValue video : notes[QLatin1String("videos")].toArray()) {
-            if (!video[QLatin1String("path")].toString().isEmpty()) {
-                m_videos.append({.path = video[QLatin1String("path")].toString(),
-                                 .byHandS = video[QLatin1String("byHandS")].toDouble(qQNaN()),
-                                 .startS = video[QLatin1String("startS")].toDouble(),
-                                 .endS = video[QLatin1String("endS")].toDouble()});
-            }
-        }
+        m_videos = camera.videos;
 
         for (const QJsonValue marker : notes[QLatin1String("markers")].toArray()) {
             const QGeoCoordinate coordinate = coordinateFrom(marker[QLatin1String("place")]);

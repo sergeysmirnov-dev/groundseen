@@ -26,6 +26,10 @@ BaseMap {
     property real headingDeg: 0
 
     property coverageImage coverage
+    // What the videos of the flight show, and where the drone flew at that time.
+    property coverageImage videoZone
+    property alias videoTracks: videoTrackView.model
+    property bool videoZoneVisible: true
     property var site: []
     // Ground area that the camera sees at the moment.
     property var cameraFrame: []
@@ -157,6 +161,15 @@ BaseMap {
         image: root.coverage.image
         longitudeSpanDeg: root.coverage.longitudeSpanDeg
         visible: root.coverageVisible && root.coverage.northWest.isValid
+    }
+
+    GeoImage {
+        id: videoZoneItem
+
+        coordinate: root.videoZone.northWest
+        image: root.videoZone.image
+        longitudeSpanDeg: root.videoZone.longitudeSpanDeg
+        visible: root.videoZoneVisible && root.videoZone.northWest.isValid
     }
 
     MapPolygon {
@@ -355,6 +368,19 @@ BaseMap {
     }
 
     MapItemView {
+        id: videoTrackView
+
+        delegate: MapPolyline {
+            required property trackPieceItem modelData
+
+            path: modelData.path
+            visible: root.trackVisible && root.videoZoneVisible
+            line.width: 11
+            line.color: Theme.videoBar
+        }
+    }
+
+    MapItemView {
         id: edgeView
 
         model: root.trackPieces
@@ -524,6 +550,7 @@ BaseMap {
     Component.onCompleted: {
         // The view is not a Map itself, so its overlays have to be added by hand.
         map.addMapItem(coverageItem)
+        map.addMapItem(videoZoneItem)
         map.addMapItem(siteItem)
         map.addMapItem(fenceItem)
         map.addMapItem(frameItem)
@@ -531,6 +558,7 @@ BaseMap {
         map.addMapItem(routeItem)
         map.addMapItemView(wayView)
         map.addMapItem(homeItem)
+        map.addMapItemView(videoTrackView)
         map.addMapItemView(edgeView)
         map.addMapItemView(pieceView)
         map.addMapItem(tailItem)

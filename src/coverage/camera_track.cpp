@@ -5,6 +5,7 @@
 
 #include "core/link_quality.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -137,6 +138,12 @@ bool isInAir(const Place &place, const Ground &ground)
 
 } // namespace
 
+bool CameraSettings::isRecorded(std::int64_t timestampUs) const
+{
+    return !recorded
+        || std::ranges::any_of(*recorded, [timestampUs](const TimeRange &range) { return contains(range, timestampUs); });
+}
+
 std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSettings &settings,
                                  const LocalFrame &frame, std::int64_t timestampUs, const Ground &ground)
 {
@@ -206,6 +213,8 @@ CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &sett
     }
     constexpr double stepS = double(kStepUs) / 1e6;
     for (std::int64_t timestampUs = range->startUs; timestampUs <= range->endUs; timestampUs += kStepUs) {
+        if (!settings.isRecorded(timestampUs))
+            continue;
         std::optional<Place> place = placeAt(vehicle, track.frame, timestampUs);
         if (!place) {
             track.withoutPositionS += stepS;

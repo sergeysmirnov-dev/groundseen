@@ -20,6 +20,7 @@ class MapOptions : public QObject
     Q_PROPERTY(bool eventsVisible MEMBER m_eventsVisible NOTIFY eventsVisibleChanged)
     Q_PROPERTY(bool markersVisible MEMBER m_markersVisible NOTIFY markersVisibleChanged)
     Q_PROPERTY(bool coverageVisible MEMBER m_coverageVisible NOTIFY coverageVisibleChanged)
+    Q_PROPERTY(bool videoZoneVisible MEMBER m_videoZoneVisible NOTIFY videoZoneVisibleChanged)
     Q_PROPERTY(bool cameraFrameVisible MEMBER m_cameraFrameVisible NOTIFY cameraFrameVisibleChanged)
     Q_PROPERTY(bool planVisible MEMBER m_planVisible NOTIFY planVisibleChanged)
 
@@ -59,6 +60,7 @@ signals:
     void eventsVisibleChanged();
     void markersVisibleChanged();
     void coverageVisibleChanged();
+    void videoZoneVisibleChanged();
     void cameraFrameVisibleChanged();
     void planVisibleChanged();
     void trackColorByChanged();
@@ -74,6 +76,7 @@ private:
     bool m_eventsVisible = true;
     bool m_markersVisible = true;
     bool m_coverageVisible = true;
+    bool m_videoZoneVisible = true;
     bool m_cameraFrameVisible = true;
     bool m_planVisible = true;
     TrackColors::ColorBy m_trackColorBy = TrackColors::OneColor;

@@ -17,6 +17,7 @@ struct CoverageColors {
     static constexpr QColor detailed{0x1b, 0xaf, 0x7a};
     static constexpr QColor coarse{0x8b, 0x6f, 0xe0};
     static constexpr QColor missed{0xe8, 0x59, 0x0c};
+    static constexpr QColor video{0x2d, 0x55, 0x80};
 };
 
 // Colored cells over the ground, north is up.
@@ -56,6 +57,8 @@ struct MomentItem {
     Q_PROPERTY(double angleDeg MEMBER angleDeg)
     Q_PROPERTY(bool detailed MEMBER detailed)
     Q_PROPERTY(QString flightName MEMBER flightName)
+    Q_PROPERTY(bool onVideo MEMBER onVideo)
+    Q_PROPERTY(double videoS MEMBER videoS)
 
 public:
     double startS = 0;
@@ -65,6 +68,9 @@ public:
     double angleDeg = 0; // 0 is straight from above
     bool detailed = false; // has the required detail
     QString flightName; // empty for the open one; the times belong to this flight
+    // The place is on a video of the open flight, and this is the moment to look at there.
+    bool onVideo = false;
+    double videoS = 0;
 
     bool operator==(const MomentItem &) const = default; // needed for a list property
 };

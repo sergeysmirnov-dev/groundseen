@@ -10,6 +10,7 @@
 #include "models/coverage_items.h"
 #include "models/flight_notes.h"
 #include "models/ground_reader.h"
+#include "models/timeline_items.h"
 
 #include <QColor>
 #include <QGeoCoordinate>
@@ -40,6 +41,8 @@ class CoverageCheck : public QObject
     Q_PROPERTY(int imageHeightPx READ imageHeightPx WRITE setImageHeightPx NOTIFY cameraChanged)
     // Of the video that belongs to the flight. It replaces the entered size, except for photos.
     Q_PROPERTY(QSize videoSize READ videoSize WRITE setVideoSize NOTIFY cameraChanged)
+    // The parts of the flight that have a video.
+    Q_PROPERTY(QList<TimelineSpan> videoSpans READ videoSpans WRITE setVideoSpans NOTIFY filmingChanged)
     // In degrees: the last one from the log or, without it, the entered one.
     Q_PROPERTY(double currentFovDeg READ currentFovDeg NOTIFY cameraChanged)
     // The size that counts now.
@@ -63,7 +66,8 @@ class CoverageCheck : public QObject
 
     // Reported by the autopilot.
     Q_PROPERTY(int photoCount READ photoCount NOTIFY flightChanged)
-    // The choice of the user or, without one, the photos if there are any.
+    // The choice of the user or, without one, the photos if there are any. The time with a video is
+    // never chosen by itself: nobody but the user knows whether all videos were added.
     Q_PROPERTY(FlightNotes::Filming filming READ filming NOTIFY filmingChanged)
 
     // Other flights over the same site. All results below are for all flights together.
@@ -73,6 +77,8 @@ class CoverageCheck : public QObject
     // False until the camera direction is known: then there is only the path to show.
     Q_PROPERTY(bool available READ isAvailable NOTIFY coverageChanged)
     Q_PROPERTY(CoverageImage coverage READ coverage NOTIFY coverageChanged)
+    // The area that the videos show, whatever counts as filmed.
+    Q_PROPERTY(CoverageImage videoZone READ videoZone NOTIFY coverageChanged)
     Q_PROPERTY(double detailedM2 READ detailedM2 NOTIFY coverageChanged)
     Q_PROPERTY(double coarseM2 READ coarseM2 NOTIFY coverageChanged)
     Q_PROPERTY(double missedM2 READ missedM2 NOTIFY coverageChanged)
@@ -118,6 +124,8 @@ public:
     void setImageHeightPx(int heightPx);
     QSize videoSize() const { return m_videoSize; }
     void setVideoSize(const QSize &size);
+    QList<TimelineSpan> videoSpans() const { return m_videoSpans; }
+    void setVideoSpans(const QList<TimelineSpan> &spans);
     QSize usedSize() const;
     double requiredCmPerPixel() const { return m_requiredCmPerPixel; }
     void setRequiredCmPerPixel(double cmPerPixel);
@@ -143,6 +151,7 @@ public:
     }
     bool isAvailable() const { return !m_grid.cmPerPixel.empty(); }
     CoverageImage coverage() const { return m_coverage; }
+    CoverageImage videoZone() const { return m_videoZone; }
     double detailedM2() const { return m_summary.detailedM2; }
     double coarseM2() const { return m_summary.coarseM2; }
     double missedM2() const { return m_summary.missedM2; }
@@ -209,9 +218,12 @@ private:
     void update();
     void startWorker();
     void showGrid();
+    CoverageImage placed(const groundseen::CoverageGrid &grid, const QImage &image) const;
     // The settings that count now.
     groundseen::CameraSettings camera() const;
     groundseen::CameraSettings videoCamera() const;
+    std::vector<groundseen::TimeRange> videoRanges() const;
+    void addVideoMoments(QList<MomentItem> &moments) const;
     std::optional<groundseen::CameraView> videoView() const;
     void updateFrame();
     void updatePicturePlace();
@@ -220,15 +232,19 @@ private:
     QPointer<FlightNotes> m_notes;
     groundseen::CameraSettings m_camera; // as entered
     QSize m_videoSize;
+    QList<TimelineSpan> m_videoSpans;
     double m_requiredCmPerPixel = 5;
 
     // Shared with the worker thread, so it is replaced and never changed.
     // The open flight comes first, also when it has no views.
     std::shared_ptr<const std::vector<groundseen::CameraTrack>> m_tracks;
     std::vector<Counted> m_counted; // describes the tracks
+    // Only the time with a video. One track, or none without videos.
+    std::shared_ptr<const std::vector<groundseen::CameraTrack>> m_videoTracks;
     groundseen::CoverageGrid m_grid;
     groundseen::CoverageSummary m_summary;
     CoverageImage m_coverage;
+    CoverageImage m_videoZone;
     QList<GapItem> m_gaps;
     QList<QGeoCoordinate> m_frame;
     PlaceItem m_place;

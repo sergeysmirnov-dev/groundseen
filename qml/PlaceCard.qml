@@ -170,10 +170,13 @@ Pane {
                 focusPolicy: fromOpenFlight ? Qt.TabFocus : Qt.NoFocus
                 onClicked: {
                     if (fromOpenFlight)
-                        root.momentSelected(modelData.bestS)
+                        root.momentSelected(modelData.onVideo ? modelData.videoS : modelData.bestS)
                 }
-                ToolTip.visible: hovered && !fromOpenFlight
-                ToolTip.text: qsTr("From %1. Open this log to see the moment.").arg(modelData.flightName)
+                ToolTip.visible: hovered && (!fromOpenFlight || modelData.onVideo)
+                ToolTip.text: !fromOpenFlight
+                    ? qsTr("From %1. Open this log to see the moment.").arg(modelData.flightName)
+                    : modelData.videoS === modelData.bestS ? qsTr("Click to see it on the video")
+                    : qsTr("Only a part of it is on the video. Click to see it at %1.").arg(Theme.clock(modelData.videoS))
 
                 background: Rectangle {
                     color: row.fromOpenFlight && (row.hovered || row.visualFocus) ? Theme.panelRaised : "transparent"
@@ -191,8 +194,28 @@ Pane {
                         spacing: 0
                         Layout.fillWidth: true
 
-                        Label {
-                            text: Theme.clock(row.modelData.bestS)
+                        RowLayout {
+                            spacing: Theme.spacing / 2
+
+                            Label {
+                                text: Theme.clock(row.modelData.bestS)
+                            }
+                            Rectangle {
+                                objectName: "onVideoMark"
+                                visible: row.modelData.onVideo
+                                implicitWidth: onVideoText.implicitWidth + 8
+                                implicitHeight: onVideoText.implicitHeight + 2
+                                radius: 3
+                                color: Theme.videoBar
+
+                                Label {
+                                    id: onVideoText
+
+                                    anchors.centerIn: parent
+                                    text: qsTr("video")
+                                    font.pixelSize: Theme.fontSmall
+                                }
+                            }
                         }
                         Label {
                             visible: !row.fromOpenFlight

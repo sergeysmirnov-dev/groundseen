@@ -163,6 +163,10 @@
         <translation>Считается, что камера снимала весь полёт.</translation>
     </message>
     <message>
+        <source>Only the time with a video counts, %1 of the flight.</source>
+        <translation>Считается только время, на которое есть видео: %1 полёта.</translation>
+    </message>
+    <message>
         <source>Only the photos count: %1. Photo %2, %3, %4.</source>
         <translation>Учтены только снимки: %1. Снимок %2, %3, %4.</translation>
     </message>
@@ -228,6 +232,14 @@
     <message>
         <source>The whole flight, as video</source>
         <translation>Весь полёт, как видео</translation>
+    </message>
+    <message>
+        <source>Only what is on the added video</source>
+        <translation>Только то, что есть на видео</translation>
+    </message>
+    <message>
+        <source>The colors and the percentages count the whole flight. The blue outline on the map is what the added video shows.</source>
+        <translation>Цвета и проценты считаются за весь полёт. Синий контур на карте показывает, что снято на добавленном видео.</translation>
     </message>
     <message>
         <source>Horizontal view angle of a photo, °</source>
@@ -956,6 +968,10 @@
         <translation>Съёмка</translation>
     </message>
     <message>
+        <source>Filmed on video</source>
+        <translation>Снятое на видео</translation>
+    </message>
+    <message>
         <source>Camera frame</source>
         <translation>Кадр камеры</translation>
     </message>
@@ -1343,6 +1359,18 @@
     <message>
         <source>From %1. Open this log to see the moment.</source>
         <translation>Из %1. Откройте эту запись, чтобы увидеть момент.</translation>
+    </message>
+    <message>
+        <source>Click to see it on the video</source>
+        <translation>Щёлкните, чтобы увидеть это на видео</translation>
+    </message>
+    <message>
+        <source>Only a part of it is on the video. Click to see it at %1.</source>
+        <translation>На видео только часть. Щелчок покажет момент %1.</translation>
+    </message>
+    <message>
+        <source>video</source>
+        <translation>видео</translation>
     </message>
     <message>
         <source>%1 cm</source>
@@ -2278,7 +2306,7 @@
     </message>
     <message>
         <source>Add video…</source>
-        <translation>Видео…</translation>
+        <translation>Ещё видео…</translation>
     </message>
     <message>
         <source>Remove</source>

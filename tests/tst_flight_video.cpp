@@ -231,6 +231,9 @@ void TestFlightVideo::theCursorChoosesTheVideo()
     QCOMPARE(screen.video.names(), (QStringList{"minute.ts", "dated.mp4"}));
     QCOMPARE(screen.video.currentIndex(), 1);
     QCOMPARE(screen.video.spans().size(), 2);
+    QCOMPARE(screen.video.tracks().size(), 2);
+    const QList<QGeoCoordinate> path = screen.video.tracks().first().path;
+    QVERIFY(path.first().distanceTo(path.last()) > 15);
 
     screen.flight.seek(62);
     QCOMPARE(screen.video.currentIndex(), 0);
@@ -276,6 +279,7 @@ void TestFlightVideo::severalVideosComeBack()
     QVERIFY(screen.open(m_log));
     // Known before the files have been read again.
     QCOMPARE(screen.notes.videos().size(), 2);
+    QCOMPARE(screen.video.spans().size(), 2);
     QCOMPARE(screen.notes.videos()[0].startS, 100);
     QVERIFY(isNear(screen.notes.videos()[1].endS, 60 + kVideoS));
     QTRY_COMPARE(screen.video.spans().size(), 2);

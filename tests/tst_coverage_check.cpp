@@ -34,6 +34,8 @@ private slots:
     void frameFollowsTheTimeCursor();
     void placeKnowsItsMoments();
     void onlyPhotosCountWhenThereAreAny();
+    void onlyVideoCountsWhenTheUserSaysSo();
+    void videoIsMarkedInTheMoments();
     void lastChangeWins();
     void liveFlightFillsTheMap();
     void elevationFilesChangeTheFrame();
@@ -217,6 +219,67 @@ void TestCoverageCheck::onlyPhotosCountWhenThereAreAny()
     check.notes.setFilming(FlightNotes::WholeFlight);
     QVERIFY(check.wait());
     QCOMPARE(check.coverage.detailedM2(), videoM2);
+}
+
+void TestCoverageCheck::onlyVideoCountsWhenTheUserSaysSo()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    check.notes.setSite(kSite);
+    QVERIFY(check.wait());
+    const double wholeM2 = check.coverage.detailedM2();
+    QVERIFY(!check.coverage.videoZone().northWest.isValid());
+    check.notes.setFilming(FlightNotes::OnlyVideo);
+    QCOMPARE(check.coverage.filming(), FlightNotes::WholeFlight); // there is no video yet
+    check.notes.setFilming(FlightNotes::NotChosen);
+
+    // The zone is shown at once, the numbers change only when the user wants it.
+    check.coverage.setVideoSpans({{.name = "a.mp4", .startS = 150, .endS = 180}, {.name = "b.mp4", .startS = 190, .endS = 200}});
+    QVERIFY(check.wait());
+    QCOMPARE(check.coverage.filming(), FlightNotes::WholeFlight);
+    QCOMPARE(check.coverage.detailedM2(), wholeM2);
+    const CoverageImage zone = check.coverage.videoZone();
+    QVERIFY(zone.northWest.isValid());
+    QVERIFY(zone.longitudeSpanDeg < check.coverage.coverage().longitudeSpanDeg);
+
+    check.notes.setFilming(FlightNotes::OnlyVideo);
+    QVERIFY(check.wait());
+    QCOMPARE(check.coverage.filming(), FlightNotes::OnlyVideo);
+    // Two parts of 90 and 30 m, each longer by a frame of 26 m. The drone flies 10 m south of the site,
+    // so only 13.3 m of the width count. One row of cells is 230 m2.
+    QVERIFY(std::abs(check.coverage.detailedM2() - (90 + 26 + 30 + 26) * 13.3) < 300);
+    QVERIFY(check.coverage.missedM2() > wholeM2 / 2);
+    QVERIFY(check.coverage.cameraText().contains("Only the time with a video counts, 0:40 of the flight."));
+
+    check.coverage.setVideoSpans({});
+    QVERIFY(check.wait());
+    QCOMPARE(check.coverage.detailedM2(), wholeM2);
+    QVERIFY(!check.coverage.videoZone().northWest.isValid());
+}
+
+void TestCoverageCheck::videoIsMarkedInTheMoments()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    const auto momentWith = [&check](double startS, double endS) {
+        check.coverage.setVideoSpans({{.name = "a.mp4", .startS = startS, .endS = endS}});
+        if (!check.wait())
+            return MomentItem{};
+        check.coverage.selectPlace(place(0, -100)); // passed at 193 s
+        return check.coverage.place().moments.value(0);
+    };
+    MomentItem moment = momentWith(180, 200);
+    QVERIFY(moment.onVideo);
+    QCOMPARE(moment.videoS, moment.bestS);
+
+    // The recording stops when the place has just appeared.
+    const double lateS = moment.startS + 0.5;
+    moment = momentWith(180, lateS);
+    QVERIFY(moment.onVideo);
+    QVERIFY(std::abs(moment.bestS - 193) < 0.5);
+    QVERIFY(moment.videoS >= moment.startS && moment.videoS <= lateS);
+
+    QVERIFY(!momentWith(100, 150).onVideo);
 }
 
 void TestCoverageCheck::lastChangeWins()

@@ -3,6 +3,7 @@
 
 #include "models/flight_video.h"
 
+#include "core/flight_summary.h"
 #include "models/video_telemetry.h"
 
 #include <QFileInfo>
@@ -14,10 +15,12 @@
 #include <optional>
 #include <utility>
 
+using namespace groundseen;
+
 bool FlightVideo::Entry::covers(double timeS) const
 {
     constexpr double roundingS = 1e-6;
-    return isReady() && timeS >= startS - roundingS && timeS <= endS() + roundingS;
+    return isReady() && timeS >= startS - roundingS && timeS <= endS + roundingS;
 }
 
 FlightVideo::FlightVideo(QObject *parent) : QObject(parent)
@@ -149,11 +152,32 @@ QList<TimelineSpan> FlightVideo::spans() const
         return spans;
     for (const Entry &video : m_videos) {
         const double startS = std::max(video.startS, 0.0);
-        const double lastS = std::min(video.endS(), flight()->durationS());
+        const double lastS = std::min(video.endS, flight()->durationS());
         if (startS < lastS)
             spans.append({.name = QFileInfo(video.path).fileName(), .startS = startS, .endS = lastS});
     }
     return spans;
+}
+
+QList<TrackPieceItem> FlightVideo::tracks() const
+{
+    constexpr double minStepM = 1; // the same as for the whole track
+    QList<TrackPieceItem> tracks;
+    if (!flight() || !flight()->vehicle())
+        return tracks;
+    const std::vector<PositionSample> &positions = flight()->vehicle()->positions.samples();
+    for (const TimelineSpan &span : spans()) {
+        const auto from = std::ranges::lower_bound(positions, flight()->timestampAt(span.startS), {},
+                                                   &PositionSample::timestampUs);
+        const auto to = std::ranges::upper_bound(from, positions.end(), flight()->timestampAt(span.endS), {},
+                                                 &PositionSample::timestampUs);
+        TrackPieceItem track;
+        for (const PositionSample &position : simplifiedTrack({from, to}, minStepM))
+            track.path.append(QGeoCoordinate(position.latitudeDeg, position.longitudeDeg));
+        if (track.path.size() > 1)
+            tracks.append(track);
+    }
+    return tracks;
 }
 
 QSize FlightVideo::pictureSize() const
@@ -200,7 +224,7 @@ void FlightVideo::follow()
         add({.path = own.path, .own = true, .index = own.index});
     for (const FlightNotes::Video &video : added) {
         if (video.path != own.path) {
-            add({.path = video.path, .byHandS = video.byHandS});
+            add({.path = video.path, .byHandS = video.byHandS, .startS = video.startS, .endS = video.endS});
         } else {
             m_videos.first().byHandS = video.byHandS;
             align(m_videos.first());
@@ -259,16 +283,17 @@ void FlightVideo::finishReading()
 
 void FlightVideo::align(Entry &video) const
 {
-    video.startS = 0;
-    video.alignment = Unknown;
     if (!video.isReady() || !flight() || !flight()->isLoaded())
         return;
+    const double lengthS = double(video.index->durationUs) / 1e6;
+    video.startS = 0;
+    video.alignment = Unknown;
     // A time that has nothing to do with this flight comes from a clock that was not set.
     const auto fits = [&](const std::optional<std::int64_t> &timestampUs) {
         if (!timestampUs)
             return false;
         video.startS = flight()->secondsAt(*timestampUs);
-        return video.startS < flight()->durationS() && video.endS() > 0;
+        return video.startS < flight()->durationS() && video.startS + lengthS > 0;
     };
     if (std::isfinite(video.byHandS)) {
         video.startS = video.byHandS;
@@ -282,6 +307,7 @@ void FlightVideo::align(Entry &video) const
     } else {
         video.startS = 0;
     }
+    video.endS = video.startS + lengthS;
 }
 
 void FlightVideo::saveSpans()
@@ -291,10 +317,10 @@ void FlightVideo::saveSpans()
     for (FlightNotes::Video &video : videos) {
         const auto entry = std::ranges::find(m_videos, video.path, &Entry::path);
         if (entry == m_videos.end() || !entry->isReady()
-            || (video.startS == entry->startS && video.endS == entry->endS()))
+            || (video.startS == entry->startS && video.endS == entry->endS))
             continue;
         video.startS = entry->startS;
-        video.endS = entry->endS();
+        video.endS = entry->endS;
         changed = true;
     }
     if (changed)

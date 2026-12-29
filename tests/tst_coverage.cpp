@@ -81,6 +81,7 @@ private slots:
     void photosReplaceTheFlight();
     void photoWithoutAngleIsCounted();
     void everyPhotoIsAMoment();
+    void onlyRecordedTimeCounts();
     void siteIsSplitIntoThreeParts();
     void siteCanHaveAnyShape();
     void gapsAreFoundAndSorted();
@@ -236,6 +237,20 @@ void TestCoverage::everyPhotoIsAMoment()
     QCOMPARE(historyIn(track, {0, 0}, 5).moments.size(), 1u);
     track.onlyPhotos = true;
     QCOMPARE(historyIn(track, {0, 0}, 5).moments.size(), 3u);
+}
+
+void TestCoverage::onlyRecordedTimeCounts()
+{
+    VehicleData vehicle = straightFlight(60);
+    CameraSettings settings{.mount = CameraMount::StraightDown};
+    settings.recorded = std::vector<TimeRange>{{10 * kSecondUs, 20 * kSecondUs}, {15 * kSecondUs, 21 * kSecondUs}};
+    const CameraTrack track = cameraTrackOf(vehicle, settings);
+    QCOMPARE(track.views.size(), 11u * 5 + 1);
+    QCOMPARE(track.views.front().timestampUs, 10 * kSecondUs);
+    QCOMPARE(track.views.back().timestampUs, 21 * kSecondUs);
+    // Nothing was recorded, unlike when it is not known.
+    settings.recorded = std::vector<TimeRange>{};
+    QVERIFY(cameraTrackOf(vehicle, settings).views.empty());
 }
 
 void TestCoverage::siteIsSplitIntoThreeParts()

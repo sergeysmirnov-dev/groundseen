@@ -935,6 +935,40 @@ Item {
             compare(findChild(panel, "videoName").text, "survey_500.ts")
         }
 
+        function test_onlyTheVideoCounts() {
+            openCoverageTab()
+            const box = findChild(screen, "filmingBox")
+            verify(!box.visible)
+            addVideo()
+            verify(box.visible)
+            compare(box.currentIndex, 1)
+            verify(findChild(screen, "wholeFlightNote").visible)
+            tryVerify(() => coverageCheck.videoZone.northWest.isValid)
+            // The test video has few pixels, so the detail does not matter here.
+            const filmedM2 = () => coverageCheck.detailedM2 + coverageCheck.coarseM2
+            const wholeM2 = filmedM2()
+
+            replay.seek(304)
+            coverageCheck.selectPlace(replay.coordinate)
+            const list = findChild(screen, "momentList")
+            tryVerify(() => list.itemAtIndex(0) !== null)
+            verify(findChild(list.itemAtIndex(0), "onVideoMark").visible)
+
+            clickItem("filmingBox")
+            keyClick(Qt.Key_Up)
+            keyClick(Qt.Key_Return)
+            compare(coverageCheck.filming, FlightNotes.OnlyVideo)
+            verify(!findChild(screen, "wholeFlightNote").visible)
+            tryCompare(coverageCheck, "busy", false)
+            verify(filmedM2() < wholeM2 / 10)
+
+            clickItem("removeVideoButton")
+            verify(!box.visible)
+            tryCompare(coverageCheck, "busy", false)
+            fuzzyCompare(filmedM2(), wholeM2, 1)
+            flightNotes.filming = FlightNotes.NotChosen
+        }
+
         function test_videoIsMovedByHand() {
             const panel = addVideo()
             const box = findChild(panel, "videoStartBox")
