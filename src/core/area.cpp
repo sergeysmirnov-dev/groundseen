@@ -3,6 +3,10 @@
 
 #include "core/area.h"
 
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
 namespace groundseen {
 
 namespace {
@@ -46,6 +50,47 @@ bool containsLine(std::span<const GroundPoint> area, const GroundPoint &from, co
             return false;
     }
     return true;
+}
+
+GroundPoint namePlaceOf(std::span<const GroundPoint> area)
+{
+    // Counted from the first corner, so that large coordinates do not spoil the result.
+    const GroundPoint origin = area.front();
+    double doubleArea = 0;
+    double eastM = 0;
+    double northM = 0;
+    for (std::size_t i = 0, j = area.size() - 1; i < area.size(); j = i++) {
+        const GroundPoint a{area[j].eastM - origin.eastM, area[j].northM - origin.northM};
+        const GroundPoint b{area[i].eastM - origin.eastM, area[i].northM - origin.northM};
+        const double part = a.eastM * b.northM - b.eastM * a.northM;
+        doubleArea += part;
+        eastM += (a.eastM + b.eastM) * part;
+        northM += (a.northM + b.northM) * part;
+    }
+    if (std::abs(doubleArea) < 1e-6)
+        return origin;
+    const GroundPoint center{origin.eastM + eastM / (3 * doubleArea), origin.northM + northM / (3 * doubleArea)};
+    if (contains(area, center))
+        return center;
+
+    // The area is bent around its centre. The middle of its widest part at the same height is inside.
+    std::vector<double> crossings;
+    for (std::size_t i = 0, j = area.size() - 1; i < area.size(); j = i++) {
+        const GroundPoint &a = area[i];
+        const GroundPoint &b = area[j];
+        if ((a.northM > center.northM) != (b.northM > center.northM))
+            crossings.push_back(a.eastM + (b.eastM - a.eastM) * (center.northM - a.northM) / (b.northM - a.northM));
+    }
+    std::ranges::sort(crossings);
+    GroundPoint widest = origin;
+    double widthM = 0;
+    for (std::size_t i = 1; i < crossings.size(); i += 2) {
+        if (crossings[i] - crossings[i - 1] > widthM) {
+            widthM = crossings[i] - crossings[i - 1];
+            widest = {(crossings[i] + crossings[i - 1]) / 2, center.northM};
+        }
+    }
+    return widest;
 }
 
 } // namespace groundseen

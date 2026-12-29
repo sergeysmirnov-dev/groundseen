@@ -67,6 +67,31 @@ double PlanLineItem::lengthM() const
     return lengthOf(path) + (closed && !path.isEmpty() ? path.last().distanceTo(path.first()) : 0);
 }
 
+QGeoCoordinate PlanLineItem::namePlace() const
+{
+    if (path.isEmpty())
+        return {};
+    if (closed && path.size() > 2) {
+        const LocalFrame frame({path.first().latitude(), path.first().longitude()});
+        std::vector<GroundPoint> corners;
+        for (const QGeoCoordinate &corner : path)
+            corners.push_back(frame.toGround({corner.latitude(), corner.longitude()}));
+        const GeoPoint place = frame.toGeo(namePlaceOf(corners));
+        return QGeoCoordinate(place.latitudeDeg, place.longitudeDeg);
+    }
+    double restM = lengthOf(path) / 2;
+    for (qsizetype i = 1; i < path.size(); ++i) {
+        const double stepM = path[i - 1].distanceTo(path[i]);
+        if (stepM > 0 && restM <= stepM) {
+            const double share = restM / stepM;
+            return QGeoCoordinate(std::lerp(path[i - 1].latitude(), path[i].latitude(), share),
+                                  std::lerp(path[i - 1].longitude(), path[i].longitude(), share));
+        }
+        restM -= stepM;
+    }
+    return path.first();
+}
+
 FlightPlan::FlightPlan(QObject *parent) : QObject(parent)
 {
     connect(this, &FlightPlan::routeChanged, this, &FlightPlan::waysChanged);

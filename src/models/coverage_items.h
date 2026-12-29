@@ -17,7 +17,6 @@ struct CoverageColors {
     static constexpr QColor detailed{0x1b, 0xaf, 0x7a};
     static constexpr QColor coarse{0x8b, 0x6f, 0xe0};
     static constexpr QColor missed{0xe8, 0x59, 0x0c};
-    static constexpr QColor video{0x2d, 0x55, 0x80};
 };
 
 // Colored cells over the ground, north is up.

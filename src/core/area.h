@@ -16,4 +16,7 @@ namespace groundseen {
 // True when the whole straight line between the points is inside.
 [[nodiscard]] bool containsLine(std::span<const GroundPoint> area, const GroundPoint &from, const GroundPoint &to);
 
+// Where to write the name of an area: its centre, or a place inside when the centre is outside.
+[[nodiscard]] GroundPoint namePlaceOf(std::span<const GroundPoint> area);
+
 } // namespace groundseen

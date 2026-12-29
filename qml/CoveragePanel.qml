@@ -142,7 +142,7 @@ ScrollView {
         PanelNote {
             objectName: "wholeFlightNote"
             visible: root.coverage.videoSpans.length > 0 && root.coverage.filming === FlightNotes.WholeFlight
-            text: qsTr("The colors and the percentages count the whole flight. The blue outline on the map is "
+            text: qsTr("The colors and the percentages count the whole flight. The striped outline on the map is "
                        + "what the added video shows.")
         }
 

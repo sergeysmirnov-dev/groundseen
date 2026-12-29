@@ -206,13 +206,14 @@ Pane {
                                 implicitWidth: onVideoText.implicitWidth + 8
                                 implicitHeight: onVideoText.implicitHeight + 2
                                 radius: 3
-                                color: Theme.videoBar
+                                color: Theme.film
 
                                 Label {
                                     id: onVideoText
 
                                     anchors.centerIn: parent
                                     text: qsTr("video")
+                                    color: Theme.filmText
                                     font.pixelSize: Theme.fontSmall
                                 }
                             }

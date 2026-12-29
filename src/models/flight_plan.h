@@ -33,6 +33,8 @@ struct PlanLineItem {
     Q_PROPERTY(QList<QGeoCoordinate> path MEMBER path)
     Q_PROPERTY(bool closed MEMBER closed)
     Q_PROPERTY(double lengthM READ lengthM)
+    // Half way along a line, inside an area.
+    Q_PROPERTY(QGeoCoordinate namePlace READ namePlace)
 
 public:
     QString name;
@@ -40,6 +42,7 @@ public:
     bool closed = false; // the border of an area
 
     double lengthM() const;
+    QGeoCoordinate namePlace() const;
     bool operator==(const PlanLineItem &) const = default;
 };
 

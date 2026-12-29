@@ -74,6 +74,7 @@ Rectangle {
 
         required property list<timelineSpan> spans
         property color barColor: Theme.panelRaised
+        property color textColor: Theme.text
 
         Layout.fillWidth: true
         Layout.preferredHeight: 22
@@ -96,6 +97,7 @@ Rectangle {
                     anchors.centerIn: parent
                     width: Math.max(0, Math.min(implicitWidth, parent.width - 4))
                     text: span.modelData.name
+                    color: spanRow.textColor
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSmall
                 }
@@ -190,7 +192,8 @@ Rectangle {
                 SpanRow {
                     objectName: "videoRow"
                     spans: root.videoSpans
-                    barColor: Theme.videoBar
+                    barColor: Theme.film
+                    textColor: Theme.filmText
                     visible: spans.length > 0
                 }
                 Chart {

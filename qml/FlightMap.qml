@@ -218,9 +218,15 @@ BaseMap {
                 line.color: Theme.line
             }
             MapQuickItem {
-                coordinate: drawnLine.modelData.path[0]
+                id: lineNameItem
+
+                coordinate: drawnLine.modelData.namePlace
                 visible: root.planVisible && drawnLine.modelData.name !== ""
+                // The name of a line stands above it, the name of an area is in the middle.
+                anchorPoint: Qt.point(lineName.width / 2, lineName.height * (drawnLine.modelData.closed ? 0.5 : 1.1))
                 sourceItem: MapLabel {
+                    id: lineName
+
                     objectName: "lineName"
                     text: drawnLine.modelData.name
                 }
@@ -367,16 +373,27 @@ BaseMap {
         }
     }
 
+    // A white band with a dark edge under the track, readable on any map.
     MapItemView {
         id: videoTrackView
 
-        delegate: MapPolyline {
+        delegate: MapItemGroup {
+            id: videoTrack
+
             required property trackPieceItem modelData
 
-            path: modelData.path
             visible: root.trackVisible && root.videoZoneVisible
-            line.width: 11
-            line.color: Theme.videoBar
+
+            MapPolyline {
+                path: videoTrack.modelData.path
+                line.width: 13
+                line.color: Theme.filmText
+            }
+            MapPolyline {
+                path: videoTrack.modelData.path
+                line.width: 10
+                line.color: Theme.film
+            }
         }
     }
 

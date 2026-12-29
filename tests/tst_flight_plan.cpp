@@ -41,6 +41,7 @@ private slots:
     void waysFromAndToHomeCount();
     void waysAcrossTheFenceAreReported();
     void linesAreMeasuredAndSaved();
+    void namesStandInTheMiddle();
 };
 
 void TestFlightPlan::initTestCase()
@@ -268,6 +269,26 @@ void TestFlightPlan::linesAreMeasuredAndSaved()
     QVERIFY(std::abs(plan.lines()[1].lengthM() - (111.2 + 78.9 + 136.3)) < 1);
     plan.removeLine(0);
     QCOMPARE(plan.lines()[0].name, "Field");
+}
+
+void TestFlightPlan::namesStandInTheMiddle()
+{
+    // Metres from a corner of the plan.
+    const auto at = [](double eastM, double northM) {
+        return QGeoCoordinate(47 + northM / 111'320, 8 + eastM / (111'320 * std::cos(qDegreesToRadians(47.0))));
+    };
+    const auto name = [](const QList<QGeoCoordinate> &path, bool closed) {
+        return PlanLineItem{.name = "A", .path = path, .closed = closed}.namePlace();
+    };
+    QVERIFY(name({at(0, 0), at(30, 0), at(30, 100)}, false).distanceTo(at(30, 35)) < 0.5);
+    QVERIFY(name({at(0, 0), at(80, 0), at(80, 40), at(0, 40)}, true).distanceTo(at(40, 20)) < 0.5);
+    // The centre of a horseshoe is outside, its name stands in one of the sides.
+    QVERIFY(name({at(0, 0), at(100, 0), at(100, 100), at(70, 100), at(70, 10), at(20, 10), at(20, 100), at(0, 100)}, true)
+                .distanceTo(at(85, 43)) < 5);
+    // Nothing to divide by.
+    QCOMPARE(name({at(0, 0), at(50, 0), at(100, 0)}, true), at(0, 0));
+    QCOMPARE(name({at(5, 5), at(5, 5)}, false), at(5, 5));
+    QVERIFY(!name({}, false).isValid());
 }
 
 QTEST_GUILESS_MAIN(TestFlightPlan)
