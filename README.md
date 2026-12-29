@@ -6,7 +6,7 @@ Intended for civil surveys, site inspection and search for missing people.
 
 **Status: early development.** The application receives MAVLink telemetry from a drone or opens a recorded log
 (`.tlog`), lists what went wrong, shows which parts of a site were filmed and saves a PDF report.
-Video comes next.
+It also plans the next flight and compares it with the one that was flown. Video comes next.
 
 ![A lost GPS signal, a replay, the outline of a site, its gaps and the moments when a place was filmed](docs/images/demo.gif)
 
@@ -25,6 +25,13 @@ Video comes next.
 - **Warnings** of a live flight stay on the screen until you close them.
 - **Simple commands** for copters with ArduPilot: take off, fly to a place, stop, return, turn the camera. They are off
   by default and show the answer of the autopilot. Tried only with a simple simulator so far.
+- **Route and fence.** Draw them on the map, send them to the copter and start the flight. A site needs no drawing point
+  by point: the program covers it with strips for your camera and tells the detail you will get.
+- **Plan against flight.** Which points were reached, how far the drone was from its route, when it left the fence.
+  A route that was sent during a recording can be taken from it.
+- **Terrain.** With elevation files the coverage check follows hills and valleys, and a route is checked for places
+  that are too close to the ground.
+- **Lines and files.** Measure a distance, mark a road, exchange everything drawn on the map as GeoJSON or KML.
 - **Replay:** exact seeking, playback up to 20x, damaged logs are read as far as possible.
 - **Events in plain words:** low battery, GPS loss, link loss, autopilot errors, mode changes, height above a limit.
   Each one says what was measured, for example "Position jumped 18 m when it returned".
@@ -42,7 +49,8 @@ Video comes next.
 ### What the coverage numbers mean
 
 - The detail is the size of one video pixel on the ground, calculated for every part of the frame separately.
-- The ground is considered flat, at the height of the takeoff point. On slopes the error can be large.
+- Without elevation files the ground is considered flat, at the height of the takeoff point. On slopes the error can be
+  large. With the files the usual error of the ground height is several metres.
 - The camera is considered on during the whole flight. Trees, shadows and motion blur are not known from telemetry,
   so "filmed" does not mean that everything there can be seen.
 - Camera angles come from the log. If it has none, you have to confirm how the camera was pointed.
@@ -52,7 +60,7 @@ Video comes next.
 There is no installer. Download the archive for Windows 10 or 11 (64-bit) from
 [Releases](https://github.com/sergeysmirnov-dev/groundseen/releases), unpack it and start `bin\groundseen.exe`.
 The program is not signed, so Windows may show a warning at the first start.
-Live flights and commands are newer than version 0.2.0 and need a build from source.
+Live flights, commands, routes and terrain are newer than version 0.2.0 and need a build from source.
 
 Open `survey_flight.tlog` from the same folder to try it. The changes of each version are listed in
 [CHANGELOG.md](CHANGELOG.md).
@@ -73,6 +81,10 @@ python tools/flight_sim.py --udp 127.0.0.1:14550   # the test flight in real tim
 **Maps without internet.** In *Map…*, *Map server…* choose a folder with tiles named `zoom/x/y.png` or `.jpg`.
 QGIS makes such a folder with the tool "Generate XYZ tiles (Directory)". It also works for your own aerial photos.
 Please do not download large areas from the OpenStreetMap server: its rules forbid that.
+
+**Terrain.** In *Map…*, *Ground heights…* choose a folder with elevation files in the format of the SRTM mission, one
+file for each degree, for example `N44E020.hgt`. Such files are published by several projects; mind their licenses. The
+program does not download them.
 
 ## Goals
 

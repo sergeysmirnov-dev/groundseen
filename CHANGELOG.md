@@ -12,6 +12,14 @@ What changed for the user in each version. The latest version is at the top.
 - Commands for copters with ArduPilot: take off, fly to a place, stop, return. Off by default.
 - Camera control: angles, straight down, keep looking at a place.
 - Map from a folder with tiles, for work without internet.
+- Route: draw it on the map, send it to a copter, read it back and start it. The plan is checked against the fence
+  and the height limit.
+- Fence: an area that the drone must not leave.
+- Route over a site: parallel strips for the camera and the detail you need.
+- Comparison of a flight with the plan: points reached and missed, the farthest place, time outside the fence.
+- Ground heights from elevation files (`.hgt`) for the coverage check and for the height of a route above the ground.
+- Lines on the map: measure a distance, mark a road or a pipeline.
+- Exchange of routes, areas, lines and markers with other programs as GeoJSON and KML.
 
 ### Changed
 

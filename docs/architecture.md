@@ -1,7 +1,7 @@
 # Architecture
 
 This document describes the intended design. **Implemented so far:** flight review with the coverage check and
-live flight with simple commands: everything except `src/video`.
+live flight with simple commands and routes: everything except `src/video`.
 
 ## Goals
 
@@ -34,11 +34,11 @@ It is one application built from static libraries. Dependencies point one way, t
 
 | Library | Responsibility | Depends on |
 |---|---|---|
-| `src/core` | Time, vehicle samples, flight store, events | C++ standard library only |
-| `src/mavlink` | Decoding messages, converting units, packing commands and waiting for the answers | `core`, generated MAVLink headers |
+| `src/core` | Time, vehicle samples, flight store, areas, routes, heights of the ground | C++ standard library only |
+| `src/mavlink` | Decoding messages, converting units, packing commands and routes, waiting for the answers | `core`, generated MAVLink headers |
 | `src/sources` | Reading log files, UDP link with recording | `mavlink`, generated MAVLink headers, Qt Network |
-| `src/analysis` | Rules that find events, steps for the track color | `core` |
-| `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place | `core` |
+| `src/analysis` | Rules that find events, comparison of a flight with its route, height of a route above the ground, steps for the track color | `core` |
+| `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place; a route over a site | `core` |
 | `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
 | `src/video` | Playing a file or an RTSP stream (later) | Qt, a video library to be chosen |
 | `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, Qt |
@@ -169,14 +169,55 @@ only would get a low score even when it is clearly visible.
 
 Known limits:
 
-- Ground height comes through one function, which returns flat ground for now. Elevation files can replace it
-  without changing the rest.
+- The size of a pixel is calculated for level ground, also on a slope.
 - The whole time in the air counts as filmed, because a log rarely says when the camera was recording.
 - `MOUNT_STATUS` messages are not used: the protocol does not say whether their angles are relative to the
   aircraft or to the horizon. If the log has no other angles, the user confirms how the camera was pointed.
 - Lens distortion is not taken into account.
 
 The calculation runs on a worker thread. If the settings change meanwhile, the old result is thrown away.
+
+### Ground heights
+
+Without elevation files the ground is flat, as high as the takeoff point. With them a grid of heights with a step of
+30 m is prepared once for the area of the flight and 2 km around it, in a worker thread. The calculation reads only this
+grid and knows nothing about files.
+
+- The height is always the difference to the ground at the takeoff point, both taken from the same file. So it does not
+  matter how high the drone thinks it is above the sea, and a constant error of the file disappears.
+- For every place the straight line to the camera is followed. If a hill rises above it, the place was not seen. The
+  line may touch the ground by up to 5 m, because the files are not more exact than that.
+- If the file for the flight is missing, the ground stays flat and the map names the file. A missing file next to the
+  flight only means that the height at the border goes on.
+
+## Route
+
+The plan belongs to no recording: a route, a fence and lines are saved in one file and are still there the next time.
+
+**Exchange with the autopilot.** The receiver of a list asks for its items one by one, so a lost packet is just asked
+for again. `PlanTransfer` is a state machine without a network and without a clock: it gets messages and the time and
+says what to send, which makes lost packets and silence easy to test. ArduPilot keeps the home position in the first
+item, and a takeoff is added before the first point. A route can be started from the program only when the drone has
+exactly the one on the screen.
+
+**Comparison with a flight.** A point is reached when the drone passed within 5 m of it. The line between two positions
+counts too, because a fast drone reports a position only every few metres. The first visit counts, not a closer one on
+the way home. The farthest place is searched between the first and the last point reached: the way to the route and back
+is no deviation. Time without a link is not judged.
+
+**A route in a recording.** A log contains what the station sent and received. The route counts when all its items are
+there and the receiver has confirmed the list.
+
+**Height above the ground.** An autopilot flies straight between two points, so the line is checked every 15 m and not
+only at its ends. For a live drone the takeoff point is known. Without one it is assumed at the first point, and the
+panel says so. Closer than 15 m to the ground gives a warning.
+
+**A route over a site.** Strips go along the longest side of the area, because turns take time. Their distance follows
+from the height, the view angle and the overlap. A test flies such a route and lets the coverage check confirm that no
+gap is left.
+
+**Files.** A shape from a GeoJSON or KML file never replaces a route, a fence or a site that is already there: it
+becomes a line. The user decides what to do with it.
 
 ## Events
 
@@ -195,14 +236,14 @@ even when the problem is over. Its text follows the event, for example how long 
 
 ## Commands
 
-The program only listens until the user turns the commands on for this connection and accepts the warning. Before that no
-packet leaves the computer, and a test checks it.
+The program only listens until the user turns the commands on for this connection and accepts the warning. Before that
+no packet leaves the computer, and a test checks it.
 
 A command is one or several steps. The next step is sent only after the autopilot has accepted the previous one: for a
-takeoff these are the Guided mode, starting the motors and the takeoff itself. Without an answer a step is repeated twice
-with the number of the attempt, and then the user sees that the drone did not answer. The safety checks of the autopilot
-are never skipped. A new command replaces one that is still waiting. The camera has its own line of commands, so turning it
-does not interrupt a takeoff.
+takeoff these are the Guided mode, starting the motors and the takeoff itself. Without an answer a step is repeated
+twice with the number of the attempt, and then the user sees that the drone did not answer. The safety checks of the
+autopilot are never skipped. A new command replaces one that is still waiting. The camera has its own line of commands,
+so turning it does not interrupt a takeoff.
 
 What the buttons allow depends on the newest data, not on the moment under the time cursor.
 
@@ -235,9 +276,11 @@ The interface shows how much was skipped. A gap in the data is itself an event.
 - Test logs are generated by a script in `tools/`, so every planted problem is known in advance.
 - Each rule has at least two tests: the event is found, and no event is reported on normal data.
 - Log reading is tested with truncated and corrupted files.
-- The same flight is given to the program in small parts, as if it were live, and has to give the same result as the log.
-- Commands are tested with a fake drone that accepts, refuses or stays silent. `tools/drone_sim.py` flies by the commands
-  and is meant for trying the program by hand. Neither of them replaces a test with the real autopilot software.
+- The same flight is given to the program in small parts, as if it were live, and has to give the same result as the
+  log.
+- Commands and routes are tested with a fake drone that accepts, refuses, loses packets or stays silent.
+  `tools/drone_sim.py` flies by the commands and is meant for trying the program by hand. Neither of them replaces a
+  test with the real autopilot software.
 - The generated flight has a planted gap: the camera is raised for half a minute. The test checks its place and size.
 
 A note for debug builds with Qt 6.12.1: reading a property of a QML object that belongs to another QML file through
