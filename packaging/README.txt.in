@@ -25,11 +25,18 @@ Qt @Qt6_VERSION@, Copyright (C) The Qt Company Ltd. and other contributors, is
 used under the GNU LGPL version 3. Text: licenses\LGPL-3.0.txt
 The Qt libraries are the DLL files in this folder. They are not modified and
 can be replaced with your own compatible build of Qt.
-Source code of Qt (qtbase, qtdeclarative, qtlocation, qtpositioning, qtsvg):
+Source code of Qt (qtbase, qtdeclarative, qtlocation, qtmultimedia,
+qtpositioning, qtsvg):
 https://download.qt.io/archive/qt/@Qt6_VERSION_MAJOR@.@Qt6_VERSION_MINOR@/@Qt6_VERSION@/submodules/
 Components from other authors inside Qt, with their versions, copyright and
 licenses, are listed in licenses\qt\*.spdx. The texts of these licenses:
 https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+FFmpeg, Copyright (C) the FFmpeg developers, is used under the GNU LGPL version
+2.1 or later. Text: licenses\LGPL-2.1.txt
+Its libraries are the files av*.dll and sw*.dll as they come with Qt, built
+without the parts under the GPL. They can be replaced with your own compatible
+build. Source code: https://ffmpeg.org/releases/
 
 MAVLink headers, MIT license. Text: licenses\MAVLink-MIT.txt
 

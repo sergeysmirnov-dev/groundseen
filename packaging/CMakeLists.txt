@@ -14,6 +14,7 @@ qt_generate_deploy_qml_app_script(
     DEPLOY_TOOL_OPTIONS
         # By default the tool looks for QML imports only next to main.cpp.
         --qmldir ${PROJECT_SOURCE_DIR}/qml --qmldir ${PROJECT_SOURCE_DIR}/src/map
+        --qmldir ${PROJECT_SOURCE_DIR}/src/video
         --skip-plugin-types generic,networkinformation,position,qmltooling
         --translations en,ru
         --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler
@@ -31,8 +32,9 @@ install(FILES
     DESTINATION .)
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION licenses RENAME GPL-3.0.txt)
 install(FILES LGPL-3.0.txt DESTINATION licenses)
+install(FILES ${PROJECT_SOURCE_DIR}/third_party/ffmpeg/COPYING.LGPLv2.1 DESTINATION licenses RENAME LGPL-2.1.txt)
 install(FILES ${PROJECT_SOURCE_DIR}/third_party/mavlink/LICENSE DESTINATION licenses RENAME MAVLink-MIT.txt)
-foreach(module qtbase qtdeclarative qtlocation qtpositioning qtsvg)
+foreach(module qtbase qtdeclarative qtlocation qtmultimedia qtpositioning qtsvg)
     install(FILES ${QT6_INSTALL_PREFIX}/sbom/${module}-${Qt6_VERSION}.spdx DESTINATION licenses/qt)
 endforeach()
 

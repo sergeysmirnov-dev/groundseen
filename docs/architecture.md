@@ -1,7 +1,7 @@
 # Architecture
 
-This document describes the intended design. **Implemented so far:** flight review with the coverage check and
-live flight with simple commands and routes: everything except `src/video`.
+This document describes the intended design. **Implemented so far:** flight review with the coverage check and a video,
+live flight with simple commands and routes. Video of a live flight is not there yet.
 
 ## Goals
 
@@ -15,6 +15,11 @@ live flight with simple commands and routes: everything except `src/video`.
 ```mermaid
 flowchart LR
     tlog[Log file] --> parser
+    video[Video file] --> klv[Telemetry inside the video]
+    klv --> store
+    video --> player[Video player]
+    cursor --> player
+    player --> qml
     udp[UDP link] --> parser
     parser[MAVLink decoder] --> store[(Flight store)]
     store --> rules[Analysis rules]
@@ -36,12 +41,13 @@ It is one application built from static libraries. Dependencies point one way, t
 |---|---|---|
 | `src/core` | Time, vehicle samples, flight store, areas, routes, heights of the ground | C++ standard library only |
 | `src/mavlink` | Decoding messages, converting units, packing commands and routes, waiting for the answers | `core`, generated MAVLink headers |
-| `src/sources` | Reading log files, UDP link with recording | `mavlink`, generated MAVLink headers, Qt Network |
+| `src/klv` | Telemetry that cameras write into a video (MISB ST 0601) | `core` |
+| `src/sources` | Reading log files and the subtitles of DJI drones, UDP link with recording | `mavlink`, generated MAVLink headers, Qt Network |
 | `src/analysis` | Rules that find events, comparison of a flight with its route, height of a route above the ground, steps for the track color | `core` |
 | `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place; a route over a site or over its gaps | `core` |
 | `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
-| `src/video` | Playing a file or an RTSP stream (later) | Qt, a video library to be chosen |
-| `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, Qt |
+| `src/video` | The exact picture of a video file for any moment, data tracks as they are; later also a stream | Qt Multimedia, FFmpeg |
+| `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, `klv`, `video`, Qt |
 | `qml` | Application screens, no calculations | `models`, `map`, `video` |
 | `src/app` | `main` | all of the above, Qt |
 
@@ -83,8 +89,8 @@ a lost link. After landing the drone is just switched off, and nothing is report
 All timestamps are Unix microseconds taken from the recording, never from the system clock.
 A live packet gets its time once, on arrival, and the recording keeps the same number. The clock of the computer is read
 only at the start of the connection, so setting it during a flight changes nothing.
-Each source reports the time range it covers, and the timeline combines these ranges. Video can
-join the timeline later without changing it; its clock offset is stored separately.
+Each source reports the time range it covers, and the timeline combines these ranges. The offset between the clocks of a
+video and a flight is stored separately.
 
 ### Data belongs to a vehicle
 
@@ -107,7 +113,7 @@ nobody needs to add modules without rebuilding, and it would complicate deployme
 Both are useful outside a ground station, so they follow stricter rules:
 
 - they know nothing about drones, MAVLink or this application;
-- they accept simple data: coordinates, a list of points, a stream address, a position in time;
+- they accept simple data: coordinates, a list of points, a file, a position in time;
 - each has its own `CMakeLists.txt` and tests.
 
 A camera footprint, for example, is calculated elsewhere and reaches the map as a plain polygon.
@@ -143,6 +149,42 @@ functions of `models`, so there is one place to translate and the calculations d
 The language can be changed while a flight is open. QML texts follow by themselves; the texts made in C++ are
 made again from the stored results, without another analysis. `Language` also sets the default locale, which
 gives dates and the decimal mark.
+
+## Video
+
+**The player has no clock.** Whoever moves the time cursor plays the video: at any speed, backwards, or jumping from event
+to event. The player only answers which picture was on the screen at a moment. So the video, the map and the charts cannot
+drift apart, and a slow computer skips pictures instead of falling behind.
+
+**Why FFmpeg and not the player of Qt.** `QMediaPlayer` runs on its own clock, seeks to an approximate place and does not
+hand out the data track with the telemetry. The FFmpeg libraries come with Qt Multimedia, so there is nothing new to
+install or to ship; only `VideoOutput` of Qt draws the picture.
+
+**Exact pictures.** Going forward, pictures are decoded one after another. For a jump the decoder starts at the key frame
+before the moment. MP4 files have a table of key frames. A transport stream (`.ts`) has none, so the file is read once from
+the beginning to the end, and the same pass collects the telemetry.
+
+**The start of the video in the flight** comes from the first of these that is known: set by hand; the clock of the
+telemetry; the creation time in the file. The screen says which one it was, because the clock of a camera is
+often wrong. Nothing guesses the offset from the pictures.
+
+**A flight from a video.** Telemetry inside a video, or in the `.srt` file of a DJI drone next to it, becomes the same
+vehicle samples as those of a log. Events, charts and coverage work without knowing the difference. Heights are
+counted from the ground in the middle of the first picture, because a video does not tell where the drone took off.
+An `.srt` file has no heading; the direction of flight stands for it, and the screen says so.
+
+**Place and picture.** The ray through a point of the picture meets the ground at one place, and the other way round. This is
+the same calculation as for the coverage, so a mark on the video and the cells on the map agree with each other. The
+error is that of the telemetry: one degree of the camera angle is about 1 m on the ground from a height of 50 m.
+
+**Saved pictures** get their place, height, direction and time as Exif, which programs for making maps can read. The
+tags are written by a small class of our own: one table of numbers does not need another library.
+
+Known limits:
+
+- One video per flight.
+- Decoding uses the processor, not the video card.
+- Telemetry in a video that is not MISB ST 0601 is left out.
 
 ## Coverage
 

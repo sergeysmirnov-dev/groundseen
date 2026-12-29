@@ -7,6 +7,11 @@ What changed for the user in each version. The latest version is at the top.
 ### Added
 
 - Live flight over UDP: the same screen, map and charts grow with the flight, every flight is recorded.
+- Geo-referenced video next to the map, on the same time line. It is lined up with the flight by its telemetry, by the time
+  in the file or by hand.
+- Click the picture to find the place on the map. A selected place is marked in the picture.
+- A flight can be opened from its video alone: with telemetry inside the video or with the `.srt` file of a DJI drone.
+- Pictures from the video with coordinates, one or a series over the site, for programs that build maps.
 - Coverage is calculated during the flight.
 - Warnings of a live flight stay until they are closed.
 - Commands for copters with ArduPilot: take off, fly to a place, stop, return. Off by default.

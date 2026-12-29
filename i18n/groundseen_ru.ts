@@ -167,6 +167,10 @@
         <translation>Учтены только снимки: %1. Снимок %2, %3, %4.</translation>
     </message>
     <message>
+        <source>The recording has no heading, the direction of flight is used instead.</source>
+        <translation>Курса в записи нет, вместо него взято направление полёта.</translation>
+    </message>
+    <message>
         <source>Photos without a camera angle, not counted: %1.</source>
         <translation>Снимков без угла камеры, не учтены: %1.</translation>
     </message>
@@ -210,6 +214,10 @@
         <translation>В записи нет углов камеры. Выбирайте, только если знаете точно: от этого зависит снятая область.</translation>
     </message>
     <message>
+        <source>The recording has no heading. The drone is assumed to face the way it flies: if it flew sideways, the frames on the map are turned.</source>
+        <translation>В записи нет курса. Считается, что дрон смотрит туда, куда летит: если он летел боком, кадры на карте повёрнуты.</translation>
+    </message>
+    <message>
         <source>What counts as filmed</source>
         <translation>Что считать съёмкой</translation>
     </message>
@@ -240,6 +248,10 @@
     <message>
         <source>Photo size, pixels</source>
         <translation>Размер снимка, пиксели</translation>
+    </message>
+    <message>
+        <source>%1 x %2, from the video</source>
+        <translation>%1 x %2, из видео</translation>
     </message>
     <message>
         <source>Required detail, cm per pixel</source>
@@ -584,6 +596,10 @@
 </context>
 <context>
     <name>FlightLoader</name>
+    <message>
+        <source>This video has no telemetry inside. Open the log of the flight first and then add the video to it.</source>
+        <translation>В этом видео нет телеметрии. Сначала откройте запись полёта, потом добавьте к ней видео.</translation>
+    </message>
     <message>
         <source>Cannot open the file: %1</source>
         <translation>Не удалось открыть файл: %1</translation>
@@ -1079,6 +1095,84 @@
     <message>
         <source>Cancel</source>
         <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>PictureExport</name>
+    <message>
+        <source>This picture cannot be saved as JPEG.</source>
+        <translation>Этот кадр нельзя сохранить в JPEG.</translation>
+    </message>
+    <message>
+        <source>There is no picture for this moment.</source>
+        <translation>Для этого момента кадра нет.</translation>
+    </message>
+    <message>
+        <source>Cannot create a folder there.</source>
+        <translation>Не удалось создать там папку.</translation>
+    </message>
+    <message>
+        <source>The video is damaged.</source>
+        <translation>Видео повреждено.</translation>
+    </message>
+    <message>
+        <source>Pictures saved: %1.</source>
+        <translation>Сохранено кадров: %1.</translation>
+    </message>
+    <message>
+        <source>Stopped. Pictures that were ready stay in the folder.</source>
+        <translation>Остановлено. Готовые кадры остались в папке.</translation>
+    </message>
+</context>
+<context>
+    <name>PicturesDialog</name>
+    <message>
+        <source>Pictures for a map</source>
+        <translation>Кадры для карты</translation>
+    </message>
+    <message>
+        <source>Where to make a folder for the pictures</source>
+        <translation>Где создать папку с кадрами</translation>
+    </message>
+    <message>
+        <source>Saves pictures as JPEG files with the place, the height and the time. Programs such as OpenDroneMap build a map from them.</source>
+        <translation>Сохраняет кадры в JPEG с координатами, высотой и временем. Из них программы вроде OpenDroneMap собирают карту.</translation>
+    </message>
+    <message>
+        <source>One picture every, m</source>
+        <translation>Один кадр каждые, м</translation>
+    </message>
+    <message>
+        <source>Only pictures that show the site</source>
+        <translation>Только кадры, где виден участок</translation>
+    </message>
+    <message>
+        <source>Pictures: %1</source>
+        <translation>Кадров: %1</translation>
+    </message>
+    <message>
+        <source>The video has no pictures from the air with a known position.</source>
+        <translation>В видео нет кадров с воздуха с известными координатами.</translation>
+    </message>
+    <message>
+        <source>The suggested step leaves 80% of a picture in the next one. The horizontal view angle, %1°, is written into the files too. Change it in the Coverage tab.</source>
+        <translation>При предложенном шаге соседние кадры перекрываются на 80%. В файлы записывается и горизонтальный угол обзора, %1°. Его можно изменить на вкладке «Съёмка».</translation>
+    </message>
+    <message>
+        <source>Open the folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Стоп</translation>
+    </message>
+    <message>
+        <source>Save…</source>
+        <translation>Сохранить…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
     </message>
 </context>
 <context>
@@ -1625,16 +1719,36 @@
 <context>
     <name>ReviewScreen</name>
     <message>
-        <source>Open flight log</source>
-        <translation>Открыть запись полёта</translation>
+        <source>Save the picture</source>
+        <translation>Сохранить кадр</translation>
     </message>
     <message>
-        <source>Telemetry logs (*.tlog)</source>
-        <translation>Записи телеметрии (*.tlog)</translation>
+        <source>Pictures (*.jpg)</source>
+        <translation>Картинки (*.jpg)</translation>
+    </message>
+    <message>
+        <source>Cannot save the picture: %1</source>
+        <translation>Не удалось сохранить кадр: %1</translation>
+    </message>
+    <message>
+        <source>Choose the video of this flight</source>
+        <translation>Выберите видео этого полёта</translation>
     </message>
     <message>
         <source>All files (*)</source>
         <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Videos (%1)</source>
+        <translation>Видео (%1)</translation>
+    </message>
+    <message>
+        <source>Open a flight log or a video with telemetry</source>
+        <translation>Открыть запись полёта или видео с телеметрией</translation>
+    </message>
+    <message>
+        <source>Flights (%1)</source>
+        <translation>Полёты (%1)</translation>
     </message>
     <message>
         <source>Add flights over the same site</source>
@@ -1695,6 +1809,10 @@
     <message>
         <source>Flat ground assumed: on slopes the error can be large</source>
         <translation>Земля считается ровной: на склонах ошибка может быть большой</translation>
+    </message>
+    <message>
+        <source>Reading the video, %1%</source>
+        <translation>Чтение видео, %1%</translation>
     </message>
     <message>
         <source>Reading the log…</source>
@@ -1967,6 +2085,18 @@
         <translation>Открыть…</translation>
     </message>
     <message>
+        <source>Add video…</source>
+        <translation>Видео…</translation>
+    </message>
+    <message>
+        <source>Hide video</source>
+        <translation>Скрыть видео</translation>
+    </message>
+    <message>
+        <source>Show video</source>
+        <translation>Показать видео</translation>
+    </message>
+    <message>
         <source>Disconnect</source>
         <translation>Отключиться</translation>
     </message>
@@ -2012,6 +2142,99 @@
     <message>
         <source>no data</source>
         <translation>нет данных</translation>
+    </message>
+</context>
+<context>
+    <name>VideoFile</name>
+    <message>
+        <source>This kind of video compression is not supported: %1</source>
+        <translation>Такое сжатие видео не поддерживается: %1</translation>
+    </message>
+    <message>
+        <source>The colors of this video are stored in a way that is not supported.</source>
+        <translation>Цвета этого видео записаны неподдерживаемым способом.</translation>
+    </message>
+</context>
+<context>
+    <name>VideoPanel</name>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Reading the video, %1%</source>
+        <translation>Чтение видео, %1%</translation>
+    </message>
+    <message>
+        <source>The video has no picture for this moment. It covers %1 – %2.</source>
+        <translation>Для этого момента видео нет. Оно снято с %1 по %2.</translation>
+    </message>
+    <message>
+        <source>Go to the video</source>
+        <translation>Перейти к видео</translation>
+    </message>
+    <message>
+        <source>Lined up with the flight by the telemetry of the video.</source>
+        <translation>Совмещено с полётом по телеметрии видео.</translation>
+    </message>
+    <message>
+        <source>Lined up by the time in the file. Cameras are often wrong by seconds: compare a turn or the takeoff and correct the start.</source>
+        <translation>Совмещено по времени в файле. Часы камеры часто ошибаются на секунды: сравните разворот или взлёт и поправьте начало.</translation>
+    </message>
+    <message>
+        <source>The start was set by hand.</source>
+        <translation>Начало задано вручную.</translation>
+    </message>
+    <message>
+        <source>The file does not say when it was filmed. Set the start: compare a turn or the takeoff with the map.</source>
+        <translation>В файле нет времени съёмки. Задайте начало: сравните разворот или взлёт с картой.</translation>
+    </message>
+    <message>
+        <source>Start of the video, s</source>
+        <translation>Начало видео, с</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Save picture…</source>
+        <translation>Сохранить кадр…</translation>
+    </message>
+    <message>
+        <source>Pictures for a map…</source>
+        <translation>Кадры для карты…</translation>
+    </message>
+    <message>
+        <source>Another video…</source>
+        <translation>Другое видео…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+</context>
+<context>
+    <name>video</name>
+    <message>
+        <source>Stopped.</source>
+        <translation>Остановлено.</translation>
+    </message>
+    <message>
+        <source>The FFmpeg libraries next to the program have another version.</source>
+        <translation>Рядом с программой лежат библиотеки FFmpeg другой версии.</translation>
+    </message>
+    <message>
+        <source>Cannot open the video.</source>
+        <translation>Не удалось открыть видео.</translation>
+    </message>
+    <message>
+        <source>The file has no video.</source>
+        <translation>В файле нет видео.</translation>
+    </message>
+    <message>
+        <source>The file has no picture that can be shown.</source>
+        <translation>В файле нет ни одного кадра, который можно показать.</translation>
     </message>
 </context>
 </TS>

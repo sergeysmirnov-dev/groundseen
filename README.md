@@ -6,7 +6,7 @@ Intended for civil surveys, site inspection and search for missing people.
 
 **Status: early development.** The application receives MAVLink telemetry from a drone or opens a recorded log
 (`.tlog`), lists what went wrong, shows which parts of a site were filmed and saves a PDF report.
-It also plans the next flight and compares it with the one that was flown. Video comes next.
+It plays the video of a flight next to the map, plans the next flight and compares it with the one that was flown.
 
 ![A lost GPS signal, a replay, the outline of a site, its gaps and the moments when a place was filmed](docs/images/demo.gif)
 
@@ -21,6 +21,11 @@ It also plans the next flight and compares it with the one that was flown. Video
   photos, the photos are counted.
 - **When was this place filmed?** Click the map to get every moment when the place was in the frame, the finest
   detail first. Another click moves the replay there.
+- **Geo-referenced video.** Add the video of a flight, and it follows the same time cursor as the map and the charts. Click
+  the picture to find the place on the map, or select a place and see where it is in the picture. A video with telemetry
+  inside, or with the `.srt` file of a DJI drone next to it, needs no log at all.
+- **Pictures for a map.** Save the picture on the screen or a series over the site as JPEG files with coordinates, height and
+  time, ready for OpenDroneMap and similar programs.
 - **Several flights over one site** are counted together. Fly a short route over the gaps, add the first log and see
   whether they are closed.
 - **Live flight** over UDP on the same screen. The filmed area grows during the flight, so a gap can be closed before
@@ -99,7 +104,6 @@ program does not download them.
 - **Flight and review on one screen.** Routes, basic commands and live data share the layout with recorded flights.
 - **Events in plain words.** Lost GPS, low battery or a broken link is listed with its measured effect.
   Selecting an event moves the map and instruments to that moment.
-- **Geo-referenced video** on the same timeline as the map and events.
 - **Honest estimates.** The limits of a calculation are shown next to its result.
 - **Local data.** Flight logs, sites and markers stay on the user's computer. Only map tiles are requested
   from a server.
