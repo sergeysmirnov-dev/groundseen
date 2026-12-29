@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "core/geo.h"
 #include "hints/picture_tiles.h"
 #include "models/coverage_check.h"
 #include "models/flight_video.h"
@@ -16,6 +17,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 // Looks through the videos of the open flight in the background and shows places where there may be a
@@ -39,6 +41,8 @@ class HintSearch : public QObject
     // The part of all videos that has been searched, from 0 to 1.
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY progressChanged)
+    // Looks at more pictures. What was found before stays, together with the verdicts.
+    Q_PROPERTY(bool thorough READ isThorough WRITE setThorough NOTIFY progressChanged)
 
     // Hints that are less sure are hidden.
     Q_PROPERTY(int leastPercent READ leastPercent WRITE setLeastPercent NOTIFY leastPercentChanged)
@@ -91,6 +95,8 @@ public:
     bool isRunning() const { return !m_searchedPath.isEmpty(); }
     double progress() const;
     QString errorText() const { return m_errorText; }
+    bool isThorough() const { return m_thorough; }
+    void setThorough(bool thorough);
 
     int leastPercent() const { return m_leastPercent; }
     void setLeastPercent(int percent);
@@ -130,18 +136,33 @@ private:
         QString path;
         qint64 bytes = 0; // another file under the same name has to be searched again
         QString model;
-        std::int64_t untilUs = 0; // everything before has been searched
+        // Everything before has been searched, at the usual pace and thoroughly.
+        std::int64_t untilUs = 0;
+        std::int64_t thoroughUntilUs = 0;
         std::vector<SearchedPicture> pictures; // only those with something in them
     };
     // The worker sends one for every picture.
     struct Step {
         SearchedPicture picture;
+        std::int64_t untilUs = 0;
+        bool thorough = false;
         QString error;
     };
     struct Hint {
         HintItem item;
         double startS = 0;
         std::vector<Found *> found; // the surest first
+    };
+    // One place in the pictures of the videos, also when it is not on the list.
+    struct Seen {
+        const Searched *searched = nullptr;
+        std::int64_t timeUs = 0; // from the beginning of the video
+        const Found *found = nullptr;
+        std::optional<groundseen::GroundPoint> place;
+    };
+    struct Track {
+        std::vector<Seen> seen;
+        Verdict verdict = Unchecked;
     };
 
     FlightReplay *flight() const;
@@ -170,12 +191,14 @@ private:
     QString m_errorText;
     int m_leastPercent = 30;
     bool m_showChecked = false;
+    bool m_thorough = false;
 
     std::vector<Searched> m_searched;
     QString m_filePath; // of the flight that the results belong to
     bool m_unsaved = false;
     bool m_updatePending = false; // waits for the event loop, so that several changes count as one
     std::vector<Hint> m_hints;
+    std::vector<Track> m_tracks;
     QList<HintItem> m_items;
     int m_uncheckedCount = 0;
     int m_checkedCount = 0;

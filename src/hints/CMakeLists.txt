@@ -6,6 +6,8 @@
 add_library(groundseen_hints STATIC
     hint_places.cpp
     hint_places.h
+    look_times.cpp
+    look_times.h
     person_finder.h
     picture_tiles.cpp
     picture_tiles.h

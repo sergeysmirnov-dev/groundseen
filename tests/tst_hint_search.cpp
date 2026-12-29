@@ -5,7 +5,6 @@
 #include "video_fixture.h"
 
 #include <QDir>
-#include <QMap>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -22,11 +21,15 @@ constexpr int kSquarePx = 48;
 // Finds red squares instead of people.
 const QString kRedFinder = QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/red_finder.onnx");
 
-// The drone flies 10 m/s and looks down. At some seconds there is a red square in the picture, in one
-// of its rows, and it does not move for this second.
-using RedRows = QMap<int, int>;
+// The drone flies 10 m/s and looks down. Sometimes there is a red square in the picture, in one of its
+// rows, and it does not move.
+struct RedSquare {
+    double fromS = 0;
+    double untilS = 0;
+    int row = 0;
+};
 
-bool writeVideo(const QString &path, const RedRows &rows)
+bool writeVideo(const QString &path, const QList<RedSquare> &squares)
 {
     const VideoWriter::Settings settings{.withKlv = true};
     VideoWriter writer(path, settings);
@@ -36,9 +39,10 @@ bool writeVideo(const QString &path, const RedRows &rows)
             return false;
         QImage picture(settings.size, QImage::Format_RGB32);
         picture.fill(QColor(90, 120, 70));
-        const auto row = rows.find(number / settings.framesPerSecond);
-        if (row != rows.end())
-            QPainter(&picture).fillRect(2 * kSquarePx, *row * kSquarePx, kSquarePx, kSquarePx, Qt::red);
+        for (const RedSquare &square : squares) {
+            if (timeS >= square.fromS && timeS < square.untilS)
+                QPainter(&picture).fillRect(2 * kSquarePx, square.row * kSquarePx, kSquarePx, kSquarePx, Qt::red);
+        }
         if (!writer.addPicture(picture))
             return false;
     }
@@ -95,6 +99,8 @@ private slots:
     void remembersEverything();
     void goesOnAfterAStop();
     void framesTheFindingInThePicture();
+    void framesStayBetweenThePictures();
+    void looksAgainThoroughly();
     void hidesUnsureHints();
     void worksWithoutTheCameraDirection();
     void explainsABadModel();
@@ -112,7 +118,7 @@ void TestHintSearch::initTestCase()
     QStandardPaths::setTestModeEnabled(true);
     m_folder = std::make_unique<QTemporaryDir>();
     m_path = m_folder->filePath("flight.ts");
-    QVERIFY(writeVideo(m_path, {{2, 1}, {6, 1}}));
+    QVERIFY(writeVideo(m_path, {{2, 3, 1}, {6, 7, 1}}));
 }
 
 void TestHintSearch::init()
@@ -155,7 +161,7 @@ void TestHintSearch::joinsPicturesOfOnePlace()
 {
     const QString path = m_folder->filePath("near.ts");
     // In a second the ground moves down by 55 pixels, about one row.
-    QVERIFY(writeVideo(path, {{3, 1}, {4, 2}}));
+    QVERIFY(writeVideo(path, {{3, 4, 1}, {4, 5, 2}}));
     Screen screen;
     QVERIFY(screen.open(path));
     QVERIFY(screen.searchAll());
@@ -254,6 +260,45 @@ void TestHintSearch::framesTheFindingInThePicture()
     QCOMPARE(screen.search.marks().size(), 0);
 }
 
+void TestHintSearch::framesStayBetweenThePictures()
+{
+    const QString path = m_folder->filePath("near.ts");
+    QVERIFY(QFile::exists(path) || writeVideo(path, {{3, 4, 1}, {4, 5, 2}}));
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QVERIFY(screen.searchAll());
+    // One frame, although two pictures around show the place.
+    for (const double timeS : {2.5, 3.0, 3.4, 3.6, 4.0, 4.6}) {
+        screen.flight.seek(timeS);
+        QCOMPARE(screen.search.marks().size(), 1);
+    }
+    screen.search.judge(0, HintSearch::Mistake);
+    QCOMPARE(screen.search.marks().size(), 0);
+}
+
+void TestHintSearch::looksAgainThoroughly()
+{
+    // The second one is there only between two looks at the usual pace.
+    const QString path = m_folder->filePath("short.ts");
+    QVERIFY(writeVideo(path, {{2, 3, 1}, {5.3, 5.8, 1}}));
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.hints().size(), 1);
+    screen.search.judge(0, HintSearch::Person);
+
+    screen.search.setThorough(true);
+    QCOMPARE(screen.search.progress(), 0.0);
+    QCOMPARE(screen.search.checkedCount(), 1);
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.progress(), 1.0);
+    QCOMPARE(screen.search.checkedCount(), 1);
+    QCOMPARE(screen.search.uncheckedCount(), 1);
+    QVERIFY(std::abs(screen.search.hints().first().timeS - 5.5) < 0.1);
+    screen.search.setThorough(false);
+    QCOMPARE(screen.search.progress(), 1.0);
+}
+
 void TestHintSearch::hidesUnsureHints()
 {
     Screen screen;
@@ -271,7 +316,7 @@ void TestHintSearch::hidesUnsureHints()
 void TestHintSearch::worksWithoutTheCameraDirection()
 {
     const QString path = m_folder->filePath("numbered.ts");
-    QVERIFY(writeVideo(path, {{2, 1}}));
+    QVERIFY(writeVideo(path, {{2, 3, 1}}));
     Screen screen;
     // The survey flight has no video of its own, and nobody said where its camera looked.
     screen.flight.open(QUrl::fromLocalFile(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog")));

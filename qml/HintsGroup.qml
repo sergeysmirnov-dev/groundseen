@@ -66,12 +66,31 @@ PanelGroup {
             text: root.search.running ? qsTr("Searched: %1%").arg(Math.floor(root.search.progress * 100))
                 : root.search.progress >= 1 ? qsTr("The whole video has been searched.")
                 : root.search.progress > 0 ? qsTr("Stopped at %1%").arg(Math.floor(root.search.progress * 100))
-                : qsTr("One picture of each second")
+                : qsTr("Looks more often where the picture moves fast")
             color: Theme.textMuted
             font.pixelSize: Theme.fontSmall
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
+    }
+    CheckBox {
+        id: thoroughBox
+
+        objectName: "thoroughBox"
+        visible: root.search.modelFound
+        enabled: !root.search.running
+        opacity: enabled ? 1 : 0.5
+        focusPolicy: Qt.TabFocus
+        text: qsTr("Thoroughly")
+        checked: root.search.thorough
+        onToggled: root.search.thorough = checked
+
+        HoverHandler {
+            id: thoroughHover
+        }
+        ToolTip.visible: thoroughHover.hovered
+        ToolTip.text: qsTr("Looks at each place about twice as often and takes about twice as long.\n"
+                           + "What was found before stays.")
     }
     ProgressBar {
         visible: root.search.running
@@ -87,8 +106,12 @@ PanelGroup {
     PanelNote {
         objectName: "tooSmallNote"
         visible: root.search.tooSmallPercent > 0
-        text: qsTr("In %1% of the video a person is smaller than 20 pixels. Do not expect hints there.")
-                  .arg(root.search.tooSmallPercent)
+        text: (root.search.tooSmallPercent > 99
+               ? qsTr("The search will hardly find anyone here: the drone flew too high for this camera, "
+                      + "and people are too small in the picture.")
+               : qsTr("In %1% of the video the drone flew too high for this camera: people are too small there, "
+                      + "and the search will hardly find them.").arg(root.search.tooSmallPercent))
+              + " " + qsTr("Look through these parts yourself.")
         color: Theme.warning
     }
 

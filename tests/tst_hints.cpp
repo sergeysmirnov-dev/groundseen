@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hints/hint_places.h"
+#include "hints/look_times.h"
 
 #include <QTest>
 
@@ -24,6 +25,29 @@ Sighting sighting(double timeS, double eastM, double northM, double confidence =
             .place = {eastM, northM}};
 }
 
+// A camera 50 m above the ground that looks straight down. Its picture is 70 m wide and 39 m high.
+CameraView viewFromAbove(double northM, double headingDeg = 0)
+{
+    return {.position = {0, northM},
+            .heightAboveHomeM = 50,
+            .axes = axesOf(headingDeg, -90, 0),
+            .focalPx = focalPxOf(70, 1920),
+            .halfWidthPx = 960,
+            .halfHeightPx = 540};
+}
+
+std::vector<std::int64_t> timesAt(double speedMps, const LookPace &pace)
+{
+    return lookTimes(10'000'000, pace, [speedMps](std::int64_t timeUs) { return viewFromAbove(speedMps * timeUs / 1e6); });
+}
+
+int looksAt(const GroundPoint &place, const std::vector<std::int64_t> &times, double speedMps)
+{
+    return int(std::ranges::count_if(times, [&](std::int64_t timeUs) {
+        return pictureOf(viewFromAbove(speedMps * timeUs / 1e6), place).has_value();
+    }));
+}
+
 } // namespace
 
 class TestHints : public QObject
@@ -42,6 +66,11 @@ private slots:
     void startsANewPlaceFarAway();
     void surestPlaceComesFirst();
     void measuresAPersonInPixels();
+    void looksSeldomAtAStillPicture();
+    void looksOftenInAFastFlight_data();
+    void looksOftenInAFastFlight();
+    void looksOftenWhileTheCameraTurns();
+    void keepsThePaceWithoutTheCameraDirection();
 };
 
 void TestHints::tilesCoverThePicture_data()
@@ -170,6 +199,54 @@ void TestHints::measuresAPersonInPixels()
     // The same person from the side is much longer, although the camera is farther away.
     const double expected = (0.5 + 1.7) * std::sqrt(0.5) / (50 * std::sqrt(2)) * 4000;
     QVERIFY(std::abs(personLengthPx(*aslant) - expected) < 1);
+}
+
+void TestHints::looksSeldomAtAStillPicture()
+{
+    const std::vector<std::int64_t> times = timesAt(0, kUsualPace);
+    QCOMPARE(times.size(), 10U);
+    QCOMPARE(times[1] - times[0], 1'000'000);
+    QCOMPARE(timesAt(0, kThoroughPace).size(), 20U);
+    QVERIFY(lookTimes(0, kUsualPace, [](std::int64_t) { return viewFromAbove(0); }).empty());
+}
+
+void TestHints::looksOftenInAFastFlight_data()
+{
+    QTest::addColumn<double>("speedMps");
+    QTest::newRow("walking") << 2.0;
+    QTest::newRow("survey") << 10.0;
+    QTest::newRow("fast") << 25.0;
+    QTest::newRow("very fast") << 50.0;
+}
+
+void TestHints::looksOftenInAFastFlight()
+{
+    QFETCH(const double, speedMps);
+    const std::vector<std::int64_t> usual = timesAt(speedMps, kUsualPace);
+    const std::vector<std::int64_t> thorough = timesAt(speedMps, kThoroughPace);
+    QVERIFY(thorough.size() > usual.size());
+    // Places that go through the whole picture.
+    for (double northM = 20; northM < speedMps * 10 - 20; northM += 1) {
+        QVERIFY(looksAt({5, northM}, usual, speedMps) >= 3);
+        QVERIFY(looksAt({5, northM}, thorough, speedMps) >= 6);
+    }
+}
+
+void TestHints::looksOftenWhileTheCameraTurns()
+{
+    // It stands for 5 seconds and then turns by 90 degrees in a second.
+    const std::vector<std::int64_t> times = lookTimes(6'000'000, kUsualPace, [](std::int64_t timeUs) {
+        return viewFromAbove(0, std::max(0.0, timeUs / 1e6 - 5) * 90);
+    });
+    QCOMPARE(std::ranges::count_if(times, [](std::int64_t timeUs) { return timeUs < 5'000'000; }), 5);
+    QVERIFY(std::ranges::count_if(times, [](std::int64_t timeUs) { return timeUs >= 5'000'000; }) > 1);
+}
+
+void TestHints::keepsThePaceWithoutTheCameraDirection()
+{
+    const auto unknown = [](std::int64_t) { return std::optional<CameraView>(); };
+    QCOMPARE(lookTimes(10'000'000, kUsualPace, unknown).size(), 10U);
+    QCOMPARE(lookTimes(10'000'000, kThoroughPace, unknown).size(), 20U);
 }
 
 QTEST_APPLESS_MAIN(TestHints)

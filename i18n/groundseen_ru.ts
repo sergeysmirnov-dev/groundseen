@@ -1033,12 +1033,30 @@
         <translation>Остановлено на %1%</translation>
     </message>
     <message>
-        <source>One picture of each second</source>
-        <translation>По одному кадру из каждой секунды</translation>
+        <source>Looks more often where the picture moves fast</source>
+        <translation>Чем быстрее движется картинка, тем чаще проверка</translation>
     </message>
     <message>
-        <source>In %1% of the video a person is smaller than 20 pixels. Do not expect hints there.</source>
-        <translation>На %1% видео человек меньше 20 точек. Подсказок там не ждите.</translation>
+        <source>Thoroughly</source>
+        <translation>Тщательно</translation>
+    </message>
+    <message>
+        <source>Looks at each place about twice as often and takes about twice as long.
+What was found before stays.</source>
+        <translation>Каждое место проверяется примерно вдвое чаще, и поиск идёт примерно вдвое дольше.
+Уже найденное останется.</translation>
+    </message>
+    <message>
+        <source>The search will hardly find anyone here: the drone flew too high for this camera, and people are too small in the picture.</source>
+        <translation>Поиск здесь вряд ли кого-то найдёт: дрон летел слишком высоко для этой камеры, и люди в кадре слишком мелкие.</translation>
+    </message>
+    <message>
+        <source>In %1% of the video the drone flew too high for this camera: people are too small there, and the search will hardly find them.</source>
+        <translation>На %1% видео дрон летел слишком высоко для этой камеры: люди в кадре слишком мелкие, и поиск их вряд ли найдёт.</translation>
+    </message>
+    <message>
+        <source>Look through these parts yourself.</source>
+        <translation>Просмотрите эти места сами.</translation>
     </message>
     <message>
         <source>Show hints from %1%</source>
