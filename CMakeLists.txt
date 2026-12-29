@@ -19,6 +19,8 @@ if(GROUNDSEEN_PERSON_HINTS)
     if(NOT onnxruntime_FOUND)
         message(STATUS "ONNX Runtime is not found: the program will not search for people")
     endif()
+    set(GROUNDSEEN_PEOPLE_MODEL "" CACHE FILEPATH
+        "Model that finds people, to put next to the program. Without it the user chooses a file")
 endif()
 
 # Link to this target to compile our own code with warnings enabled.

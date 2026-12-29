@@ -25,6 +25,30 @@ install(SCRIPT ${deploy_script})
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
 include(InstallRequiredSystemLibraries)
 
+set(PEOPLE_LICENSE "")
+if(onnxruntime_FOUND)
+    get_target_property(onnxruntime_include onnxruntime::onnxruntime INTERFACE_INCLUDE_DIRECTORIES)
+    cmake_path(GET onnxruntime_include PARENT_PATH onnxruntime_folder)
+    install(FILES $<TARGET_FILE:onnxruntime::onnxruntime> DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES ${onnxruntime_folder}/LICENSE ${onnxruntime_folder}/ThirdPartyNotices.txt
+        DESTINATION licenses/onnxruntime)
+    string(APPEND PEOPLE_LICENSE [[
+
+
+ONNX Runtime, Copyright (C) Microsoft Corporation, MIT license. Text and the
+components of other authors: licenses\onnxruntime]])
+    if(GROUNDSEEN_PEOPLE_MODEL)
+        install(FILES ${GROUNDSEEN_PEOPLE_MODEL} DESTINATION ${CMAKE_INSTALL_BINDIR}/models RENAME people.onnx)
+        install(FILES Apache-2.0.txt DESTINATION licenses)
+        string(APPEND PEOPLE_LICENSE [[
+
+
+The model that finds people, bin\models\people.onnx, is RF-DETR Nano,
+Copyright (C) 2025 Roboflow, Inc., Apache License 2.0. Text:
+licenses\Apache-2.0.txt. Converted to ONNX with 16-bit numbers by onnx-community:
+https://huggingface.co/onnx-community/rfdetr_nano-ONNX]])
+    endif()
+endif()
 configure_file(README.txt.in README.txt @ONLY NEWLINE_STYLE CRLF)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/README.txt

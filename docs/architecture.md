@@ -48,7 +48,7 @@ It is one application built from static libraries. Dependencies point one way, t
 | `src/hints` | Search for people in pictures: cutting a frame into tiles, asking a model through ONNX Runtime, joining findings of one person by the place on the ground | `core`, `coverage` |
 | `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
 | `src/video` | The exact picture of a video file for any moment, data tracks as they are; later also a stream | Qt Multimedia, FFmpeg |
-| `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, `klv`, `video`, Qt |
+| `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, `hints`, `klv`, `video`, Qt |
 | `qml` | Application screens, no calculations | `models`, `map`, `video` |
 | `src/app` | `main` | all of the above, Qt |
 
@@ -337,6 +337,28 @@ The drone has to stop when anything goes wrong:
 
 Only copters with ArduPilot are supported: the numbers of the modes differ between vehicles. Commands are not signed
 (MAVLink 2 signing), so anyone in the same network could send them too.
+
+## Hints for a search
+
+The program marks places in a video where there may be a person. It never says that nobody is there.
+
+- **One picture of each second** is searched. A drone at 10 m/s keeps a place in the picture for several seconds, so more
+  pictures would mostly show the same.
+- **Tiles.** From the air a person is some tens of pixels long, and the model takes only 384 x 384 pixels. So the picture is
+  made half as large and cut into squares that overlap by more than a person. The full size takes four times longer and found
+  only 2% more people in a drone video.
+- **A place, not a picture.** Findings are put on the ground with the camera angle, and those that a walking person can
+  connect become one hint. Two findings in one picture are always two hints. Without the camera angle every finding stays
+  alone.
+- **The operator decides.** A person or a clue becomes an ordinary marker, so it gets into the report and the exported files.
+  The model has classes for bags too, but it did not find real rucksacks from above, so clues are marked only by hand.
+- **Results are kept** next to the notes of the flight, with small cut-outs. Weak findings are kept as well: moving the limit
+  needs no new search.
+- **Too coarse.** From the height and the camera the program knows how long a person would be in the picture, and says how much
+  of the video cannot give hints.
+- **ONNX Runtime** runs the model on the processor. Only `person_finder.cpp` knows it, and the program can be built without
+  it. The library can report to its authors how it is used; this is switched off before the first use.
+- **Tests** use a tiny model that finds red squares, so they know exactly what has to be found.
 
 ## Link quality
 

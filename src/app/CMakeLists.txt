@@ -12,6 +12,10 @@ target_link_libraries(groundseen PRIVATE
     groundseen_videoplugin
     groundseen_warnings
 )
+if(onnxruntime_FOUND AND GROUNDSEEN_PEOPLE_MODEL)
+    file(MAKE_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/models)
+    file(COPY_FILE ${GROUNDSEEN_PEOPLE_MODEL} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/models/people.onnx ONLY_IF_DIFFERENT)
+endif()
 if(WIN32)
     # Icon of the file and of the window, version in the file properties.
     configure_file(groundseen.rc.in groundseen.rc @ONLY)

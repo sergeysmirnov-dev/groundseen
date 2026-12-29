@@ -27,6 +27,10 @@
         <source>Uses %1 under the LGPLv3 and %2 under the MIT license. Map data © %3.</source>
         <translation>Использует %1 под LGPLv3 и %2 под лицензией MIT. Данные карты © %3.</translation>
     </message>
+    <message>
+        <source>Video is decoded by %1 (LGPL 2.1 or later). People are searched with %2 (MIT) and the model %3 (Apache 2.0).</source>
+        <translation>Видео читает %1 (LGPL 2.1 или новее). Людей ищут %2 (MIT) и модель %3 (Apache 2.0).</translation>
+    </message>
 </context>
 <context>
     <name>AlertStrip</name>
