@@ -45,6 +45,17 @@ struct CameraTrack {
 [[nodiscard]] CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings,
                                         const Ground &ground = {});
 
+// Where another flight counts its metres and heights from. The heights of a flight begin at its
+// own takeoff point, which may be higher or lower.
+struct TrackOrigin {
+    LocalFrame frame;
+    double takeoffHeightM = 0;
+};
+
+// The same in the frame of another flight, to count both together.
+[[nodiscard]] CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings,
+                                        const Ground &ground, const TrackOrigin &origin);
+
 // Empty when the position or the camera angle is unknown at this moment.
 [[nodiscard]] std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSettings &settings,
                                                const LocalFrame &frame, std::int64_t timestampUs,

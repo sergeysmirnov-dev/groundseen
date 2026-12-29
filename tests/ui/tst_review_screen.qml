@@ -92,6 +92,7 @@ Item {
             verify(replay.loaded)
             replay.playbackSpeed = 1
             flightNotes.site = []
+            flightNotes.addedFlights = []
             flightPlan.clearRoute()
             flightPlan.fence = []
             flightPlan.heightM = 40
@@ -629,6 +630,39 @@ Item {
             tryCompare(coverageCheck, "busy", false)
             compare(coverageCheck.place.moments.length, 1)
             flightNotes.filming = FlightNotes.NotChosen
+        }
+
+        function test_flightsAreCountedTogether() {
+            openCoverageTab()
+            coverageCheck.addFlights([drone.nextFlight(), Qt.resolvedUrl("no_such_file.tlog")])
+            tryCompare(coverageCheck, "busy", false)
+            const list = findChild(screen, "addedFlightList")
+            compare(list.count, 2)
+            compare(list.itemAt(0).modelData.name, "next_day.tlog")
+            compare(list.itemAt(0).problem, "")
+            compare(list.itemAt(0).modelData.startText, "13 May 2026, 10:30 UTC")
+            compare(list.itemAt(1).problem, "Cannot be read as a flight log.")
+
+            clickMap(0, -100)
+            const moments = findChild(screen, "momentList")
+            tryVerify(() => moments.visible && moments.count === 2)
+            tryVerify(() => moments.itemAtIndex(1) !== null)
+            waitForPolish(screen.Window.window)
+            // The cursor cannot go into the other flight.
+            replay.seek(10)
+            const other = moments.itemAtIndex(0).fromOpenFlight ? 1 : 0
+            mouseClick(moments.itemAtIndex(other))
+            compare(replay.positionS, 10)
+            mouseClick(moments.itemAtIndex(1 - other))
+            fuzzyCompare(replay.positionS, 193, 1)
+
+            const remove = findChild(list.itemAt(0), "removeFlightButton")
+            waitUntilArranged(remove)
+            scrollTo(remove)
+            mouseClick(remove)
+            compare(flightNotes.addedFlights.length, 1)
+            tryVerify(() => coverageCheck.place.moments.length === 1)
+            flightNotes.addedFlights = []
         }
 
         function test_markerIsAddedAndEdited() {

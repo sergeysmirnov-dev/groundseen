@@ -170,6 +170,14 @@
         <source>Photos without a camera angle, not counted: %1.</source>
         <translation>Снимков без угла камеры, не учтены: %1.</translation>
     </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 от %2</translation>
+    </message>
+    <message>
+        <source>Counted together with other flights: %1.</source>
+        <translation>Учтено вместе с другими полётами: %1.</translation>
+    </message>
 </context>
 <context>
     <name>CoveragePanel</name>
@@ -256,6 +264,46 @@
     <message>
         <source>Make a route over the site…</source>
         <translation>Построить маршрут по участку…</translation>
+    </message>
+    <message>
+        <source>Count together with</source>
+        <translation>Считать вместе с</translation>
+    </message>
+    <message>
+        <source>Reading the log…</source>
+        <translation>Чтение записи…</translation>
+    </message>
+    <message>
+        <source>Cannot be read as a flight log.</source>
+        <translation>Не читается как запись полёта.</translation>
+    </message>
+    <message>
+        <source>This flight is counted already.</source>
+        <translation>Этот полёт уже учтён.</translation>
+    </message>
+    <message>
+        <source>The log has no coordinates.</source>
+        <translation>В записи нет координат.</translation>
+    </message>
+    <message>
+        <source>The log has no camera angles. Open it and choose where the camera looked.</source>
+        <translation>В записи нет углов камеры. Откройте её и укажите, куда смотрела камера.</translation>
+    </message>
+    <message>
+        <source>Farther than 20 km from this flight.</source>
+        <translation>Дальше 20 км от этого полёта.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Add another flight…</source>
+        <translation>Добавить полёт…</translation>
+    </message>
+    <message>
+        <source>For example, the first flight over the same site, when this one closes its gaps.</source>
+        <translation>Например, первый полёт над тем же участком, если этот закрывает его пропуски.</translation>
     </message>
     <message>
         <source>Calculating…</source>
@@ -1092,6 +1140,10 @@
         <translation>Было в кадре, сначала подробнее</translation>
     </message>
     <message>
+        <source>From %1. Open this log to see the moment.</source>
+        <translation>Из %1. Откройте эту запись, чтобы увидеть момент.</translation>
+    </message>
+    <message>
         <source>%1 cm</source>
         <translation>%1 см</translation>
     </message>
@@ -1583,6 +1635,10 @@
     <message>
         <source>All files (*)</source>
         <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Add flights over the same site</source>
+        <translation>Добавить полёты над тем же участком</translation>
     </message>
     <message>
         <source>Save report</source>

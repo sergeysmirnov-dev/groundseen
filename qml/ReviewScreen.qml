@@ -96,6 +96,15 @@ FocusScope {
     }
 
     FileDialog {
+        id: addFlightDialog
+
+        title: qsTr("Add flights over the same site")
+        fileMode: FileDialog.OpenFiles
+        nameFilters: openDialog.nameFilters
+        onAccepted: root.coverage.addFlights(selectedFiles)
+    }
+
+    FileDialog {
         id: reportDialog
 
         title: qsTr("Save report")
@@ -302,6 +311,7 @@ FocusScope {
 
         function onCodeChanged() {
             root.flight.retranslate()
+            root.coverage.retranslate()
             trackColors.retranslate()
             root.plan.retranslate()
             routeHeights.retranslate()
@@ -370,6 +380,7 @@ FocusScope {
                 onStartRouteRequested: planDialog.ask(PlanDialog.StartRoute)
                 onSiteRouteRequested: corners => siteRouteDialog.ask(corners)
                 onGapRouteRequested: siteRouteDialog.askForGaps()
+                onAddFlightRequested: addFlightDialog.open()
                 onSendFenceRequested: planDialog.ask(PlanDialog.SendFence)
                 onPlanOpened: {
                     if (!root.flight.loaded)
@@ -539,9 +550,9 @@ FocusScope {
                         onMomentSelected: timeS => root.flight.seek(timeS)
                         onMarkerRequested: {
                             const place = root.coverage.place
-                            // A place that was never filmed gets the moment on the screen.
-                            const timeS = place.moments.length > 0 ? place.moments[0].bestS : root.flight.positionS
-                            markerDialog.add(place.coordinate, timeS)
+                            // A place that this flight never filmed gets the moment on the screen.
+                            const moment = place.moments.find(moment => moment.flightName === "")
+                            markerDialog.add(place.coordinate, moment ? moment.bestS : root.flight.positionS)
                         }
                     }
 

@@ -55,6 +55,7 @@ struct MomentItem {
     Q_PROPERTY(double cmPerPixel MEMBER cmPerPixel)
     Q_PROPERTY(double angleDeg MEMBER angleDeg)
     Q_PROPERTY(bool detailed MEMBER detailed)
+    Q_PROPERTY(QString flightName MEMBER flightName)
 
 public:
     double startS = 0;
@@ -63,6 +64,7 @@ public:
     double cmPerPixel = 0;
     double angleDeg = 0; // 0 is straight from above
     bool detailed = false; // has the required detail
+    QString flightName; // empty for the open one; the times belong to this flight
 
     bool operator==(const MomentItem &) const = default; // needed for a list property
 };
@@ -90,9 +92,11 @@ struct PlaceItem {
     Q_PROPERTY(QGeoCoordinate coordinate MEMBER coordinate)
     Q_PROPERTY(QList<MomentItem> moments MEMBER moments)
     Q_PROPERTY(int directionCount MEMBER directionCount)
+    Q_PROPERTY(bool onlyPhotos MEMBER onlyPhotos)
 
 public:
     QGeoCoordinate coordinate; // invalid when no place is selected
     QList<MomentItem> moments; // the finest detail first
     int directionCount = 0;    // of 9, counts only frames with the required detail
+    bool onlyPhotos = false;   // every moment is a photo
 };

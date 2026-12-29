@@ -52,6 +52,18 @@ public slots:
         return QUrl::fromLocalFile(path);
     }
 
+    // The same flight on the next day.
+    QUrl nextFlight()
+    {
+        const QString path = m_folder.filePath(QStringLiteral("next_day.tlog"));
+        copyLog(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog"), path,
+                [](std::vector<groundseen::ReceivedMessage> &messages) {
+                    for (groundseen::ReceivedMessage &received : messages)
+                        received.timestampUs += 24 * 3600 * std::int64_t(1'000'000);
+                });
+        return QUrl::fromLocalFile(path);
+    }
+
     // A copter that hovers and answers commands.
     void hover(int port)
     {

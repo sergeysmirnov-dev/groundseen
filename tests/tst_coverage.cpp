@@ -58,6 +58,11 @@ VehicleData straightFlight(int durationS)
     return vehicle;
 }
 
+PlaceHistory historyIn(const CameraTrack &track, const GroundPoint &place, double requiredCmPerPixel)
+{
+    return historyOf(std::span(&track, 1), place, requiredCmPerPixel);
+}
+
 } // namespace
 
 class TestCoverage : public QObject
@@ -87,6 +92,8 @@ private slots:
     void finestMomentComesFirst();
     void clearlyFinerFrameWinsOverSteeperOne();
     void directionsNeedTheRequiredDetail();
+    void flightsShareTheirHistory();
+    void addedFlightKeepsItsOwnTakeoffPoint();
 };
 
 void TestCoverage::trackNeedsCameraAngle()
@@ -226,9 +233,9 @@ void TestCoverage::photoWithoutAngleIsCounted()
 void TestCoverage::everyPhotoIsAMoment()
 {
     CameraTrack track{.views = {viewFrom({0, 0}), viewFrom({0, 2}, kSecondUs / 2), viewFrom({0, 4}, kSecondUs)}};
-    QCOMPARE(historyOf(track, {0, 0}, 5).moments.size(), 1u);
+    QCOMPARE(historyIn(track, {0, 0}, 5).moments.size(), 1u);
     track.onlyPhotos = true;
-    QCOMPARE(historyOf(track, {0, 0}, 5).moments.size(), 3u);
+    QCOMPARE(historyIn(track, {0, 0}, 5).moments.size(), 3u);
 }
 
 void TestCoverage::siteIsSplitIntoThreeParts()
@@ -306,21 +313,21 @@ void TestCoverage::placeHasOneMomentPerPass()
     for (int i = 0; i <= 20; ++i) // and back a minute later
         views.push_back(viewFrom({5, 20.0 - 2 * i}, 60 * kSecondUs + i * kSecondUs / 5));
 
-    const PlaceHistory history = historyOf({.views = views}, {0, 0}, 5);
+    const PlaceHistory history = historyIn({.views = views}, {0, 0}, 5);
     QCOMPARE(history.moments.size(), 2u);
     // The place is in the frame within 13.1 m, that is 6 steps before and after.
     QVERIFY((history.moments[0].range == TimeRange{4 * kSecondUs / 5, 16 * kSecondUs / 5}));
     // The best frame is the one right above.
     QCOMPARE(history.moments[0].bestUs, 2 * kSecondUs);
     QVERIFY(near(history.moments[0].best.angleDeg, 0, 0.01));
-    QVERIFY(historyOf({.views = views}, {500, 0}, 5).moments.empty());
+    QVERIFY(historyIn({.views = views}, {500, 0}, 5).moments.empty());
 }
 
 void TestCoverage::finestMomentComesFirst()
 {
     CameraView low = viewFrom({0, 0}, 100 * kSecondUs);
     low.heightAboveHomeM = 20;
-    const PlaceHistory history = historyOf({.views = {viewFrom({0, 0}), low}}, {0, 0}, 5);
+    const PlaceHistory history = historyIn({.views = {viewFrom({0, 0}), low}}, {0, 0}, 5);
     QCOMPARE(history.moments.size(), 2u);
     QCOMPARE(history.moments[0].bestUs, 100 * kSecondUs);
     QVERIFY(near(history.moments[0].best.cmPerPixel, 0.486, 0.001));
@@ -330,7 +337,7 @@ void TestCoverage::clearlyFinerFrameWinsOverSteeperOne()
 {
     CameraView low = viewFrom({2, 0}, 0);
     low.heightAboveHomeM = 20;
-    const PlaceHistory history = historyOf({.views = {low, viewFrom({0, 0}, kSecondUs / 5)}}, {0, 0}, 5);
+    const PlaceHistory history = historyIn({.views = {low, viewFrom({0, 0}, kSecondUs / 5)}}, {0, 0}, 5);
     QCOMPARE(history.moments.size(), 1u);
     QCOMPARE(history.moments[0].bestUs, 0);
 }
@@ -342,9 +349,37 @@ void TestCoverage::directionsNeedTheRequiredDetail()
         viewFrom({0, 0}), viewFrom({0, -50}, 10 * kSecondUs, -45, 0),
         viewFrom({50, 0}, 20 * kSecondUs, -45, 270), viewFrom({50, 2}, 30 * kSecondUs, -45, 270)};
     const CameraTrack track{.views = views};
-    QCOMPARE(historyOf(track, {0, 0}, 5).directionCount, 3);
-    QCOMPARE(historyOf(track, {0, 0}, 2).directionCount, 1);
-    QCOMPARE(historyOf(track, {0, 0}, 1).directionCount, 0);
+    QCOMPARE(historyIn(track, {0, 0}, 5).directionCount, 3);
+    QCOMPARE(historyIn(track, {0, 0}, 2).directionCount, 1);
+    QCOMPARE(historyIn(track, {0, 0}, 1).directionCount, 0);
+}
+
+void TestCoverage::flightsShareTheirHistory()
+{
+    // The second flight has an earlier time, as if its log was added later. Both look in turn.
+    CameraView low = viewFrom({0, 0}, kSecondUs);
+    low.heightAboveHomeM = 20;
+    const std::vector<CameraTrack> tracks{{.views = {viewFrom({0, -50}, 10 * kSecondUs, -45, 0)}},
+                                          {.views = {low, viewFrom({50, 0}, 9 * kSecondUs, -45, 270)}}};
+    const PlaceHistory history = historyOf(tracks, {0, 0}, 5);
+    QCOMPARE(history.moments.size(), 3u);
+    QCOMPARE(history.moments[0].track, 1u);
+    QCOMPARE(history.moments[0].bestUs, kSecondUs);
+    QCOMPARE(history.moments[1].track, 0u);
+    QCOMPARE(history.moments[2].track, 1u);
+    QCOMPARE(history.directionCount, 3);
+}
+
+void TestCoverage::addedFlightKeepsItsOwnTakeoffPoint()
+{
+    // It took off 100 m to the west on ground that is 30 m higher.
+    const VehicleData vehicle = straightFlight(10);
+    const LocalFrame frame(LocalFrame(kHome).toGeo({100, 0}));
+    const CameraTrack track =
+        cameraTrackOf(vehicle, {.mount = CameraMount::StraightDown}, {}, {.frame = frame, .takeoffHeightM = 30});
+    QCOMPARE(track.views.size(), 51u);
+    QVERIFY(near(track.views[0].position.eastM, -100, 0.1));
+    QCOMPARE(track.views[0].heightAboveHomeM, 80.0);
 }
 
 void TestCoverage::lowerGroundIsCoveredWider()

@@ -21,6 +21,8 @@ It also plans the next flight and compares it with the one that was flown. Video
   photos, the photos are counted.
 - **When was this place filmed?** Click the map to get every moment when the place was in the frame, the finest
   detail first. Another click moves the replay there.
+- **Several flights over one site** are counted together. Fly a short route over the gaps, add the first log and see
+  whether they are closed.
 - **Live flight** over UDP on the same screen. The filmed area grows during the flight, so a gap can be closed before
   landing. You can look back without losing the live data. Every flight is recorded as a `.tlog`.
 - **Warnings** of a live flight stay on the screen until you close them.
@@ -81,7 +83,7 @@ To try it without a drone, install [pymavlink](https://pypi.org/project/pymavlin
 
 ```
 python tools/drone_sim.py                          # a small copter that obeys the commands
-python tools/flight_sim.py --udp 127.0.0.1:14550   # the test flight in real time
+python tools/flight_sim.py --udp 127.0.0.1:14550   # the test flight in real time, --photos 5 adds photos
 ```
 
 **Maps without internet.** In *Map…*, *Map server…* choose a folder with tiles named `zoom/x/y.png` or `.jpg`.

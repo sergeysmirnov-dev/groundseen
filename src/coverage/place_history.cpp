@@ -7,7 +7,6 @@
 #include <bitset>
 #include <cmath>
 #include <limits>
-#include <span>
 
 namespace groundseen {
 
@@ -49,29 +48,33 @@ PlaceMoment momentOf(std::span<const TimedLook> looks)
 
 } // namespace
 
-PlaceHistory historyOf(const CameraTrack &track, const GroundPoint &place, double requiredCmPerPixel,
+PlaceHistory historyOf(std::span<const CameraTrack> tracks, const GroundPoint &place, double requiredCmPerPixel,
                        const Ground &ground)
 {
-    const std::int64_t maxPauseUs = track.onlyPhotos ? 0 : kMaxPauseUs;
     PlaceHistory history;
     std::bitset<9> directions;
     std::vector<TimedLook> looks;
-    const auto finishMoment = [&] {
-        if (!looks.empty())
-            history.moments.push_back(momentOf(looks));
-        looks.clear();
-    };
-    for (const CameraView &view : track.views) {
-        const std::optional<GroundLook> look = lookAt(view, place, ground);
-        if (!look)
-            continue;
-        if (!looks.empty() && view.timestampUs - looks.back().timestampUs > maxPauseUs)
-            finishMoment();
-        looks.push_back({view.timestampUs, *look});
-        if (look->cmPerPixel <= requiredCmPerPixel)
-            directions.set(directionOf(*look));
+    for (std::size_t track = 0; track < tracks.size(); ++track) {
+        const std::int64_t maxPauseUs = tracks[track].onlyPhotos ? 0 : kMaxPauseUs;
+        const auto finishMoment = [&] {
+            if (!looks.empty()) {
+                history.moments.push_back(momentOf(looks));
+                history.moments.back().track = track;
+            }
+            looks.clear();
+        };
+        for (const CameraView &view : tracks[track].views) {
+            const std::optional<GroundLook> look = lookAt(view, place, ground);
+            if (!look)
+                continue;
+            if (!looks.empty() && view.timestampUs - looks.back().timestampUs > maxPauseUs)
+                finishMoment();
+            looks.push_back({view.timestampUs, *look});
+            if (look->cmPerPixel <= requiredCmPerPixel)
+                directions.set(directionOf(*look));
+        }
+        finishMoment();
     }
-    finishMoment();
     std::ranges::stable_sort(history.moments, {},
                              [](const PlaceMoment &moment) { return moment.best.cmPerPixel; });
     history.directionCount = int(directions.count());

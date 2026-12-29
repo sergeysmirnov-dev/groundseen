@@ -1,69 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "coverage_fixture.h"
 #include "elevation_file.h"
 #include "live_flight.h"
-#include "log_copy.h"
-#include "models/coverage_check.h"
 
-#include <QDir>
-#include <QStandardPaths>
 #include <QTemporaryDir>
-#include <QTest>
-
-#include <cmath>
 
 namespace {
-
-const QString kSurveyFlight = QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog");
-
-// Places are given in metres from the takeoff point, like in tools/flight_sim.py.
-QGeoCoordinate place(double eastM, double northM)
-{
-    const double metersPerDegree = 111'320;
-    return QGeoCoordinate(-35.3633 + northM / metersPerDegree,
-                          149.1652 + eastM / (metersPerDegree * std::cos(qDegreesToRadians(-35.3633))));
-}
-
-const QList<QGeoCoordinate> kSite{place(-200, -90), place(200, -90), place(200, 80), place(-200, 80)};
-
-struct Check {
-    FlightReplay flight;
-    FlightNotes notes;
-    CoverageCheck coverage;
-
-    Check()
-    {
-        notes.setFlight(&flight);
-        coverage.setNotes(&notes);
-    }
-
-    bool open(const QString &path)
-    {
-        flight.open(QUrl::fromLocalFile(path));
-        return QTest::qWaitFor([this] { return !flight.isLoading(); }) && wait();
-    }
-
-    bool wait()
-    {
-        return QTest::qWaitFor([this] { return !coverage.isBusy(); }, 20'000);
-    }
-};
 
 double areaOf(const CoverageCheck &coverage)
 {
     return coverage.detailedM2() + coverage.coarseM2() + coverage.missedM2();
-}
-
-// The survey flight without everything the camera reported.
-bool writeLogWithoutCamera(const QString &path)
-{
-    return copyLog(kSurveyFlight, path, [](std::vector<groundseen::ReceivedMessage> &messages) {
-        std::erase_if(messages, [](const groundseen::ReceivedMessage &received) {
-            return received.message.msgid == MAVLINK_MSG_ID_GIMBAL_DEVICE_ATTITUDE_STATUS
-                || received.message.msgid == MAVLINK_MSG_ID_CAMERA_FOV_STATUS;
-        });
-    });
 }
 
 } // namespace
@@ -94,22 +42,17 @@ private slots:
 
 void TestCoverageCheck::initTestCase()
 {
-    QStandardPaths::setTestModeEnabled(true);
-    // Two builds may run the same test at once and must not share a folder.
-    QCoreApplication::setApplicationName(
-        QStringLiteral("TestCoverageCheck-") + QDir(QCoreApplication::applicationDirPath()).dirName());
+    useOwnFolder(QStringLiteral("TestCoverageCheck"));
 }
 
 void TestCoverageCheck::cleanupTestCase()
 {
-    QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
+    removeOwnFolder();
 }
 
 void TestCoverageCheck::init()
 {
-    QDir folder(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/flights");
-    for (const QString &name : folder.entryList(QDir::Files))
-        QVERIFY(folder.remove(name));
+    QVERIFY(removeNotes());
 }
 
 void TestCoverageCheck::nothingWithoutAFlight()

@@ -6,6 +6,8 @@ qt_add_qml_module(groundseen_models
     URI GroundSeen.Models
     OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml_modules/GroundSeen/Models
     SOURCES
+        added_flights.cpp
+        added_flights.h
         chart_data.h
         coverage_check.cpp
         coverage_check.h

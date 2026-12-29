@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
 // What the user added to a flight. It is saved after every change in the data folder of the
@@ -26,6 +27,8 @@ class FlightNotes : public QObject
     Q_PROPERTY(CameraDirection cameraDirection READ cameraDirection WRITE setCameraDirection NOTIFY
                    cameraDirectionChanged)
     Q_PROPERTY(Filming filming READ filming WRITE setFilming NOTIFY filmingChanged)
+    // Logs of other flights that are counted together with this one.
+    Q_PROPERTY(QStringList addedFlights READ addedFlights WRITE setAddedFlights NOTIFY addedFlightsChanged)
     Q_PROPERTY(QList<MarkerItem> markers READ markers NOTIFY markersChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged)
 
@@ -47,6 +50,14 @@ public:
     };
     Q_ENUM(Filming)
 
+    // What another flight needs to know about this one.
+    struct Camera {
+        CameraDirection direction = NotConfirmed;
+        Filming filming = NotChosen;
+        QList<QGeoCoordinate> site;
+    };
+    static Camera savedCamera(const QString &flightId);
+
     explicit FlightNotes(QObject *parent = nullptr);
 
     Q_INVOKABLE void addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
@@ -66,6 +77,8 @@ public:
     void setCameraDirection(CameraDirection direction);
     Filming filming() const { return m_filming; }
     void setFilming(Filming filming);
+    QStringList addedFlights() const { return m_addedFlights; }
+    void setAddedFlights(const QStringList &paths);
 
     QList<MarkerItem> markers() const { return m_markers; } // sorted by time
 
@@ -78,11 +91,13 @@ signals:
     void siteChanged();
     void cameraDirectionChanged();
     void filmingChanged();
+    void addedFlightsChanged();
     void markersChanged();
     void errorTextChanged();
 
 private:
-    QString filePath() const;
+    static QString filePath(const QString &flightId);
+    QString filePath() const { return filePath(m_flight ? m_flight->flightId() : QString()); }
     void followFlight();
     void load();
     void save();
@@ -92,6 +107,7 @@ private:
     QList<QGeoCoordinate> m_site;
     CameraDirection m_cameraDirection = NotConfirmed;
     Filming m_filming = NotChosen;
+    QStringList m_addedFlights;
     QList<MarkerItem> m_markers;
     QString m_errorText;
 };

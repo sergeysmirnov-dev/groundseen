@@ -134,17 +134,23 @@ LocalFrame frameOf(const VehicleData &vehicle)
 
 CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings, const Ground &ground)
 {
+    return cameraTrackOf(vehicle, settings, ground, {.frame = frameOf(vehicle)});
+}
+
+CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &settings, const Ground &ground,
+                          const TrackOrigin &origin)
+{
     CameraTrack track;
     const std::optional<TimeRange> range = vehicle.timeRange();
     if (!range || vehicle.positions.samples().empty())
         return track;
 
-    track.frame = frameOf(vehicle);
+    track.frame = origin.frame;
     track.onlyPhotos = settings.onlyPhotos;
     if (settings.onlyPhotos) {
         for (const PhotoSample &photo : vehicle.photos.samples()) {
             const Place place{.position = track.frame.toGround({photo.latitudeDeg, photo.longitudeDeg}),
-                              .heightAboveHomeM = photo.altitudeAboveHomeM};
+                              .heightAboveHomeM = photo.altitudeAboveHomeM + origin.takeoffHeightM};
             if (!isInAir(place, ground))
                 continue;
             if (const auto axes = axesAt(vehicle, settings.mount, photo.timestampUs))
@@ -156,11 +162,12 @@ CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &sett
     }
     constexpr double stepS = double(kStepUs) / 1e6;
     for (std::int64_t timestampUs = range->startUs; timestampUs <= range->endUs; timestampUs += kStepUs) {
-        const std::optional<Place> place = placeAt(vehicle, track.frame, timestampUs);
+        std::optional<Place> place = placeAt(vehicle, track.frame, timestampUs);
         if (!place) {
             track.withoutPositionS += stepS;
             continue;
         }
+        place->heightAboveHomeM += origin.takeoffHeightM;
         if (!isInAir(*place, ground))
             continue;
         if (const auto axes = axesAt(vehicle, settings.mount, timestampUs))

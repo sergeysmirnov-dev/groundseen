@@ -18,6 +18,8 @@ What changed for the user in each version. The latest version is at the top.
 - Fence: an area that the drone must not leave.
 - Route over a site: parallel strips for the camera and the detail you need.
 - Route over the gaps only, to film again what was missed.
+- Several flights over one site are counted together, also during a live flight. A place shows the moments of all of
+  them.
 - If the drone reported its photos, only they count in the coverage check, and a place shows on how many of them it is.
 - Comparison of a flight with the plan: points reached and missed, the farthest place, time outside the fence.
 - Ground heights from elevation files (`.hgt`) for the coverage check and for the height of a route above the ground.

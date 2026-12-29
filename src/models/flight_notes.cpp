@@ -27,9 +27,25 @@ QString nameOf(Enum value)
     return QString::fromLatin1(QMetaEnum::fromType<Enum>().valueToKey(value));
 }
 
+FlightNotes::Camera cameraFrom(const QJsonObject &notes)
+{
+    FlightNotes::Camera camera{
+        .direction = enumFrom(notes[QLatin1String("cameraDirection")], FlightNotes::NotConfirmed),
+        .filming = enumFrom(notes[QLatin1String("filming")], FlightNotes::NotChosen),
+        .site = pathFrom(notes[QLatin1String("site")])};
+    if (camera.site.size() < 3)
+        camera.site.clear();
+    return camera;
+}
+
 } // namespace
 
 FlightNotes::FlightNotes(QObject *parent) : QObject(parent) {}
+
+FlightNotes::Camera FlightNotes::savedCamera(const QString &flightId)
+{
+    return cameraFrom(readJsonFile(filePath(flightId)).value_or(QJsonObject()));
+}
 
 void FlightNotes::setFlight(FlightReplay *flight)
 {
@@ -70,6 +86,17 @@ void FlightNotes::setFilming(Filming filming)
         return;
     m_filming = filming;
     emit filmingChanged();
+    save();
+}
+
+void FlightNotes::setAddedFlights(const QStringList &paths)
+{
+    QStringList unique = paths;
+    unique.removeDuplicates();
+    if (m_addedFlights == unique)
+        return;
+    m_addedFlights = unique;
+    emit addedFlightsChanged();
     save();
 }
 
@@ -116,20 +143,19 @@ void FlightNotes::removeMarker(int index)
     save();
 }
 
-QString FlightNotes::filePath() const
+QString FlightNotes::filePath(const QString &flightId)
 {
-    const QString id = m_flight ? m_flight->flightId() : QString();
-    if (id.isEmpty())
+    if (flightId.isEmpty())
         return {};
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    return folder + QStringLiteral("/flights/") + id + QStringLiteral(".json");
+    return folder + QStringLiteral("/flights/") + flightId + QStringLiteral(".json");
 }
 
 void FlightNotes::followFlight()
 {
     // The first notes of a live flight may be older than the id of its recording.
     const bool hasNotes = !m_site.isEmpty() || m_cameraDirection != NotConfirmed || m_filming != NotChosen
-        || !m_markers.isEmpty();
+        || !m_addedFlights.isEmpty() || !m_markers.isEmpty();
     if (m_flight->isLive() && !m_flight->flightId().isEmpty() && hasNotes)
         save();
     else
@@ -141,6 +167,7 @@ void FlightNotes::load()
     m_site.clear();
     m_cameraDirection = NotConfirmed;
     m_filming = NotChosen;
+    m_addedFlights.clear();
     m_markers.clear();
     setErrorText({});
 
@@ -149,11 +176,14 @@ void FlightNotes::load()
         setErrorText(tr("The notes for this flight could not be read."));
     if (saved && !saved->isEmpty()) {
         const QJsonObject &notes = *saved;
-        m_site = pathFrom(notes[QLatin1String("site")]);
-        if (m_site.size() < 3)
-            m_site.clear();
-        m_cameraDirection = enumFrom(notes[QLatin1String("cameraDirection")], NotConfirmed);
-        m_filming = enumFrom(notes[QLatin1String("filming")], NotChosen);
+        const Camera camera = cameraFrom(notes);
+        m_site = camera.site;
+        m_cameraDirection = camera.direction;
+        m_filming = camera.filming;
+        for (const QJsonValue path : notes[QLatin1String("addedFlights")].toArray()) {
+            if (!path.toString().isEmpty())
+                m_addedFlights.append(path.toString());
+        }
 
         for (const QJsonValue marker : notes[QLatin1String("markers")].toArray()) {
             const QGeoCoordinate coordinate = coordinateFrom(marker[QLatin1String("place")]);
@@ -170,6 +200,7 @@ void FlightNotes::load()
     emit siteChanged();
     emit cameraDirectionChanged();
     emit filmingChanged();
+    emit addedFlightsChanged();
     emit markersChanged();
     emit reloaded();
 }
@@ -192,6 +223,7 @@ void FlightNotes::save()
         {QStringLiteral("site"), jsonOf(m_site)},
         {QStringLiteral("cameraDirection"), nameOf(m_cameraDirection)},
         {QStringLiteral("filming"), nameOf(m_filming)},
+        {QStringLiteral("addedFlights"), QJsonArray::fromStringList(m_addedFlights)},
         {QStringLiteral("markers"), markers},
     };
 

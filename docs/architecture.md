@@ -172,7 +172,15 @@ reports, only the photos count: the time between them would hide real gaps. The 
 the drone also recorded a video. The report has the angles of the drone and not of the gimbal, so the camera angles come
 from the telemetry of the same moment. Every photo is a moment of its own, and a place shows on how many of them it is.
 
+**Several flights.** A gap is usually closed by another flight, so other logs over the same site can be counted together
+with the open one. Their positions are put into its local frame, and the cells do not care which flight filmed them. The
+heights of a flight begin at its own takeoff point, so the difference between the takeoff points is added when the
+ground is known. Every flight keeps what the user said about its camera. If nothing is known, the camera is considered
+the same as in the open flight. A flight that cannot be counted stays in the list with the reason. Only the paths are
+saved, with the notes of the open flight.
+
 Known limits:
+
 - The size of a pixel is calculated for level ground, also on a slope.
 - Without reported photos the whole time in the air counts as filmed, because a log rarely says when the camera was
   recording.

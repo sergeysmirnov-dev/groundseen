@@ -5,6 +5,7 @@
 
 #include "coverage/camera_track.h"
 #include "coverage/coverage_grid.h"
+#include "models/added_flights.h"
 #include "models/coverage_items.h"
 #include "models/flight_notes.h"
 #include "models/ground_reader.h"
@@ -15,6 +16,7 @@
 #include <QObject>
 #include <QElapsedTimer>
 #include <QPointer>
+#include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
 #include <memory>
@@ -53,6 +55,9 @@ class CoverageCheck : public QObject
     // The choice of the user or, without one, the photos if there are any.
     Q_PROPERTY(FlightNotes::Filming filming READ filming NOTIFY filmingChanged)
 
+    // Other flights over the same site. All results below are for all flights together.
+    Q_PROPERTY(QList<AddedFlightItem> addedFlights READ addedFlights NOTIFY addedFlightsChanged)
+
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
     // False until the camera direction is known: then there is only the path to show.
     Q_PROPERTY(bool available READ isAvailable NOTIFY coverageChanged)
@@ -78,6 +83,11 @@ public:
 
     Q_INVOKABLE void selectPlace(const QGeoCoordinate &coordinate);
     Q_INVOKABLE void clearPlace();
+    // The first of them brings its site, if the open flight has none.
+    Q_INVOKABLE void addFlights(const QList<QUrl> &files);
+    Q_INVOKABLE void removeFlight(int index);
+    // Writes the dates again in the current language.
+    Q_INVOKABLE void retranslate() { showAdded(); }
 
     FlightNotes *notes() const { return m_notes; }
     void setNotes(FlightNotes *notes);
@@ -106,7 +116,12 @@ public:
     // The last one from the log or, without it, the one the user entered.
     double currentFovDeg() const;
 
-    bool isBusy() const { return m_updatePending || m_groundPending || (m_running && !m_growing); }
+    QList<AddedFlightItem> addedFlights() const { return m_addedItems; }
+
+    bool isBusy() const
+    {
+        return m_updatePending || m_groundPending || m_added.isReading() || (m_running && !m_growing);
+    }
     bool isAvailable() const { return !m_grid.cmPerPixel.empty(); }
     CoverageImage coverage() const { return m_coverage; }
     double detailedM2() const { return m_summary.detailedM2; }
@@ -115,10 +130,10 @@ public:
     QList<GapItem> gaps() const { return m_gaps; }
     // Films only what is missing, beginning with the gap closest to the takeoff point.
     QList<QGeoCoordinate> routeOverGaps(double stripM) const;
-    double withoutPositionS() const { return m_track->withoutPositionS; }
-    double withoutAngleS() const { return m_track->withoutAngleS; }
-    int photosWithoutAngle() const { return m_track->photosWithoutAngle; }
-    // Camera settings in one line, for the report.
+    double withoutPositionS() const;
+    double withoutAngleS() const;
+    int photosWithoutAngle() const;
+    // Camera settings and the added flights in several sentences, for the report.
     QString cameraText() const;
 
     QList<QGeoCoordinate> frame() const { return m_frame; }
@@ -137,13 +152,25 @@ signals:
     void groundChanged();
     void directionChanged();
     void filmingChanged();
+    void addedFlightsChanged();
     void busyChanged();
     void coverageChanged();
     void frameChanged();
     void placeChanged();
 
 private:
+    // A flight that is counted.
+    struct Counted {
+        QString name; // empty for the open one
+        std::int64_t startUs = 0;
+    };
+
     const groundseen::VehicleData *vehicle() const;
+    // Metres of all flights are counted from the beginning of the open one.
+    const groundseen::LocalFrame &localFrame() const { return m_tracks->front().frame; }
+    void followAdded();
+    void showAdded();
+    void addTracks(std::vector<groundseen::CameraTrack> &tracks);
     void followFlight();
     void followData();
     void resetGround();
@@ -161,13 +188,19 @@ private:
     double m_requiredCmPerPixel = 5;
 
     // Shared with the worker thread, so it is replaced and never changed.
-    std::shared_ptr<const groundseen::CameraTrack> m_track;
+    // The open flight comes first, also when it has no views.
+    std::shared_ptr<const std::vector<groundseen::CameraTrack>> m_tracks;
+    std::vector<Counted> m_counted; // describes the tracks
     groundseen::CoverageGrid m_grid;
     groundseen::CoverageSummary m_summary;
     CoverageImage m_coverage;
     QList<GapItem> m_gaps;
     QList<QGeoCoordinate> m_frame;
     PlaceItem m_place;
+
+    AddedFlights m_added;
+    QList<AddedFlightItem> m_addedItems;
+    bool m_siteWanted = false; // the user has just added a flight
 
     QString m_elevationFolder;
     GroundReader m_groundReader;

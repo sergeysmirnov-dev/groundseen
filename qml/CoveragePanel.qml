@@ -23,6 +23,7 @@ ScrollView {
     signal outlineRequested()
     signal siteRouteRequested()
     signal gapRouteRequested()
+    signal addFlightRequested()
     signal gapSelected(int index)
     // The user has pressed Enter in a field or chosen from a list.
     signal editingFinished()
@@ -235,6 +236,76 @@ ScrollView {
             text: qsTr("Make a route over the site…")
             onClicked: root.siteRouteRequested()
             Layout.fillWidth: true
+        }
+
+        PanelHeading {
+            text: qsTr("Count together with")
+        }
+        Repeater {
+            objectName: "addedFlightList"
+            model: root.coverage.addedFlights
+
+            delegate: RowLayout {
+                id: addedRow
+
+                required property int index
+                required property addedFlightItem modelData
+
+                readonly property string problem: {
+                    switch (modelData.state) {
+                    case AddedFlights.Reading:
+                        return qsTr("Reading the log…")
+                    case AddedFlights.Unreadable:
+                        return qsTr("Cannot be read as a flight log.")
+                    case AddedFlights.SameFlight:
+                        return qsTr("This flight is counted already.")
+                    case AddedFlights.NoCoordinates:
+                        return qsTr("The log has no coordinates.")
+                    case AddedFlights.NoCameraAngles:
+                        return qsTr("The log has no camera angles. Open it and choose where the camera looked.")
+                    case AddedFlights.TooFar:
+                        return qsTr("Farther than 20 km from this flight.")
+                    default:
+                        return ""
+                    }
+                }
+
+                ColumnLayout {
+                    spacing: 0
+
+                    Label {
+                        text: addedRow.modelData.name
+                        elide: Text.ElideMiddle
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        text: addedRow.problem || addedRow.modelData.startText
+                        color: addedRow.problem !== "" && addedRow.modelData.state !== AddedFlights.Reading
+                            ? Theme.warning : Theme.textMuted
+                        font.pixelSize: Theme.fontSmall
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                }
+                ToolButton {
+                    objectName: "removeFlightButton"
+                    focusPolicy: Qt.TabFocus
+                    text: "✕"
+                    Accessible.name: qsTr("Remove")
+                    onClicked: root.coverage.removeFlight(addedRow.index)
+                }
+            }
+        }
+        Button {
+            objectName: "addFlightButton"
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Add another flight…")
+            onClicked: root.addFlightRequested()
+            Layout.fillWidth: true
+        }
+        PanelNote {
+            visible: root.coverage.addedFlights.length === 0
+            text: qsTr("For example, the first flight over the same site, when this one closes its gaps.")
         }
 
         PanelNote {

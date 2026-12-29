@@ -139,7 +139,7 @@ Pane {
         Label {
             visible: root.filmed
             objectName: "momentHeading"
-            text: root.coverage.filming === FlightNotes.OnlyPhotos
+            text: root.place.onlyPhotos
                 ? qsTr("On photos: %1, best detail first").arg(root.place.moments.length)
                 : qsTr("In the frame, best detail first")
             color: Theme.textMuted
@@ -162,14 +162,21 @@ Pane {
                 id: row
 
                 required property momentItem modelData
+                // The cursor moves only through the open flight.
+                readonly property bool fromOpenFlight: modelData.flightName === ""
 
                 width: ListView.view.width
                 padding: Theme.spacing / 2
-                focusPolicy: Qt.TabFocus
-                onClicked: root.momentSelected(modelData.bestS)
+                focusPolicy: fromOpenFlight ? Qt.TabFocus : Qt.NoFocus
+                onClicked: {
+                    if (fromOpenFlight)
+                        root.momentSelected(modelData.bestS)
+                }
+                ToolTip.visible: hovered && !fromOpenFlight
+                ToolTip.text: qsTr("From %1. Open this log to see the moment.").arg(modelData.flightName)
 
                 background: Rectangle {
-                    color: row.hovered || row.visualFocus ? Theme.panelRaised : "transparent"
+                    color: row.fromOpenFlight && (row.hovered || row.visualFocus) ? Theme.panelRaised : "transparent"
                 }
                 contentItem: RowLayout {
                     spacing: Theme.spacing
@@ -180,9 +187,21 @@ Pane {
                         radius: 2
                         color: row.modelData.detailed ? root.coverage.detailedColor : root.coverage.coarseColor
                     }
-                    Label {
-                        text: Theme.clock(row.modelData.bestS)
+                    ColumnLayout {
+                        spacing: 0
                         Layout.fillWidth: true
+
+                        Label {
+                            text: Theme.clock(row.modelData.bestS)
+                        }
+                        Label {
+                            visible: !row.fromOpenFlight
+                            text: row.modelData.flightName
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.fontSmall
+                            elide: Text.ElideMiddle
+                            Layout.fillWidth: true
+                        }
                     }
                     Label {
                         text: qsTr("%1 cm").arg(Theme.number(row.modelData.cmPerPixel, 1))

@@ -6,12 +6,15 @@
 #include "core/time_range.h"
 #include "coverage/camera_track.h"
 
+#include <cstddef>
+#include <span>
 #include <vector>
 
 namespace groundseen {
 
 // A period when a place stayed in the frame, or one photo.
 struct PlaceMoment {
+    std::size_t track = 0; // number of the flight
     TimeRange range;
     std::int64_t bestUs = 0; // the moment to look at
     GroundLook best;
@@ -24,7 +27,8 @@ struct PlaceHistory {
     int directionCount = 0;
 };
 
-[[nodiscard]] PlaceHistory historyOf(const CameraTrack &track, const GroundPoint &place, double requiredCmPerPixel,
-                                     const Ground &ground = {});
+// Several flights are counted together. Their tracks have the same frame.
+[[nodiscard]] PlaceHistory historyOf(std::span<const CameraTrack> tracks, const GroundPoint &place,
+                                     double requiredCmPerPixel, const Ground &ground = {});
 
 } // namespace groundseen
