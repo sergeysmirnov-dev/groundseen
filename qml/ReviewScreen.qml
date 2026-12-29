@@ -494,6 +494,24 @@ FocusScope {
                         onEnableRequested: enableDialog.open()
                         onTakeOffRequested: flyDialog.takeOff()
                         onCameraClosed: root.takeFocus()
+                        onSteeringRequested: steeringPanel.open = !steeringPanel.open
+                    }
+                    SteeringPanel {
+                        id: steeringPanel
+
+                        property bool open: false
+
+                        objectName: "steeringPanel"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Theme.spacing * 2
+                        z: 1
+                        visible: open && droneCommands.enabled
+                        commands: droneCommands
+                        onCloseRequested: {
+                            open = false
+                            root.takeFocus()
+                        }
                     }
                     Button {
                         objectName: "followButton"

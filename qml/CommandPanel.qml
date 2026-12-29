@@ -15,6 +15,7 @@ ColumnLayout {
     signal enableRequested()
     signal takeOffRequested()
     signal cameraClosed()
+    signal steeringRequested()
 
     spacing: Theme.spacing / 2
 
@@ -50,6 +51,13 @@ ColumnLayout {
         enabled: root.commands.canStop
         text: qsTr("Return")
         onClicked: root.commands.returnHome()
+    }
+    CommandButton {
+        objectName: "steeringButton"
+        visible: root.commands.enabled
+        enabled: root.commands.canFly
+        text: qsTr("Manual control…")
+        onClicked: root.steeringRequested()
     }
     CommandButton {
         id: cameraButton

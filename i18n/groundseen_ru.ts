@@ -81,6 +81,10 @@
         <translation>Возврат</translation>
     </message>
     <message>
+        <source>Manual control…</source>
+        <translation>Ручное управление…</translation>
+    </message>
+    <message>
         <source>Camera…</source>
         <translation>Камера…</translation>
     </message>
@@ -283,6 +287,10 @@
     <message>
         <source>Return</source>
         <translation>Возврат</translation>
+    </message>
+    <message>
+        <source>Manual control</source>
+        <translation>Ручное управление</translation>
     </message>
     <message>
         <source>Start the route</source>
@@ -1704,6 +1712,49 @@
     <message>
         <source>Cancel</source>
         <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>SteeringPanel</name>
+    <message>
+        <source>Up</source>
+        <translation>Вверх</translation>
+    </message>
+    <message>
+        <source>Turn · Down · Turn</source>
+        <translation>Поворот · Вниз · Поворот</translation>
+    </message>
+    <message>
+        <source>Drag a stick. Release it and the drone stops.</source>
+        <translation>Потяните рычаг. Отпустите, и дрон остановится.</translation>
+    </message>
+    <message>
+        <source>The drone is busy with another mode. It will leave it and hover.</source>
+        <translation>Дрон занят другим режимом. Он выйдет из него и зависнет.</translation>
+    </message>
+    <message>
+        <source>The drone has to be in the air</source>
+        <translation>Дрон должен быть в воздухе</translation>
+    </message>
+    <message>
+        <source>Take control</source>
+        <translation>Взять управление</translation>
+    </message>
+    <message>
+        <source>Speed up to %1 m/s</source>
+        <translation>Скорость до %1 м/с</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <translation>Вперёд</translation>
+    </message>
+    <message>
+        <source>Left · Back · Right</source>
+        <translation>Влево · Назад · Вправо</translation>
     </message>
 </context>
 <context>

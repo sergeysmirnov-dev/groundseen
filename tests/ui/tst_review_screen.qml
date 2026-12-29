@@ -63,6 +63,14 @@ Item {
         language: speech
     }
 
+    Window {
+        id: otherWindow
+
+        transientParent: null
+        width: 100
+        height: 100
+    }
+
     TestCase {
         name: "ReviewScreen"
         when: windowShown
@@ -603,6 +611,65 @@ Item {
             tryVerify(() => box.visible)
             waitUntilArranged(box)
             return box
+        }
+
+        function test_manualControl() {
+            liveLink.logFolder = drone.logFolder()
+            liveLink.localOnly = true
+            liveLink.port = drone.freePort()
+            liveLink.start()
+            drone.hover(liveLink.port)
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(screen, "enableCommandsButton").visible)
+            clickItem("enableCommandsButton")
+            tryVerify(() => findChild(overlay, "acceptCommandsButton") !== null)
+            const accept = findChild(overlay, "acceptCommandsButton")
+            waitUntilArranged(accept)
+            mouseClick(accept)
+            tryVerify(() => findChild(screen, "steeringButton").enabled)
+            const panel = findChild(screen, "steeringPanel")
+            verify(!panel.visible)
+            clickItem("steeringButton")
+            verify(panel.visible)
+
+            // The drone flies its route until the user takes it over.
+            const stick = findChild(screen, "moveStick")
+            verify(!stick.enabled)
+            clickItem("takeControlButton")
+            tryVerify(() => stick.enabled)
+            compare(drone.speedCount(), 0)
+
+            const middle = stick.width / 2
+            mousePress(stick, middle + 30, middle)
+            tryVerify(() => drone.speedCount() > 1)
+            compare(drone.lastSpeeds().right, 0) // only the movement counts
+            mouseMove(stick, middle + 30, middle - stick.height, -1, Qt.LeftButton)
+            tryVerify(() => drone.lastSpeeds().forward > 2.9)
+            verify(!findChild(screen, "followButton").visible) // the map below stays
+            mouseRelease(stick, middle + 30, middle - stick.height)
+            tryVerify(() => drone.lastSpeeds().forward === 0)
+
+            // A window without focus must not fly the drone.
+            const height = findChild(screen, "heightStick")
+            mousePress(height, middle, middle)
+            mouseMove(height, middle, middle - height.height, -1, Qt.LeftButton)
+            tryVerify(() => drone.lastSpeeds().up > 1.9)
+            otherWindow.show()
+            otherWindow.requestActivate()
+            tryVerify(() => !height.held)
+            tryVerify(() => drone.lastSpeeds().up === 0)
+            otherWindow.close()
+            screen.Window.window.requestActivate()
+            tryVerify(() => screen.Window.window.active)
+            mouseMove(height, middle, middle - 40, -1, Qt.LeftButton)
+            verify(!height.held)
+            mouseRelease(height, middle, middle)
+
+            clickItem("closeSteeringButton")
+            verify(!panel.visible)
+            liveLink.stop()
+            tryVerify(() => !liveLink.active)
+            drone.land()
         }
 
         function test_mapPanel() {

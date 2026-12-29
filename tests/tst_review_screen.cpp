@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "fake_drone.h"
 #include "live_flight.h"
 
 #include <QCoreApplication>
@@ -40,6 +41,30 @@ public slots:
     }
     void flyUntil(FlightReplay *replay, double timeS) { m_flight->sendUntil(*replay, timeS); }
 
+    // A copter that hovers and answers commands.
+    void hover(int port)
+    {
+        m_hovering.emplace();
+        m_hovering->stationPort = quint16(port);
+        m_hovering->armed = true;
+        m_hovering->heightM = 30;
+        m_hovering->mode = COPTER_MODE_AUTO;
+        m_hovering->obeysModes = true;
+    }
+
+    void land() { m_hovering.reset(); }
+    int freePort() const { return groundseen::freePort(); }
+    QString logFolder() const { return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation); }
+    int speedCount() const { return int(m_hovering->speeds.size()); }
+    QVariantMap lastSpeeds() const
+    {
+        if (m_hovering->speeds.isEmpty())
+            return {};
+        const groundseen::Speeds &speeds = m_hovering->speeds.last();
+        return {{QStringLiteral("forward"), speeds.forwardMps}, {QStringLiteral("right"), speeds.rightMps},
+                {QStringLiteral("up"), speeds.upMps}, {QStringLiteral("turn"), speeds.turnDegPerS}};
+    }
+
     void cleanupTestCase()
     {
         QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
@@ -47,6 +72,7 @@ public slots:
 
 private:
     std::optional<LiveFlight> m_flight;
+    std::optional<groundseen::FakeDrone> m_hovering;
 };
 
 // Runs the QML tests from the ui folder.
