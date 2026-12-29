@@ -12,6 +12,9 @@ What changed for the user in each version. The latest version is at the top.
 ### Added
 
 - Live flight over UDP: the same screen, map and charts grow with the flight, every flight is recorded.
+- Live video of the camera during a flight: RTSP, RTMP or a transport stream over UDP. It is recorded, and any moment can be
+  watched again while the camera goes on. After a break the program connects again by itself. A picture that stands still
+  is marked as an old one.
 - Geo-referenced video next to the map, on the same time line. It is lined up with the flight by its telemetry, by the time
   in the file or by hand.
 - Several videos for one flight: the time cursor chooses the one to show.
@@ -21,7 +24,7 @@ What changed for the user in each version. The latest version is at the top.
 - A flight can be opened from its video alone: with telemetry inside the video or with the `.srt` file of a DJI drone.
 - A video without any telemetry can be opened too, to look for people in it. Nothing is shown on the map then.
 - Hints for a search, experimental: places in a video where there may be a person, on the map, on the time line, in the
-  picture and in a list to check. Works on this computer without internet.
+  picture and in a list to check. Works on this computer without internet, also during a flight, while the camera films.
 - People and clues that were found in a video have their own signs on the map.
 - The picture of a video can be enlarged with the mouse wheel, and the marks over it can be hidden.
 - Pictures from the video with coordinates, one or a series over the site, for programs that build maps.

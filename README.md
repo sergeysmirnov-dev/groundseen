@@ -34,6 +34,9 @@ It plays the video of a flight next to the map, plans the next flight and compar
   whether they are closed.
 - **Live flight** over UDP on the same screen. The filmed area grows during the flight, so a gap can be closed before
   landing. You can look back without losing the live data. Every flight is recorded as a `.tlog`.
+- **Live video** of the camera over RTSP, next to the map. It is recorded as it comes, without encoding it again, and you can
+  look back at any moment while the camera goes on. The search for people can follow the camera, some seconds behind.
+  Tried with an RTSP server on one computer, not with a real camera yet.
 - **Warnings** of a live flight stay on the screen until you close them.
 - **Simple commands** for copters with ArduPilot: take off, fly to a place, stop, return, turn the camera. They are off
   by default and show the answer of the autopilot. Tried only with a simple simulator so far.
@@ -102,7 +105,7 @@ The search for people is experimental: it was measured on open pictures, but not
 There is no installer. Download the archive for Windows 10 or 11 (64-bit) from
 [Releases](https://github.com/sergeysmirnov-dev/groundseen/releases), unpack it and start `bin\groundseen.exe`.
 The program is not signed, so Windows may show a warning at the first start.
-Live flights, commands, routes and terrain are newer than version 0.2.0 and need a build from source.
+Live flights, video, hints, commands, routes and terrain are newer than version 0.2.0 and need a build from source.
 
 Open `survey_flight.tlog` from the same folder to try it. The changes of each version are listed in
 [CHANGELOG.md](CHANGELOG.md).
@@ -112,6 +115,10 @@ Open `survey_flight.tlog` from the same folder to try it. The changes of each ve
 Press *Connect…* and set your radio software, companion computer or simulator to send MAVLink over UDP to the address
 and port in the window, 14550 by default. The program only listens until you turn on the commands.
 After that it sends a heartbeat once a second, and the drone may react to a lost connection as its own settings say.
+
+**Video of the camera.** Enter its address in the same window, for example `rtsp://192.168.0.10:554/stream`, or later with
+*Camera…*. The video and the `.tlog` are saved to the folder `GroundSeen` in your documents. The recording stops
+when less than 2 GB are left on the disk.
 
 To try it without a drone, install [pymavlink](https://pypi.org/project/pymavlink/) and run one of these:
 

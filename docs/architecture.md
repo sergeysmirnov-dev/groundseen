@@ -1,7 +1,6 @@
 # Architecture
 
-This document describes the intended design. **Implemented so far:** flight review with the coverage check and a video,
-live flight with simple commands and routes. Video of a live flight is not there yet.
+This document describes the design of the application. Commands and live video were tried only with simulators so far.
 
 ## Goals
 
@@ -18,6 +17,9 @@ flowchart LR
     video[Video file] --> klv[Telemetry inside the video]
     klv --> store
     video --> player[Video player]
+    camera[Camera stream] --> recorder[Receiver and recorder]
+    recorder --> video
+    recorder --> player
     cursor --> player
     player --> qml
     udp[UDP link] --> parser
@@ -47,7 +49,7 @@ It is one application built from static libraries. Dependencies point one way, t
 | `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place; a route over a site or over its gaps | `core` |
 | `src/hints` | Search for people in pictures: cutting a frame into tiles, asking a model through ONNX Runtime, joining findings of one person by the place on the ground | `core`, `coverage` |
 | `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
-| `src/video` | The exact picture of a video file for any moment, data tracks as they are; later also a stream | Qt Multimedia, FFmpeg |
+| `src/video` | The exact picture of a video file for any moment, data tracks as they are; receiving and recording a camera stream | Qt Multimedia, FFmpeg |
 | `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, `hints`, `klv`, `video`, Qt |
 | `qml` | Application screens, no calculations | `models`, `map`, `video` |
 | `src/app` | `main` | all of the above, Qt |
@@ -185,9 +187,24 @@ error is that of the telemetry: one degree of the camera angle is about 1 m on t
 **Saved pictures** get their place, height, direction and time as Exif, which programs for making maps can read. The
 tags are written by a small class of our own: one table of numbers does not need another library.
 
+**Live video is a file that grows.** The stream is written into a transport stream file as it comes, and a table of its key
+frames is made at the same time. So looking back during a flight works like any other video, and the search for people reads
+the same file. While the time cursor follows the flight, the player gets the pictures directly from the decoder: 40 ms from
+the camera stand-in to the program on one computer.
+
+- Receiving and decoding have a thread each. If decoding is too slow, pictures are left out up to the next key frame, but the
+  recording loses nothing.
+- The start of the recording is the smallest difference between the time a packet came and its own time: a packet can be late
+  but never early. The delay of the camera itself is unknown, so the start can be corrected by hand.
+- After a break the program connects again and begins another file. The old picture stays, dark and with a note, because an old
+  picture that looks like a new one is dangerous.
+- RTSP goes over TCP: UDP loses packets in a radio link, and firewalls often stop it.
+- The address may contain a password, so it never appears in messages of the program.
+
 Known limits:
 
 - Decoding uses the processor, not the video card.
+- Video that came before the first message of the drone can be watched only by opening the file.
 - Telemetry in a video that is not MISB ST 0601 is left out.
 
 ## Coverage
@@ -349,6 +366,8 @@ The program marks places in a video where there may be a person. It never says t
 - **Tiles.** From the air a person is some tens of pixels long, and the model takes only 384 x 384 pixels. So the picture is
   made half as large and cut into squares that overlap by more than a person. The model likes to put a thin strip along the
   edge of a square; such strips are dropped. A person cut by the edge is not a thin strip and stays.
+- **During a flight** the search follows the camera in parts of a few pictures. When it is too slow, it takes some of the newest
+  pictures and leaves the others for later: for a quiet moment or for the time after the flight.
 - **Two sizes in the thorough search.** The full size finds small people and loses some large ones, which no longer look like
   a person in one square. So the thorough search looks at the same pictures in both sizes and joins what it finds. It takes
   about five times as long.
