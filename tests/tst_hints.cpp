@@ -66,6 +66,7 @@ private slots:
     void startsANewPlaceFarAway();
     void surestPlaceComesFirst();
     void measuresAPersonInPixels();
+    void judgesTheWholePicture();
     void looksSeldomAtAStillPicture();
     void looksOftenInAFastFlight_data();
     void looksOftenInAFastFlight();
@@ -199,6 +200,24 @@ void TestHints::measuresAPersonInPixels()
     // The same person from the side is much longer, although the camera is farther away.
     const double expected = (0.5 + 1.7) * std::sqrt(0.5) / (50 * std::sqrt(2)) * 4000;
     QVERIFY(std::abs(personLengthPx(*aslant) - expected) < 1);
+}
+
+void TestHints::judgesTheWholePicture()
+{
+    // Straight below the camera a person is too small for the model, near the edge not.
+    CameraView view{
+        .heightAboveHomeM = 50,
+        .axes = axesOf(0, -90, 0),
+        .focalPx = focalPxOf(50, 1280),
+        .halfWidthPx = 640,
+        .halfHeightPx = 360,
+    };
+    QVERIFY(personLengthPx(*lookAt(view, {0, 0})) < 15);
+    QVERIFY(*longestPersonPx(view) > 25);
+    view.heightAboveHomeM = 120;
+    QVERIFY(*longestPersonPx(view) < 15);
+    view.axes = axesOf(0, 60, 0); // the sky
+    QVERIFY(!longestPersonPx(view));
 }
 
 void TestHints::looksSeldomAtAStillPicture()

@@ -537,12 +537,11 @@ void HintSearch::updateDetail()
         for (const TimelineSpan &span : m_video->spans()) {
             for (double timeS = span.startS; timeS < span.endS; timeS += stepS) {
                 const auto view = m_coverage->videoViewAt(flight()->timestampAt(timeS));
-                const auto center = view ? groundOf(*view, {0.5, 0.5}, m_coverage->ground()) : std::nullopt;
-                const auto look = center ? lookAt(*view, *center, m_coverage->ground()) : std::nullopt;
-                if (!look)
+                const auto personPx = view ? longestPersonPx(*view, m_coverage->ground()) : std::nullopt;
+                if (!personPx)
                     continue;
                 ++seenCount;
-                smallCount += personLengthPx(*look) < kSmallestPersonPx ? 1 : 0;
+                smallCount += *personPx < kSmallestPersonPx ? 1 : 0;
             }
         }
     }
