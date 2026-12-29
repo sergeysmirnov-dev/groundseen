@@ -38,6 +38,7 @@ struct LoadedFlight {
 inline constexpr qsizetype kFlightIdBytes = 4096;
 [[nodiscard]] QString flightIdOf(QByteArrayView recording);
 
-// Reads a telemetry log, a video with telemetry inside or a video with an .srt file next to it.
+// Reads a telemetry log, a video with telemetry inside or a video with an .srt file next to it. A video
+// without telemetry gives a vehicle that has said nothing.
 // Slow for long flights, so call it from a worker thread.
 [[nodiscard]] LoadedFlight loadFlight(const QString &path, const video::IndexProgress &progress = {});

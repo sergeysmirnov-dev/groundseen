@@ -207,7 +207,7 @@ FocusScope {
     FileDialog {
         id: openDialog
 
-        title: qsTr("Open a flight log or a video with telemetry")
+        title: qsTr("Open a flight log or a video")
         nameFilters: [qsTr("Flights (%1)").arg("*.tlog " + root.videoFiles), qsTr("All files (*)")]
         onAccepted: root.flight.open(selectedFile)
     }
@@ -737,6 +737,20 @@ FocusScope {
                         }
 
                         Pane {
+                            objectName: "onlyVideoNote"
+                            anchors.centerIn: parent
+                            visible: root.flight.onlyVideo && !root.flight.loading && root.flight.errorText === ""
+                            padding: Theme.spacing
+                            width: Math.min(320, map.width - 2 * Theme.spacing)
+
+                            contentItem: Label {
+                                text: qsTr("This video has no telemetry, so nothing can be shown on the map. If there is "
+                                           + "a log of the flight, open it and add the video to it.")
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                        Pane {
                             anchors.centerIn: parent
                             visible: root.flight.loading || root.flight.errorText !== ""
                                 || (!root.flight.loaded && (root.flight.live || !sidePanel.planOpen))
@@ -754,7 +768,7 @@ FocusScope {
                                                : qsTr("Reading the log…"))
                                         : root.flight.errorText !== "" ? root.flight.errorText
                                         : root.flight.live ? qsTr("Waiting for data from a drone on port %1…").arg(root.link.port)
-                                        : qsTr("Open a flight log or connect to a drone")
+                                        : qsTr("Open a flight log or a video, or connect to a drone")
                                     font.pixelSize: Theme.fontNormal
                                     horizontalAlignment: Text.AlignHCenter
                                     wrapMode: Text.Wrap
@@ -800,7 +814,7 @@ FocusScope {
                         video: flightVideo
                         coverage: root.coverage
                         search: hintSearch
-                        SplitView.preferredWidth: parent.width * 0.45
+                        SplitView.preferredWidth: parent.width * (root.flight.onlyVideo ? 0.7 : 0.45)
                         SplitView.minimumWidth: 280
                         onCloseRequested: {
                             open = false

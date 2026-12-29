@@ -85,6 +85,13 @@ public slots:
         return QUrl::fromLocalFile(path);
     }
 
+    // Two seconds, and nothing says where they were filmed.
+    QUrl silentVideo()
+    {
+        const QString path = m_folder.filePath(QStringLiteral("silent.mp4"));
+        return QFile::exists(path) || writeNumberedVideo(path, {}, 40) ? QUrl::fromLocalFile(path) : QUrl();
+    }
+
     // The same flight on the next day.
     QUrl nextFlight()
     {

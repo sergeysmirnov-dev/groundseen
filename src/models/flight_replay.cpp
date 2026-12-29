@@ -230,6 +230,8 @@ void FlightReplay::finishLoading()
 void FlightReplay::showFlight()
 {
     m_range = m_vehicle ? m_vehicle->timeRange().value_or(TimeRange{}) : TimeRange{};
+    if (isOnlyVideo())
+        m_range = {m_flight.video.startUs, m_flight.video.startUs + m_flight.video.index->durationUs};
     m_positionUs = m_range.startUs;
     m_state = m_vehicle ? stateAt(*m_vehicle, m_positionUs) : VehicleState{};
     showData();
@@ -367,7 +369,8 @@ void FlightReplay::makeTexts()
         emit textsChanged();
         return;
     }
-    m_title = QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
+    // Many files do not say when they were made.
+    m_title = isOnlyVideo() ? m_logName : QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
     m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
     emit textsChanged();
 }

@@ -12,6 +12,9 @@ namespace groundseen {
 namespace {
 
 constexpr std::int64_t kTryEveryUs = 100'000;
+constexpr std::int64_t kShortestUs = 200'000;
+constexpr std::int64_t kLongestUs = 1'000'000;
+constexpr double kLargestShift = 1.0 / 3; // between two looks, as a part of the picture
 
 // How far the ground has moved in the picture. The places are near the middle, so that they stay in the
 // picture for a while whatever the camera does.
@@ -34,20 +37,19 @@ double shiftOf(const CameraView &before, const CameraView &after, const Ground &
 
 } // namespace
 
-std::vector<std::int64_t> lookTimes(std::int64_t durationUs, const LookPace &pace, const VideoViewAt &viewAt,
-                                    const Ground &ground)
+std::vector<std::int64_t> lookTimes(std::int64_t durationUs, const VideoViewAt &viewAt, const Ground &ground)
 {
     std::vector<std::int64_t> times;
     std::optional<CameraView> last;
     for (std::int64_t timeUs = 0; timeUs < durationUs; timeUs += kTryEveryUs) {
         if (!times.empty()) {
             const std::int64_t passedUs = timeUs - times.back();
-            if (passedUs < pace.shortestUs)
+            if (passedUs < kShortestUs)
                 continue;
-            if (passedUs < pace.longestUs) {
+            if (passedUs < kLongestUs) {
                 // Too late one try further means now.
                 const auto next = last ? viewAt(timeUs + kTryEveryUs) : std::nullopt;
-                if (!next || shiftOf(*last, *next, ground) <= pace.largestShift)
+                if (!next || shiftOf(*last, *next, ground) <= kLargestShift)
                     continue;
             }
         }

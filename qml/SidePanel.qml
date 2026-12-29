@@ -213,7 +213,8 @@ Rectangle {
                 plan: root.plan
                 search: root.search
                 hasVideo: root.hasVideo
-                hasFlight: root.flight.loaded
+                hasFlight: root.flight.loaded && !root.flight.onlyVideo
+                placesKnown: !root.flight.onlyVideo
                 onHintSelected: index => root.hintSelected(index)
                 onModelRequested: root.modelRequested()
                 onMarkerRequested: root.markerRequested()

@@ -16,6 +16,7 @@ ScrollView {
     required property FlightPlan plan
     required property HintSearch search
     property bool hasVideo: false
+    property bool placesKnown: true
     // A place belongs to a moment of a flight, a line does not.
     required property bool hasFlight
 
@@ -130,6 +131,7 @@ ScrollView {
             objectName: "hintsGroup"
             visible: root.search.available && root.hasVideo
             search: root.search
+            placesKnown: root.placesKnown
             onHintSelected: index => root.hintSelected(index)
             onModelRequested: root.modelRequested()
         }

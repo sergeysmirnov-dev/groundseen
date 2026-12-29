@@ -645,10 +645,6 @@
 <context>
     <name>FlightLoader</name>
     <message>
-        <source>This video has no telemetry inside. Open the log of the flight first and then add the video to it.</source>
-        <translation>В этом видео нет телеметрии. Сначала откройте запись полёта, потом добавьте к ней видео.</translation>
-    </message>
-    <message>
         <source>Cannot open the file: %1</source>
         <translation>Не удалось открыть файл: %1</translation>
     </message>
@@ -1045,10 +1041,10 @@
         <translation>Тщательно</translation>
     </message>
     <message>
-        <source>Looks at each place about twice as often and takes about twice as long.
-What was found before stays.</source>
-        <translation>Каждое место проверяется примерно вдвое чаще, и поиск идёт примерно вдвое дольше.
-Уже найденное останется.</translation>
+        <source>Looks at every picture in full size too: finds more people, above all small ones,
+but takes about five times as long. What was found before stays.</source>
+        <translation>Смотрит каждый кадр ещё и в полном размере: находит больше людей, прежде всего мелких,
+но работает примерно впятеро дольше. Найденное раньше остаётся.</translation>
     </message>
     <message>
         <source>The search will hardly find anyone here: the drone flew too high for this camera, and people are too small in the picture.</source>
@@ -2106,10 +2102,6 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Видео (%1)</translation>
     </message>
     <message>
-        <source>Open a flight log or a video with telemetry</source>
-        <translation>Открыть запись полёта или видео с телеметрией</translation>
-    </message>
-    <message>
         <source>Flights (%1)</source>
         <translation>Полёты (%1)</translation>
     </message>
@@ -2144,6 +2136,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>Models (*.onnx)</source>
         <translation>Модели (*.onnx)</translation>
+    </message>
+    <message>
+        <source>Open a flight log or a video</source>
+        <translation>Открыть запись полёта или видео</translation>
     </message>
     <message>
         <source>Save the plan, the survey area and the markers</source>
@@ -2182,6 +2178,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Земля считается ровной: на склонах ошибка может быть большой</translation>
     </message>
     <message>
+        <source>This video has no telemetry, so nothing can be shown on the map. If there is a log of the flight, open it and add the video to it.</source>
+        <translation>В этом видео нет телеметрии, поэтому на карте показать нечего. Если есть запись полёта, откройте её и добавьте к ней видео.</translation>
+    </message>
+    <message>
         <source>Reading the video, %1%</source>
         <translation>Чтение видео, %1%</translation>
     </message>
@@ -2194,8 +2194,8 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Ожидание данных от дрона, порт %1…</translation>
     </message>
     <message>
-        <source>Open a flight log or connect to a drone</source>
-        <translation>Откройте запись полёта или подключитесь к дрону</translation>
+        <source>Open a flight log or a video, or connect to a drone</source>
+        <translation>Откройте запись полёта или видео либо подключитесь к дрону</translation>
     </message>
     <message>
         <source>Open log…</source>

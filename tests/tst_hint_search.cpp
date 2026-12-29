@@ -27,21 +27,22 @@ struct RedSquare {
     double fromS = 0;
     double untilS = 0;
     int row = 0;
+    int sidePx = kSquarePx;
 };
 
-bool writeVideo(const QString &path, const QList<RedSquare> &squares)
+bool writeVideo(const QString &path, const QList<RedSquare> &squares, bool withTelemetry = true)
 {
-    const VideoWriter::Settings settings{.withKlv = true};
+    const VideoWriter::Settings settings{.withKlv = withTelemetry};
     VideoWriter writer(path, settings);
     for (int number = 0; number < kVideoS * settings.framesPerSecond; ++number) {
         const double timeS = double(number) / settings.framesPerSecond;
-        if (number % 5 == 0 && !writer.addKlv(klvPacketOf(telemetryAt(kStartUs, timeS))))
+        if (withTelemetry && number % 5 == 0 && !writer.addKlv(klvPacketOf(telemetryAt(kStartUs, timeS))))
             return false;
         QImage picture(settings.size, QImage::Format_RGB32);
         picture.fill(QColor(90, 120, 70));
         for (const RedSquare &square : squares) {
             if (timeS >= square.fromS && timeS < square.untilS)
-                QPainter(&picture).fillRect(2 * kSquarePx, square.row * kSquarePx, kSquarePx, kSquarePx, Qt::red);
+                QPainter(&picture).fillRect(2 * kSquarePx, square.row * kSquarePx, square.sidePx, square.sidePx, Qt::red);
         }
         if (!writer.addPicture(picture))
             return false;
@@ -103,6 +104,7 @@ private slots:
     void looksAgainThoroughly();
     void hidesUnsureHints();
     void worksWithoutTheCameraDirection();
+    void worksWithoutTelemetry();
     void explainsABadModel();
     void forgetsAnotherFlight();
 
@@ -279,9 +281,9 @@ void TestHintSearch::framesStayBetweenThePictures()
 
 void TestHintSearch::looksAgainThoroughly()
 {
-    // The second one is there only between two looks at the usual pace.
-    const QString path = m_folder->filePath("short.ts");
-    QVERIFY(writeVideo(path, {{2, 3, 1}, {5.3, 5.8, 1}}));
+    // The second one is too small for the usual search.
+    const QString path = m_folder->filePath("small.ts");
+    QVERIFY(writeVideo(path, {{2, 3, 1}, {5, 6, 1, kSquarePx / 2}}));
     Screen screen;
     QVERIFY(screen.open(path));
     QVERIFY(screen.searchAll());
@@ -295,7 +297,7 @@ void TestHintSearch::looksAgainThoroughly()
     QCOMPARE(screen.search.progress(), 1.0);
     QCOMPARE(screen.search.checkedCount(), 1);
     QCOMPARE(screen.search.uncheckedCount(), 1);
-    QVERIFY(std::abs(screen.search.hints().first().timeS - 5.5) < 0.1);
+    QVERIFY(std::abs(screen.search.hints().first().timeS - 5) < 0.1);
     screen.search.setThorough(false);
     QCOMPARE(screen.search.progress(), 1.0);
 }
@@ -330,6 +332,36 @@ void TestHintSearch::worksWithoutTheCameraDirection()
     screen.search.judge(0, HintSearch::Person);
     QCOMPARE(screen.notes.markers().size(), 1);
     QVERIFY(screen.notes.markers().first().coordinate.isValid());
+}
+
+void TestHintSearch::worksWithoutTelemetry()
+{
+    const QString path = m_folder->filePath("silent.mp4");
+    QVERIFY(writeVideo(path, {{2, 6, 1}, {4, 5, 3}}, false));
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QVERIFY(screen.flight.isOnlyVideo());
+    QVERIFY(screen.searchAll());
+    // One hint for four pictures of the same thing, and another one next to it.
+    QCOMPARE(screen.search.hints().size(), 2);
+    QCOMPARE(screen.search.hints()[0].pictureCount, 4);
+    QCOMPARE(screen.search.hints()[1].pictureCount, 1);
+    QVERIFY(!screen.search.hints()[0].coordinate.isValid());
+
+    // One frame for each at any moment, not one for each picture.
+    for (const auto &[timeS, count] : {std::pair{2.5, 1}, {3.4, 1}, {4.0, 2}, {1.0, 0}, {7.0, 0}}) {
+        screen.flight.seek(timeS);
+        QCOMPARE(screen.search.marks().size(), count);
+    }
+
+    // There is no place for a marker, but the verdict stays.
+    screen.search.judge(0, HintSearch::Person);
+    QCOMPARE(screen.search.checkedCount(), 1);
+    QCOMPARE(screen.notes.markers().size(), 0);
+    Screen again;
+    QVERIFY(again.open(path));
+    QTRY_COMPARE(again.search.checkedCount(), 1);
+    QCOMPARE(again.search.hints().size(), 1);
 }
 
 void TestHintSearch::explainsABadModel()

@@ -309,7 +309,7 @@ Rectangle {
 
         PanelNote {
             objectName: "alignmentNote"
-            visible: root.player.loaded
+            visible: root.player.loaded && !root.flight.onlyVideo
             text: {
                 switch (root.video.alignment) {
                 case FlightVideo.FromTelemetry:
@@ -326,7 +326,7 @@ Rectangle {
             }
         }
         RowLayout {
-            visible: root.player.loaded
+            visible: root.player.loaded && !root.flight.onlyVideo
             spacing: Theme.spacing
 
             Label {
@@ -371,7 +371,7 @@ Rectangle {
             }
             Button {
                 objectName: "saveSeriesButton"
-                visible: root.player.loaded
+                visible: root.player.loaded && !root.flight.onlyVideo
                 focusPolicy: Qt.TabFocus
                 text: qsTr("Pictures for a map…")
                 onClicked: root.saveSeriesRequested()

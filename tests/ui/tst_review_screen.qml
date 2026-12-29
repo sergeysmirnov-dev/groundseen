@@ -978,6 +978,29 @@ Item {
             compare(replay.positionS, 304)
         }
 
+        function test_onlyAVideo() {
+            replay.open(drone.silentVideo())
+            tryCompare(replay, "loading", false)
+            verify(replay.onlyVideo)
+            const panel = findChild(screen, "videoPanel")
+            tryVerify(() => panel.player.loaded)
+            verify(panel.visible)
+            const note = findChild(screen, "onlyVideoNote")
+            verify(note.visible)
+            verify(note.x >= 0 && note.x + note.width <= note.parent.width)
+            verify(note.contentItem.width <= note.availableWidth && note.contentItem.lineCount > 1)
+            verify(!findChild(panel, "alignmentNote").visible)
+            verify(!findChild(panel, "saveSeriesButton").visible)
+            replay.seek(1)
+            tryVerify(() => Math.abs(panel.player.pictureTimeS - 1) < 0.05)
+
+            compare(findChild(panel, "peopleButton").visible, panel.search.available)
+            if (!panel.search.available)
+                return
+            clickItem("peopleButton")
+            verify(findChild(screen, "hintsGroup").visible)
+        }
+
         function test_enlargedPicture() {
             const panel = addVideo()
             const screen = findChild(panel, "videoScreen")

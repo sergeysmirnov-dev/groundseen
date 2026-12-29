@@ -32,6 +32,8 @@ class FlightReplay : public QObject
     Q_PROPERTY(QString errorText READ errorText NOTIFY loadingChanged)
 
     Q_PROPERTY(bool loaded READ isLoaded NOTIFY flightChanged)
+    // A video without telemetry: it can be watched and searched, but nobody knows where it was filmed.
+    Q_PROPERTY(bool onlyVideo READ isOnlyVideo NOTIFY flightChanged)
     Q_PROPERTY(QString title READ title NOTIFY textsChanged)
     Q_PROPERTY(double durationS READ durationS NOTIFY dataChanged)
     Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY dataChanged)
@@ -133,6 +135,7 @@ public:
     QString errorText() const { return m_errorText; }
 
     bool isLoaded() const { return m_vehicle != nullptr; }
+    bool isOnlyVideo() const { return m_vehicle && m_flight.video.index && !m_vehicle->timeRange(); }
     QString title() const { return m_title; }
     QString logName() const { return m_logName; }
     QDateTime startTime() const;

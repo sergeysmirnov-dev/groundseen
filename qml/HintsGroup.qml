@@ -13,6 +13,8 @@ PanelGroup {
     id: root
 
     required property HintSearch search
+    // False for a video without telemetry: there no hint has a place, and the map says so.
+    property bool placesKnown: true
 
     signal hintSelected(int index)
     signal modelRequested()
@@ -90,8 +92,8 @@ PanelGroup {
             id: thoroughHover
         }
         ToolTip.visible: thoroughHover.hovered
-        ToolTip.text: qsTr("Looks at each place about twice as often and takes about twice as long.\n"
-                           + "What was found before stays.")
+        ToolTip.text: qsTr("Looks at every picture in full size too: finds more people, above all small ones,\n"
+                           + "but takes about five times as long. What was found before stays.")
     }
     ProgressBar {
         visible: root.search.running
@@ -197,7 +199,7 @@ PanelGroup {
                         text: hintRow.hint.verdict === HintSearch.Person ? qsTr("Possibly a person")
                             : hintRow.hint.verdict === HintSearch.Clue ? qsTr("A clue")
                             : hintRow.hint.verdict === HintSearch.Mistake ? qsTr("Nothing here")
-                            : hintRow.hint.coordinate.isValid ? ""
+                            : hintRow.hint.coordinate.isValid || !root.placesKnown ? ""
                             : qsTr("Not on the map: the direction of the camera is unknown")
                         color: Theme.textMuted
                         font.pixelSize: Theme.fontSmall

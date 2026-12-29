@@ -41,7 +41,8 @@ class HintSearch : public QObject
     // The part of all videos that has been searched, from 0 to 1.
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY progressChanged)
-    // Looks at more pictures. What was found before stays, together with the verdicts.
+    // Looks at every picture in full size too, for smaller people. What was found before stays, together
+    // with the verdicts.
     Q_PROPERTY(bool thorough READ isThorough WRITE setThorough NOTIFY progressChanged)
 
     // Hints that are less sure are hidden.
@@ -131,6 +132,12 @@ private:
         std::int64_t timeUs = 0; // from the beginning of the video
         std::vector<Found> found;
     };
+    // Where a picture lies on the strip that all pictures of a video form, in widths of a picture.
+    struct Look {
+        std::int64_t timeUs = 0;
+        double right = 0;
+        double down = 0;
+    };
     // What is known about one video.
     struct Searched {
         QString path;
@@ -140,10 +147,12 @@ private:
         std::int64_t untilUs = 0;
         std::int64_t thoroughUntilUs = 0;
         std::vector<SearchedPicture> pictures; // only those with something in them
+        std::vector<Look> looks; // every picture that was searched, in the order of time
     };
     // The worker sends one for every picture.
     struct Step {
         SearchedPicture picture;
+        std::optional<Look> look; // empty when it is known already
         std::int64_t untilUs = 0;
         bool thorough = false;
         QString error;
@@ -178,6 +187,8 @@ private:
     void requestUpdate();
     void load();
     void save();
+    static void addPicture(Searched &searched, const SearchedPicture &picture);
+    static Look lookAt(const Searched &searched, std::int64_t timeUs);
     void searchNext();
     void takeSteps(int begin, int end);
     void finishVideo();

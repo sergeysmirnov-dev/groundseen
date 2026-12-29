@@ -61,6 +61,15 @@ bool readSubtitles(const QString &videoPath, LoadedFlight &flight)
     return false;
 }
 
+// Two videos of one camera begin with the same bytes, but the pictures in the middle are different.
+QString idOfPictures(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || !file.seek(file.size() / 2))
+        return {};
+    return flightIdOf(file.read(kFlightIdBytes));
+}
+
 LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress)
 {
     LoadedFlight flight;
@@ -80,8 +89,9 @@ LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress
         }
         flight.id = flightIdOf(start);
     } else if (!readSubtitles(path, flight)) {
-        flight.error = QCoreApplication::translate(
-            "FlightLoader", "This video has no telemetry inside. Open the log of the flight first and then add the video to it.");
+        flight.video.startUs = flight.video.index->createdUs.value_or(0);
+        flight.store.vehicle(1) = {};
+        flight.id = idOfPictures(path);
     }
     return flight;
 }

@@ -63,8 +63,11 @@ Rectangle {
             }
         }
         Label {
-            text: root.flight.loaded ? qsTr("Flight of %1").arg(root.flight.title) : Application.name
+            text: root.flight.onlyVideo ? root.flight.title
+                : root.flight.loaded ? qsTr("Flight of %1").arg(root.flight.title) : Application.name
             font.pixelSize: Theme.fontNormal
+            elide: Text.ElideMiddle
+            Layout.maximumWidth: 360
         }
         RowLayout {
             visible: root.flight.warningCount > 0
@@ -110,7 +113,7 @@ Rectangle {
         Button {
             focusPolicy: Qt.TabFocus
             text: qsTr("PDF report…")
-            enabled: root.flight.loaded
+            enabled: root.flight.loaded && !root.flight.onlyVideo
             opacity: enabled ? 1 : 0.5
             onClicked: root.reportRequested()
         }

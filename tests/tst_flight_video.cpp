@@ -10,6 +10,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <cmath>
+
 namespace {
 
 constexpr std::int64_t kLogStartUs = 1'778'581'800'000'000; // 12 May 2026, 10:30 UTC
@@ -68,7 +70,7 @@ private slots:
     void theCursorChoosesTheVideo();
     void severalVideosComeBack();
     void damagedVideoDoesNotStopTheOthers();
-    void videoWithoutTelemetryIsNotAFlight();
+    void opensAVideoWithoutTelemetry();
     void readingIsStoppedByAnotherFile();
     void subtitlesNextToTheVideo();
 
@@ -308,11 +310,29 @@ void TestFlightVideo::damagedVideoDoesNotStopTheOthers()
     QTRY_VERIFY(screen.player.isLoaded());
 }
 
-void TestFlightVideo::videoWithoutTelemetryIsNotAFlight()
+void TestFlightVideo::opensAVideoWithoutTelemetry()
 {
     Screen screen;
-    QVERIFY(!screen.open(file("silent.mp4")));
-    QVERIFY(screen.flight.errorText().contains("no telemetry"));
+    QVERIFY(screen.open(file("silent.mp4")));
+    QTRY_VERIFY(screen.player.isLoaded());
+    QVERIFY(screen.flight.isOnlyVideo());
+    QCOMPARE(screen.flight.title(), "silent.mp4");
+    QVERIFY(!screen.flight.flightId().isEmpty());
+    const double lengthS = double(screen.player.index()->durationUs) / 1e6;
+    QCOMPARE(screen.flight.durationS(), lengthS);
+    QCOMPARE(screen.video.startS(), 0.0);
+    QVERIFY(screen.video.isAtCursor());
+    screen.flight.seek(lengthS / 2);
+    QVERIFY(screen.video.isAtCursor());
+
+    QVERIFY(!screen.flight.coordinate().isValid());
+    QVERIFY(screen.flight.track().isEmpty());
+    QVERIFY(screen.flight.events().isEmpty());
+    QVERIFY(!screen.flight.isLinkLost());
+    QVERIFY(std::isnan(screen.flight.altitudeM()));
+
+    QVERIFY(screen.open(m_log));
+    QVERIFY(!screen.flight.isOnlyVideo());
 }
 
 void TestFlightVideo::readingIsStoppedByAnotherFile()
