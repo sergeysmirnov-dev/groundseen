@@ -116,9 +116,9 @@ void FlightNotes::setVideos(const QList<Video> &videos)
 }
 
 void FlightNotes::addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
-                            const QString &note)
+                            const QString &note, MarkerKind kind)
 {
-    addMarkers({{.timeS = timeS, .coordinate = coordinate, .name = name, .note = note}});
+    addMarkers({{.timeS = timeS, .coordinate = coordinate, .name = name, .note = note, .kind = kind}});
 }
 
 void FlightNotes::addMarkers(const QList<MarkerItem> &markers)
@@ -131,7 +131,8 @@ void FlightNotes::addMarkers(const QList<MarkerItem> &markers)
         m_markers.insert(next, {.timeS = marker.timeS,
                                 .coordinate = marker.coordinate,
                                 .name = marker.name.trimmed(),
-                                .note = marker.note.trimmed()});
+                                .note = marker.note.trimmed(),
+                                .kind = marker.kind});
     }
     if (m_markers.size() == countBefore)
         return;
@@ -209,7 +210,8 @@ void FlightNotes::load()
                 m_markers.append({.timeS = timeS,
                                   .coordinate = coordinate,
                                   .name = marker[QLatin1String("name")].toString(),
-                                  .note = marker[QLatin1String("note")].toString()});
+                                  .note = marker[QLatin1String("note")].toString(),
+                                  .kind = std::clamp(marker[QLatin1String("kind")].toInt(), int(Place), int(Clue))});
             }
         }
         std::ranges::stable_sort(m_markers, {}, &MarkerItem::timeS);
@@ -234,7 +236,8 @@ void FlightNotes::save()
         markers.append(QJsonObject{{QStringLiteral("timeS"), marker.timeS},
                                    {QStringLiteral("place"), jsonOf(marker.coordinate)},
                                    {QStringLiteral("name"), marker.name},
-                                   {QStringLiteral("note"), marker.note}});
+                                   {QStringLiteral("note"), marker.note},
+                                   {QStringLiteral("kind"), marker.kind}});
     }
     QJsonArray videos;
     for (const Video &item : std::as_const(m_videos)) {

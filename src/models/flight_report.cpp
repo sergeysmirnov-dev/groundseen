@@ -4,6 +4,7 @@
 #include "models/flight_report.h"
 
 #include "core/geo.h"
+#include "models/flight_notes.h"
 #include "models/number_text.h"
 
 #include <QCoreApplication>
@@ -30,6 +31,7 @@ const QColor kMutedColor(0x68, 0x70, 0x7a);
 const QColor kLineColor(0xc8, 0xcd, 0xd3);
 const QColor kTrackColor(0x17, 0x69, 0xc4);
 const QColor kWarningColor(0xc4, 0x62, 0x00);
+const QColor kFoundColor(0x5b, 0x8c, 0x00); // people and clues from the videos
 
 struct ReportText {
     Q_DECLARE_TR_FUNCTIONS(FlightReport)
@@ -246,12 +248,12 @@ private:
                            Qt::AlignCenter, QString::number(number));
     }
 
-    void drawMarkerSign(const QPointF &center, qsizetype number)
+    void drawMarkerSign(const QPointF &center, qsizetype number, int kind)
     {
         const double radius = kMarkRadius;
         const QRectF area(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius);
         m_painter.setPen(QPen(Qt::white, mm(0.3)));
-        m_painter.setBrush(kTrackColor);
+        m_painter.setBrush(kind == FlightNotes::Place ? kTrackColor : kFoundColor);
         m_painter.drawRect(area);
         m_painter.setBrush(Qt::NoBrush);
         setFont(7, Qt::white, true);
@@ -299,7 +301,7 @@ private:
             drawMark(center, i + 1, event.warning);
         }
         for (qsizetype i = 0; i < m_report.markers.size(); ++i)
-            drawMarkerSign(map.toPage(m_report.markers[i].coordinate), i + 1);
+            drawMarkerSign(map.toPage(m_report.markers[i].coordinate), i + 1, m_report.markers[i].kind);
         drawScaleBar(frame, map.dotsPerMeter());
     }
 
@@ -473,7 +475,8 @@ private:
                                  .arg(marker.coordinate.longitude(), 0, 'f', 6);
             if (!marker.note.isEmpty())
                 detail += QLatin1Char('\n') + marker.note;
-            drawRow(marker.timeS, name, detail, [&](const QPointF &center) { drawMarkerSign(center, i + 1); });
+            drawRow(marker.timeS, name, detail,
+                    [&](const QPointF &center) { drawMarkerSign(center, i + 1, marker.kind); });
         }
     }
 

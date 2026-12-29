@@ -166,7 +166,7 @@ void TestFlightNotes::markersAreSortedAndSaved()
         FlightNotes notes;
         notes.setFlight(&replay);
         QVERIFY(openAndWait(replay, kSurveyFlight));
-        notes.addMarker(kSite[1], 300, "Later", "");
+        notes.addMarker(kSite[1], 300, "Later", "", FlightNotes::Clue);
         notes.addMarker(kSite[0], 60.5, "  Крыша ", "Line 1\nLine 2");
         notes.addMarker(QGeoCoordinate(), 60, "No place", "");
         notes.addMarker(kSite[0], qQNaN(), "No time", "");
@@ -181,7 +181,9 @@ void TestFlightNotes::markersAreSortedAndSaved()
     QCOMPARE(markers[0].note, "Line 1\nLine 2");
     QCOMPARE(markers[0].timeS, 60.5);
     QCOMPARE(markers[0].coordinate, kSite[0]);
+    QCOMPARE(markers[0].kind, int(FlightNotes::Place));
     QCOMPARE(markers[1].name, "Later");
+    QCOMPARE(markers[1].kind, int(FlightNotes::Clue));
 }
 
 void TestFlightNotes::markersCanBeChangedAndRemoved()

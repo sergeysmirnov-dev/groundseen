@@ -53,6 +53,13 @@ public:
     };
     Q_ENUM(Filming)
 
+    enum MarkerKind {
+        Place,  // put on the map by the user
+        Person, // found in a video by the program and confirmed by the user
+        Clue,   // the same, but a thing
+    };
+    Q_ENUM(MarkerKind)
+
     // A video that belongs to the flight, see FlightVideo.
     struct Video {
         QString path;
@@ -77,7 +84,7 @@ public:
     explicit FlightNotes(QObject *parent = nullptr);
 
     Q_INVOKABLE void addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
-                               const QString &note);
+                               const QString &note, MarkerKind kind = Place);
     Q_INVOKABLE void changeMarker(int index, const QString &name, const QString &note);
     Q_INVOKABLE void removeMarker(int index);
 

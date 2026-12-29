@@ -82,12 +82,14 @@ struct MarkerItem {
     Q_PROPERTY(QGeoCoordinate coordinate MEMBER coordinate)
     Q_PROPERTY(QString name MEMBER name)
     Q_PROPERTY(QString note MEMBER note)
+    Q_PROPERTY(int kind MEMBER kind)
 
 public:
     double timeS = 0;
     QGeoCoordinate coordinate;
     QString name;
     QString note;
+    int kind = 0; // FlightNotes::MarkerKind
 };
 
 // A place that the user clicked on the map.

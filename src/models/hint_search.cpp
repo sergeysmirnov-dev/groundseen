@@ -407,7 +407,8 @@ void HintSearch::judge(int index, Verdict verdict)
         QString note = tr("Found in the video, %1%").arg(item.percent);
         if (!item.coordinate.isValid())
             note += ' ' + tr("This is the place of the drone: the direction of the camera is unknown.");
-        notes.addMarker(coordinate, item.timeS, verdict == Person ? tr("Possibly a person") : tr("A clue"), note);
+        notes.addMarker(coordinate, item.timeS, verdict == Person ? tr("Possibly a person") : tr("A clue"), note,
+                        verdict == Person ? FlightNotes::Person : FlightNotes::Clue);
     }
     m_unsaved = true;
     updateHints();

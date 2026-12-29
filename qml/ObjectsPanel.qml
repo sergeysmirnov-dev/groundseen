@@ -73,7 +73,7 @@ ScrollView {
             Item {
                 id: signPlace
 
-                implicitWidth: 24
+                implicitWidth: Math.max(24, childrenRect.width)
                 implicitHeight: 22
                 Layout.alignment: Qt.AlignTop
             }
@@ -187,19 +187,9 @@ ScrollView {
                     details: Theme.clock(modelData.timeS) + (modelData.note !== "" ? " · " + modelData.note : "")
                     onClicked: root.markerSelected(index)
 
-                    sign: Rectangle {
-                        width: 20
-                        height: 20
-                        radius: 3
-                        color: Theme.accent
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: markerRow.index + 1
-                            color: Theme.background
-                            font.pixelSize: 12
-                            font.bold: true
-                        }
+                    sign: MarkerSign {
+                        kind: markerRow.modelData.kind
+                        label: markerRow.index + 1
                     }
                     actions: Menu {
                         width: 260

@@ -925,6 +925,7 @@ Item {
             tryCompare(list, "count", 0)
             compare(flightNotes.markers.length, 1)
             compare(flightNotes.markers[0].name, "A clue")
+            tryVerify(() => findChild(map, "placeSign")?.found ?? false)
 
             clickItem("showCheckedBox")
             tryCompare(list, "count", 1)

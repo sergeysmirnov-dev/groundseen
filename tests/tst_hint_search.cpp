@@ -180,6 +180,7 @@ void TestHintSearch::makesMarkersOfTheVerdicts()
     QCOMPARE(screen.search.checkedCount(), 1);
     QCOMPARE(screen.notes.markers().size(), 1);
     QCOMPARE(screen.notes.markers().first().name, QString("A clue"));
+    QCOMPARE(screen.notes.markers().first().kind, int(FlightNotes::Clue));
     QCOMPARE(screen.notes.markers().first().coordinate, first.coordinate);
     QCOMPARE(screen.notes.markers().first().timeS, first.timeS);
 

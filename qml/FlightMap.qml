@@ -491,24 +491,15 @@ BaseMap {
             coordinate: hint.coordinate
             // A checked one is a marker or a mistake.
             visible: root.hintsVisible && coordinate.isValid && hint.verdict === HintSearch.Unchecked
-            anchorPoint: Qt.point(11, 11)
+            anchorPoint: Qt.point(hintSign.width / 2, hintSign.height / 2)
 
-            sourceItem: Rectangle {
+            sourceItem: MarkerSign {
+                id: hintSign
+
                 objectName: "hintSign"
-                width: 22
-                height: 22
-                radius: 11
-                color: Theme.hint
-                border.color: Theme.background
-                border.width: 2
+                kind: FlightNotes.Person
+                label: "?"
 
-                Text {
-                    anchors.centerIn: parent
-                    text: "?"
-                    color: Theme.background
-                    font.pixelSize: 13
-                    font.bold: true
-                }
                 HoverHandler {
                     id: hintHover
                     cursorShape: Qt.PointingHandCursor
@@ -535,29 +526,20 @@ BaseMap {
 
             coordinate: modelData.coordinate
             visible: root.placesVisible
-            anchorPoint: Qt.point(11, 11)
+            anchorPoint: Qt.point(placeSign.width / 2, placeSign.height / 2)
             z: 1
 
             // The item is as small as the sign: the name must not take clicks from the map.
             sourceItem: Item {
-                width: 22
-                height: 22
+                width: placeSign.width
+                height: placeSign.height
 
-                Rectangle {
+                MarkerSign {
+                    id: placeSign
+
                     objectName: "placeSign"
-                    anchors.fill: parent
-                    radius: 3
-                    color: Theme.accent
-                    border.color: Theme.background
-                    border.width: 2
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: placeMarker.index + 1
-                        color: Theme.background
-                        font.pixelSize: 12
-                        font.bold: true
-                    }
+                    kind: placeMarker.modelData.kind
+                    label: placeMarker.index + 1
                 }
                 MapLabel {
                     objectName: "placeName"
