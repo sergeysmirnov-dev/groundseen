@@ -63,6 +63,15 @@ Item {
         language: speech
     }
 
+    Component {
+        id: newCoveragePanel
+
+        CoveragePanel {
+            flight: replay
+            coverage: coverageCheck
+        }
+    }
+
     Window {
         id: otherWindow
 
@@ -188,6 +197,7 @@ Item {
             const eventTitle = replay.events[0].title
             const phaseName = replay.phases[0].name
             const flightTitle = replay.title
+            coverageCheck.imageWidthPx = 1000
             for (const item of ["russianItem", "englishItem"]) {
                 mouseClick(findChild(screen, "menuButton"))
                 tryVerify(() => findChild(screen.Overlay.overlay, item)?.width > 0)
@@ -196,11 +206,13 @@ Item {
                 compare(speech.code, russian ? "ru" : "en")
                 compare(findChild(screen, "mapButton").text, russian ? "Карта…" : "Map…")
                 compare(findChild(screen, "detailBox").displayText, russian ? "5,0" : "5.0")
+                compare(findChild(screen, "sizeBox").editText, "1000 x 2160")
                 compare(replay.events[0].title === eventTitle, !russian)
                 compare(replay.phases[0].name === phaseName, !russian)
                 compare(replay.title === flightTitle, !russian)
                 tryVerify(() => !findChild(screen.Overlay.overlay, item)?.visible)
             }
+            coverageCheck.imageWidthPx = 3840
             keyClick(Qt.Key_Space)
             verify(replay.playing)
         }
@@ -584,6 +596,16 @@ Item {
             verify(!coverageCheck.place.coordinate.isValid)
         }
 
+        function test_savedSizeIsShown() {
+            for (const width of [3840, 1000, 1920]) {
+                coverageCheck.imageWidthPx = width
+                const panel = createTemporaryObject(newCoveragePanel, screen, { width: 300, height: 600 })
+                waitForPolish(screen.Window.window)
+                compare(findChild(panel, "sizeBox").editText, width + " x 2160")
+            }
+            coverageCheck.imageWidthPx = 3840
+        }
+
         function test_photosCountInsteadOfVideo() {
             openCoverageTab()
             const box = findChild(screen, "filmingBox")
@@ -593,7 +615,7 @@ Item {
             tryVerify(() => box.visible)
             compare(box.currentIndex, 0)
             verify(box.currentText.startsWith("Only the photos: "))
-            verify(findChild(screen, "sizeBox").model.includes("6000 x 4000"))
+            compare(findChild(screen, "sizeBox").editText, "3840 x 2160")
             tryCompare(coverageCheck, "busy", false)
             clickMap(0, -100)
             const heading = findChild(screen, "momentHeading")
@@ -776,8 +798,7 @@ Item {
             keyClick(Qt.Key_Return)
             compare(coverageCheck.imageWidthPx, 1920)
             compare(coverageCheck.imageHeightPx, 1080)
-            size.editText = "nonsense"
-            size.applyText()
+            size.applyText("nonsense")
             compare(coverageCheck.imageWidthPx, 1920)
             compare(size.editText, "1920 x 1080")
             coverageCheck.imageWidthPx = 3840

@@ -33,6 +33,8 @@ What changed for the user in each version. The latest version is at the top.
 ### Fixed
 
 - Charts are drawn many times faster.
+- The field with the size of the video shows the size in use. After a restart or a change of the language it could show
+  another one.
 
 ## 0.2.0
 

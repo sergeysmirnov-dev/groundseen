@@ -151,12 +151,16 @@ ScrollView {
         ComboBox {
             id: sizeBox
 
-            function applyText() {
-                const size = editText.match(/^\s*(\d{2,5})\D+(\d{2,5})\s*$/)
+            function applyText(text) {
+                const size = text.match(/^\s*(\d{2,5})\D+(\d{2,5})\s*$/)
                 if (size) {
                     root.coverage.imageWidthPx = Number(size[1])
                     root.coverage.imageHeightPx = Number(size[2])
                 }
+                showSize()
+            }
+
+            function showSize() {
                 editText = Qt.binding(() => sizeText)
             }
 
@@ -164,19 +168,21 @@ ScrollView {
 
             objectName: "sizeBox"
             editable: true
-            model: root.onlyPhotos ? ["8192 x 5460", "6000 x 4000", "5472 x 3648", "4000 x 3000", "640 x 512"]
-                                   : ["3840 x 2160", "2720 x 1530", "1920 x 1080", "1280 x 720", "640 x 512"]
+            model: ["8192 x 5460", "6000 x 4000", "5472 x 3648", "4000 x 3000", "3840 x 2160", "2720 x 1530",
+                    "1920 x 1080", "1280 x 720", "640 x 512"]
+            currentIndex: model.indexOf(sizeText)
             editText: sizeText
+            // A ComboBox also puts the text of its current row here by itself, for example when the language changes.
+            onEditTextChanged: if (!activeFocus && editText !== sizeText) showSize()
             onActivated: index => {
-                editText = textAt(index)
-                applyText()
+                applyText(textAt(index))
                 root.editingFinished()
             }
             onAccepted: {
-                applyText()
+                applyText(editText)
                 root.editingFinished()
             }
-            onActiveFocusChanged: if (!activeFocus) applyText()
+            onActiveFocusChanged: if (!activeFocus) applyText(editText)
             Layout.fillWidth: true
         }
 
