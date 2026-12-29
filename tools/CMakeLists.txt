@@ -16,3 +16,6 @@ target_link_libraries(video_writer
 # Only for a demonstration, so it is built on request: cmake --build --preset local-release --target make_video
 qt_add_executable(make_video EXCLUDE_FROM_ALL make_video.cpp)
 target_link_libraries(make_video PRIVATE groundseen_models video_writer groundseen_warnings)
+
+qt_add_executable(measure_hints EXCLUDE_FROM_ALL measure_hints.cpp)
+target_link_libraries(measure_hints PRIVATE groundseen_hints Qt6::Gui groundseen_warnings)

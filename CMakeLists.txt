@@ -13,6 +13,14 @@ find_package(Qt6 6.12 REQUIRED COMPONENTS Gui LinguistTools Location Multimedia 
     Positioning Qml Quick QuickTest Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
+option(GROUNDSEEN_PERSON_HINTS "Search for people in video. Needs ONNX Runtime, see onnxruntime_DIR" ON)
+if(GROUNDSEEN_PERSON_HINTS)
+    find_package(onnxruntime 1.32 CONFIG QUIET)
+    if(NOT onnxruntime_FOUND)
+        message(STATUS "ONNX Runtime is not found: the program will not search for people")
+    endif()
+endif()
+
 # Link to this target to compile our own code with warnings enabled.
 add_library(groundseen_warnings INTERFACE)
 if(MSVC)

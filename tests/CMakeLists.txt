@@ -25,6 +25,7 @@ groundseen_add_test(tst_camera_view groundseen_coverage)
 groundseen_add_test(tst_coverage groundseen_coverage)
 groundseen_add_test(tst_site_route groundseen_coverage)
 groundseen_add_test(tst_hints groundseen_hints)
+groundseen_add_test(tst_person_finder groundseen_hints Qt6::Gui)
 groundseen_add_test(tst_track_coloring groundseen_analysis)
 groundseen_add_test(tst_link_quality groundseen_core)
 groundseen_add_test(tst_chart_series groundseen_core)
@@ -73,7 +74,7 @@ if(WIN32)
         ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:${font_dir}")
 endif()
 
-foreach(name tst_tlog_reader tst_video_file tst_flight_video tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
+foreach(name tst_tlog_reader tst_person_finder tst_video_file tst_flight_video tst_flight_replay tst_flight_report tst_flight_notes tst_coverage_check
         tst_added_flights tst_map_options tst_live_link tst_flight_alerts tst_plan_comparison tst_plan_files tst_route_heights
         tst_review_screen)
     target_compile_definitions(${name} PRIVATE

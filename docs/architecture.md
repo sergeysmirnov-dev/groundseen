@@ -45,7 +45,7 @@ It is one application built from static libraries. Dependencies point one way, t
 | `src/sources` | Reading log files and the subtitles of DJI drones, UDP link with recording | `mavlink`, generated MAVLink headers, Qt Network |
 | `src/analysis` | Rules that find events, comparison of a flight with its route, height of a route above the ground, steps for the track color | `core` |
 | `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place; a route over a site or over its gaps | `core` |
-| `src/hints` | Preparation for search hints: cutting a frame into tiles, joining findings of one person by the place on the ground | `core`, `coverage` |
+| `src/hints` | Search for people in pictures: cutting a frame into tiles, asking a model through ONNX Runtime, joining findings of one person by the place on the ground | `core`, `coverage` |
 | `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
 | `src/video` | The exact picture of a video file for any moment, data tracks as they are; later also a stream | Qt Multimedia, FFmpeg |
 | `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, `klv`, `video`, Qt |
