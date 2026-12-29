@@ -14,6 +14,8 @@ Rectangle {
     required property FlightReplay flight
     // Rows of the video that belongs to the flight.
     property list<timelineSpan> videoSpans
+    // Places where there may be a person.
+    property list<hintItem> hints
     property bool allCharts: false
 
     color: Theme.panel
@@ -190,6 +192,8 @@ Rectangle {
                     visible: root.allCharts
                 }
                 SpanRow {
+                    id: videoRow
+
                     objectName: "videoRow"
                     spans: root.videoSpans
                     barColor: Theme.film
@@ -255,6 +259,22 @@ Rectangle {
                     width: 2
                     height: plot.height - y - timeMarks.height
                     color: modelData.warning ? Theme.warning : Theme.textMuted
+                }
+            }
+
+            Repeater {
+                objectName: "hintTicks"
+                model: videoRow.visible ? root.hints : []
+
+                Rectangle {
+                    required property hintItem modelData
+
+                    x: plot.xAt(modelData.timeS) - 3
+                    y: videoRow.y
+                    width: 6
+                    height: videoRow.height
+                    color: Theme.hint
+                    border.color: Theme.background
                 }
             }
 

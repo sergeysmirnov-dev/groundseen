@@ -18,6 +18,9 @@ FocusScope {
     required property LiveLink link
     required property MapOptions mapOptions
     required property Language language
+    // Kept in the settings.
+    property alias peopleModel: hintSearch.modelPath
+    property alias leastHintPercent: hintSearch.leastPercent
 
     // The map moves with a live drone until the user moves it by hand.
     property bool mapFollows: true
@@ -88,6 +91,14 @@ FocusScope {
         coverage.selectPlace(marker.coordinate)
     }
 
+    function showHint(index: int) {
+        const hint = hintSearch.hints[index]
+        videoPanel.open = true
+        showMoment(hint.timeS, hint.coordinate)
+        if (hint.coordinate.isValid)
+            coverage.selectPlace(hint.coordinate)
+    }
+
     function addMarkerHere() {
         const place = coverage.place
         // A place that this flight never filmed gets the moment on the screen.
@@ -130,6 +141,21 @@ FocusScope {
         target: root.coverage
         property: "videoSpans"
         value: flightVideo.spans
+    }
+
+    HintSearch {
+        id: hintSearch
+
+        video: flightVideo
+        coverage: root.coverage
+    }
+
+    FileDialog {
+        id: modelDialog
+
+        title: qsTr("Choose the model that finds people")
+        nameFilters: [qsTr("Models (*.onnx)"), qsTr("All files (*)")]
+        onAccepted: hintSearch.modelPath = hintSearch.pathOf(selectedFile)
     }
 
     PictureExport {
@@ -445,6 +471,8 @@ FocusScope {
                 flight: root.flight
                 coverage: root.coverage
                 plan: root.plan
+                search: hintSearch
+                hasVideo: flightVideo.any
                 Layout.fillHeight: true
                 onEventSelected: index => root.showEvent(index)
                 onEditingFinished: root.takeFocus()
@@ -454,6 +482,8 @@ FocusScope {
                     map.showCoordinate(coordinate)
                     root.coverage.selectPlace(coordinate)
                 }
+                onHintSelected: index => root.showHint(index)
+                onModelRequested: modelDialog.open()
                 onMarkerSelected: index => root.showMarker(index)
                 onMarkerEditRequested: index => markerDialog.edit(index)
                 onOutlineRequested: {
@@ -534,6 +564,8 @@ FocusScope {
                         trackVisible: root.mapOptions.trackVisible
                         markersVisible: root.mapOptions.eventsVisible
                         placesVisible: root.mapOptions.markersVisible
+                        hints: hintSearch.hints
+                        hintsVisible: root.mapOptions.hintsVisible
                         coverageVisible: root.mapOptions.coverageVisible
                         videoZone: root.coverage.videoZone
                         videoTracks: flightVideo.tracks
@@ -546,6 +578,7 @@ FocusScope {
                         maximumTileZoom: root.mapOptions.maximumZoom
                         attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
                         onMarkerClicked: index => root.seekOnly(root.flight.events[index].timeS)
+                        onHintClicked: index => root.showHint(index)
                         onPlaceMarkerClicked: index => {
                             const marker = root.coverage.notes.markers[index]
                             root.seekOnly(marker.timeS)
@@ -763,6 +796,7 @@ FocusScope {
                         flight: root.flight
                         video: flightVideo
                         coverage: root.coverage
+                        search: hintSearch
                         SplitView.preferredWidth: parent.width * 0.45
                         SplitView.minimumWidth: 280
                         onCloseRequested: {
@@ -777,6 +811,7 @@ FocusScope {
                             pictureDialog.open()
                         }
                         onSaveSeriesRequested: picturesDialog.ask()
+                        onSearchRequested: sidePanel.showObjects()
                         onEditingFinished: root.takeFocus()
                     }
                 }
@@ -795,6 +830,7 @@ FocusScope {
         Timeline {
             flight: root.flight
             videoSpans: flightVideo.spans
+            hints: hintSearch.hints
             Layout.fillWidth: true
         }
     }

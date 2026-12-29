@@ -18,6 +18,8 @@ Rectangle {
     required property PlanExchange exchange
     required property PlanComparison comparison
     required property RouteHeights heights
+    required property HintSearch search
+    property bool hasVideo: false
     required property bool connected
     property string fileText: ""
 
@@ -29,6 +31,8 @@ Rectangle {
     signal outlineRequested()
     signal editingFinished()
     signal markerSelected(int index)
+    signal hintSelected(int index)
+    signal modelRequested()
     signal markerEditRequested(int index)
     signal planOpened()
     signal routeRequested()
@@ -52,6 +56,10 @@ Rectangle {
 
     function showPlan() {
         tabs.currentIndex = 3
+    }
+
+    function showObjects() {
+        tabs.currentIndex = 2
     }
 
     // The groups of a tab lie on it.
@@ -203,7 +211,11 @@ Rectangle {
             ObjectsPanel {
                 notes: root.coverage.notes
                 plan: root.plan
+                search: root.search
+                hasVideo: root.hasVideo
                 hasFlight: root.flight.loaded
+                onHintSelected: index => root.hintSelected(index)
+                onModelRequested: root.modelRequested()
                 onMarkerRequested: root.markerRequested()
                 onMarkerSelected: index => root.markerSelected(index)
                 onMarkerEditRequested: index => root.markerEditRequested(index)

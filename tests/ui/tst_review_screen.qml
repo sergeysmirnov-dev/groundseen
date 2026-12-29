@@ -884,6 +884,59 @@ Item {
             return panel
         }
 
+        function test_peopleInTheVideo() {
+            const panel = findChild(screen, "videoPanel")
+            if (!panel.search.available)
+                skip("Built without ONNX Runtime.")
+            panel.video.open(drone.videoWithSquare())
+            tryVerify(() => panel.player.loaded)
+            waitUntilArranged(panel)
+            clickItem("peopleButton")
+            const group = findChild(screen, "hintsGroup")
+            verify(group.visible)
+            panel.search.modelPath = "missing.onnx"
+            verify(findChild(group, "chooseModelButton").visible)
+            verify(!findChild(group, "searchPeopleButton").visible)
+
+            panel.search.modelPath = panel.search.pathOf(drone.redFinder())
+            clickItem("searchPeopleButton")
+            tryCompare(panel.search, "running", false, 20000)
+            compare(panel.search.errorText, "")
+            compare(findChild(group, "searchState").text, "The whole video has been searched.")
+            const list = findChild(group, "hintList")
+            compare(list.count, 1)
+            const row = list.itemAt(0)
+            tryCompare(findChild(row, "hintPicture"), "status", Image.Ready)
+            compare(findChild(screen, "hintTicks").count, 1)
+            const map = findChild(screen, "flightMap")
+            tryVerify(() => findChild(map, "hintSign"))
+
+            waitUntilArranged(row)
+            mouseClick(row, 5, 5)
+            fuzzyCompare(replay.positionS, 302, 0.1)
+            const marks = findChild(panel, "hintMarks")
+            compare(marks.count, 1)
+            verify(marks.itemAt(0).visible)
+            verify(coverageCheck.place.coordinate.isValid)
+
+            const button = findChild(row, "verdictButton" + HintSearch.Clue)
+            scrollTo(button)
+            mouseClick(button)
+            tryCompare(list, "count", 0)
+            compare(flightNotes.markers.length, 1)
+            compare(flightNotes.markers[0].name, "A clue")
+
+            clickItem("showCheckedBox")
+            tryCompare(list, "count", 1)
+            const back = findChild(list.itemAt(0), "verdictButton" + HintSearch.Unchecked)
+            waitUntilArranged(back)
+            scrollTo(back)
+            mouseClick(back)
+            tryVerify(() => flightNotes.markers.length === 0)
+            panel.search.showChecked = false
+            panel.search.modelPath = ""
+        }
+
         function test_videoNextToTheMap() {
             const button = findChild(screen, "videoButton")
             compare(button.text, "Add video…")

@@ -86,6 +86,12 @@ Popup {
                 onToggled: root.options.cameraFrameVisible = checked
             }
             Layer {
+                visible: root.hasVideo
+                text: qsTr("Possible people")
+                checked: root.options.hintsVisible
+                onToggled: root.options.hintsVisible = checked
+            }
+            Layer {
                 text: qsTr("Plan")
                 checked: root.options.planVisible
                 onToggled: root.options.planVisible = checked

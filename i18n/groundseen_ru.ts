@@ -658,6 +658,13 @@
     </message>
 </context>
 <context>
+    <name>FlightMap</name>
+    <message>
+        <source>Possibly a person, %1%</source>
+        <translation>Возможно, человек, %1%</translation>
+    </message>
+</context>
+<context>
     <name>FlightNotes</name>
     <message>
         <source>The notes for this flight could not be read.</source>
@@ -941,6 +948,158 @@
     </message>
 </context>
 <context>
+    <name>HintSearch</name>
+    <message>
+        <source>The model cannot be used: %1</source>
+        <translation>Модель не подходит: %1</translation>
+    </message>
+    <message>
+        <source>The video is damaged.</source>
+        <translation>Видео повреждено.</translation>
+    </message>
+    <message>
+        <source>Found in the video, %1%</source>
+        <translation>Найдено на видео, %1%</translation>
+    </message>
+    <message>
+        <source>This is the place of the drone: the direction of the camera is unknown.</source>
+        <translation>Здесь был дрон: неизвестно, куда смотрела камера.</translation>
+    </message>
+    <message>
+        <source>Possibly a person</source>
+        <translation>Возможно, человек</translation>
+    </message>
+    <message>
+        <source>A clue</source>
+        <translation>Зацепка</translation>
+    </message>
+    <message>
+        <source>The hints for this flight could not be read. Search again.</source>
+        <translation>Подсказки этого полёта не удалось прочитать. Запустите поиск снова.</translation>
+    </message>
+    <message>
+        <source>The hints could not be saved: %1</source>
+        <translation>Подсказки не удалось сохранить: %1</translation>
+    </message>
+</context>
+<context>
+    <name>HintsGroup</name>
+    <message>
+        <source>People in the video</source>
+        <translation>Люди на видео</translation>
+    </message>
+    <message>
+        <source>Not checked yet: %1</source>
+        <translation>Ещё не проверено: %1</translation>
+    </message>
+    <message>
+        <source>These are only hints. No hint does not mean that nobody is there.</source>
+        <translation>Это только подсказки. Если подсказки нет, это не значит, что людей нет.</translation>
+    </message>
+    <message>
+        <source>The search needs a model: RF-DETR Nano as an ONNX file. It works on this computer, the pictures are not sent anywhere.</source>
+        <translation>Для поиска нужна модель: RF-DETR Nano, файл ONNX. Она работает на этом компьютере, кадры никуда не отправляются.</translation>
+    </message>
+    <message>
+        <source>Choose the model file…</source>
+        <translation>Выбрать файл модели…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Стоп</translation>
+    </message>
+    <message>
+        <source>Go on</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Искать</translation>
+    </message>
+    <message>
+        <source>Searched: %1%</source>
+        <translation>Просмотрено: %1%</translation>
+    </message>
+    <message>
+        <source>The whole video has been searched.</source>
+        <translation>Всё видео просмотрено.</translation>
+    </message>
+    <message>
+        <source>Stopped at %1%</source>
+        <translation>Остановлено на %1%</translation>
+    </message>
+    <message>
+        <source>One picture of each second</source>
+        <translation>По одному кадру из каждой секунды</translation>
+    </message>
+    <message>
+        <source>In %1% of the video a person is smaller than 20 pixels. Do not expect hints there.</source>
+        <translation>На %1% видео человек меньше 20 точек. Подсказок там не ждите.</translation>
+    </message>
+    <message>
+        <source>Show hints from %1%</source>
+        <translation>Показывать подсказки от %1%</translation>
+    </message>
+    <message>
+        <source>How sure the model is. This is not a probability.
+Lower: fewer people are missed, more hints are wrong.</source>
+        <translation>Насколько уверена модель. Это не вероятность.
+Ниже: меньше пропущенных людей, больше ложных подсказок.</translation>
+    </message>
+    <message>
+        <source>%1, %2% sure</source>
+        <translation>%1, уверенность %2%</translation>
+    </message>
+    <message>
+        <source>Possibly a person</source>
+        <translation>Возможно, человек</translation>
+    </message>
+    <message>
+        <source>A clue</source>
+        <translation>Зацепка</translation>
+    </message>
+    <message>
+        <source>Nothing here</source>
+        <translation>Здесь ничего нет</translation>
+    </message>
+    <message>
+        <source>Not on the map: the direction of the camera is unknown</source>
+        <translation>Не на карте: неизвестно, куда смотрела камера</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Человек</translation>
+    </message>
+    <message>
+        <source>Clue</source>
+        <translation>Зацепка</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Ничего</translation>
+    </message>
+    <message>
+        <source>Take back</source>
+        <translation>Вернуть</translation>
+    </message>
+    <message>
+        <source>All hints are checked.</source>
+        <translation>Все подсказки проверены.</translation>
+    </message>
+    <message>
+        <source>Nothing that looks like a person.</source>
+        <translation>Ничего похожего на человека.</translation>
+    </message>
+    <message>
+        <source>Only the surest ones are shown, %1 of %2.</source>
+        <translation>Показаны только самые уверенные, %1 из %2.</translation>
+    </message>
+    <message>
+        <source>Show checked ones: %1</source>
+        <translation>Показать проверенные: %1</translation>
+    </message>
+</context>
+<context>
     <name>LimitsDialog</name>
     <message>
         <source>Limits for events</source>
@@ -1006,6 +1165,10 @@
     <message>
         <source>Camera frame</source>
         <translation>Кадр камеры</translation>
+    </message>
+    <message>
+        <source>Possible people</source>
+        <translation>Возможно, люди</translation>
     </message>
     <message>
         <source>Plan</source>
@@ -1949,6 +2112,14 @@
         <translation>Добавить полёты над тем же участком</translation>
     </message>
     <message>
+        <source>Choose the model that finds people</source>
+        <translation>Выберите модель для поиска людей</translation>
+    </message>
+    <message>
+        <source>Models (*.onnx)</source>
+        <translation>Модели (*.onnx)</translation>
+    </message>
+    <message>
         <source>Save the plan, the survey area and the markers</source>
         <translation>Сохранить план, участок съёмки и метки</translation>
     </message>
@@ -2332,6 +2503,10 @@
         <translation>Закрыть</translation>
     </message>
     <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
         <source>Reading the video, %1%</source>
         <translation>Чтение видео, %1%</translation>
     </message>
@@ -2374,6 +2549,10 @@
     <message>
         <source>Pictures for a map…</source>
         <translation>Кадры для карты…</translation>
+    </message>
+    <message>
+        <source>Search for people…</source>
+        <translation>Искать людей…</translation>
     </message>
     <message>
         <source>Add video…</source>

@@ -36,12 +36,15 @@ BaseMap {
     property var place: QtPositioning.coordinate()
     // Marked by the user: objects with "coordinate" and "name".
     property alias places: placeView.model
+    // Where there may be a person: objects with "coordinate", "percent" and "verdict".
+    property list<hintItem> hints
 
     property bool trackVisible: true
     property bool markersVisible: true
     property bool coverageVisible: true
     property bool cameraFrameVisible: true
     property bool placesVisible: true
+    property bool hintsVisible: true
 
     // The plan of the next flight.
     property var routePath: []
@@ -66,6 +69,7 @@ BaseMap {
     signal markerClicked(int index)
     signal placeClicked(var coordinate)
     signal placeMarkerClicked(int index)
+    signal hintClicked(int index)
     signal outlineFinished(int drawing, var corners, bool closed)
     signal markerPlaced(var coordinate)
     signal routePointMoved(int index, var coordinate)
@@ -472,6 +476,55 @@ BaseMap {
     }
 
     MapItemView {
+        id: hintView
+
+        // A number, not the list: signs must not be made anew while the search goes on.
+        model: root.hints.length
+
+        delegate: MapQuickItem {
+            id: hintMarker
+
+            required property int index
+            property hintItem noHint
+            readonly property hintItem hint: root.hints[index] ?? noHint
+
+            coordinate: hint.coordinate
+            // A checked one is a marker or a mistake.
+            visible: root.hintsVisible && coordinate.isValid && hint.verdict === HintSearch.Unchecked
+            anchorPoint: Qt.point(11, 11)
+
+            sourceItem: Rectangle {
+                objectName: "hintSign"
+                width: 22
+                height: 22
+                radius: 11
+                color: Theme.hint
+                border.color: Theme.background
+                border.width: 2
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "?"
+                    color: Theme.background
+                    font.pixelSize: 13
+                    font.bold: true
+                }
+                HoverHandler {
+                    id: hintHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    enabled: !root.outlining
+                    onTapped: root.hintClicked(hintMarker.index)
+                }
+                ToolTip.visible: hintHover.hovered
+                ToolTip.text: qsTr("Possibly a person, %1%").arg(hintMarker.hint.percent)
+            }
+        }
+    }
+
+    MapItemView {
         id: placeView
 
         delegate: MapQuickItem {
@@ -580,6 +633,7 @@ BaseMap {
         map.addMapItemView(pieceView)
         map.addMapItem(tailItem)
         map.addMapItemView(markerView)
+        map.addMapItemView(hintView)
         map.addMapItemView(placeView)
         map.addMapItemView(routePointView)
         map.addMapItem(vehicleItem)

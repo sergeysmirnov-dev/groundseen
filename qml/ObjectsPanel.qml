@@ -14,9 +14,13 @@ ScrollView {
 
     required property FlightNotes notes
     required property FlightPlan plan
+    required property HintSearch search
+    property bool hasVideo: false
     // A place belongs to a moment of a flight, a line does not.
     required property bool hasFlight
 
+    signal hintSelected(int index)
+    signal modelRequested()
     signal markerRequested()
     signal markerSelected(int index)
     signal markerEditRequested(int index)
@@ -121,6 +125,14 @@ ScrollView {
         y: Theme.spacing / 2
         width: root.availableWidth - Theme.spacing
         spacing: Theme.spacing / 2
+
+        HintsGroup {
+            objectName: "hintsGroup"
+            visible: root.search.available && root.hasVideo
+            search: root.search
+            onHintSelected: index => root.hintSelected(index)
+            onModelRequested: root.modelRequested()
+        }
 
         PanelGroup {
             title: qsTr("Draw on the map")

@@ -77,9 +77,13 @@ Window {
         property alias mapTileUrl: mapLook.tileUrl
         property alias mapAttribution: mapLook.attribution
         property alias elevationFolder: mapLook.elevationFolder
+        property alias peopleModel: reviewScreen.peopleModel
+        property alias leastHintPercent: reviewScreen.leastHintPercent
     }
 
     ReviewScreen {
+        id: reviewScreen
+
         anchors.fill: parent
         flight: replay
         coverage: coverageCheck

@@ -17,6 +17,7 @@ Rectangle {
     required property FlightReplay flight
     required property FlightVideo video
     required property CoverageCheck coverage
+    required property HintSearch search
     readonly property VideoPlayer player: video.player
     readonly property bool showsPicture: player.loaded && video.atCursor
 
@@ -24,6 +25,7 @@ Rectangle {
     signal addVideoRequested()
     signal savePictureRequested()
     signal saveSeriesRequested()
+    signal searchRequested()
     signal editingFinished()
 
     color: Theme.panel
@@ -103,6 +105,39 @@ Rectangle {
                     color: "transparent"
                     border.width: 2
                     border.color: "white"
+                }
+            }
+
+            Repeater {
+                objectName: "hintMarks"
+                model: root.search.marks
+
+                Rectangle {
+                    id: hintMark
+
+                    required property hintMarkItem modelData
+
+                    // A little larger than the finding, which has to stay visible.
+                    x: output.contentRect.x + modelData.box.x * output.contentRect.width - 4
+                    y: output.contentRect.y + modelData.box.y * output.contentRect.height - 4
+                    width: modelData.box.width * output.contentRect.width + 8
+                    height: modelData.box.height * output.contentRect.height + 8
+                    visible: root.showsPicture
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.hint
+
+                    Label {
+                        anchors.bottom: parent.top
+                        leftPadding: 3
+                        rightPadding: 3
+                        text: qsTr("%1%").arg(hintMark.modelData.percent)
+                        color: Theme.background
+                        font.pixelSize: Theme.fontSmall
+                        background: Rectangle {
+                            color: Theme.hint
+                        }
+                    }
                 }
             }
 
@@ -217,6 +252,13 @@ Rectangle {
                 focusPolicy: Qt.TabFocus
                 text: qsTr("Pictures for a map…")
                 onClicked: root.saveSeriesRequested()
+            }
+            Button {
+                objectName: "peopleButton"
+                visible: root.player.loaded && root.search.available
+                focusPolicy: Qt.TabFocus
+                text: qsTr("Search for people…")
+                onClicked: root.searchRequested()
             }
             Button {
                 focusPolicy: Qt.TabFocus
