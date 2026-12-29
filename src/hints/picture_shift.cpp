@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "hints/picture_shift.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+
+namespace groundseen {
+
+namespace {
+
+constexpr int kWidthPx = 96;
+// 1 is the same picture. Neighbours a second apart usually give more than 0.8.
+constexpr double kLeastLikeness = 0.5;
+
+// How well the pictures fit when the second one is moved: from -1 to 1. A plain area fits another one.
+double likeness(const SmallPicture &before, const SmallPicture &after, int rightPx, int downPx)
+{
+    const int fromX = std::max(0, -rightPx);
+    const int toX = before.widthPx - std::max(0, rightPx);
+    const int fromY = std::max(0, -downPx);
+    const int toY = before.heightPx - std::max(0, downPx);
+    std::int64_t sumA = 0;
+    std::int64_t sumB = 0;
+    std::int64_t sumAA = 0;
+    std::int64_t sumBB = 0;
+    std::int64_t sumAB = 0;
+    for (int y = fromY; y < toY; ++y) {
+        const std::uint8_t *lineA = before.gray.data() + std::ptrdiff_t(y) * before.widthPx;
+        const std::uint8_t *lineB = after.gray.data() + std::ptrdiff_t(y + downPx) * after.widthPx + rightPx;
+        for (int x = fromX; x < toX; ++x) {
+            const int a = lineA[x];
+            const int b = lineB[x];
+            sumA += a;
+            sumB += b;
+            sumAA += a * a;
+            sumBB += b * b;
+            sumAB += a * b;
+        }
+    }
+    const double count = double(toX - fromX) * double(toY - fromY);
+    const double spreadA = double(sumAA) - double(sumA) * double(sumA) / count;
+    const double spreadB = double(sumBB) - double(sumB) * double(sumB) / count;
+    if (spreadA < count && spreadB < count)
+        return 1;
+    if (spreadA < count || spreadB < count)
+        return 0;
+    return (double(sumAB) - double(sumA) * double(sumB) / count) / std::sqrt(spreadA * spreadB);
+}
+
+// The top of a curve through three neighbours, from -0.5 to 0.5.
+double topBetween(double left, double middle, double right)
+{
+    const double bend = left - 2 * middle + right;
+    return bend < 0 ? std::clamp((left - right) / (2 * bend), -0.5, 0.5) : 0;
+}
+
+} // namespace
+
+SmallPicture smallPictureOf(const PictureData &picture)
+{
+    SmallPicture small;
+    if (picture.widthPx < kWidthPx || picture.heightPx <= 0)
+        return small;
+    small.widthPx = kWidthPx;
+    small.heightPx = std::clamp(int(std::int64_t(picture.heightPx) * kWidthPx / picture.widthPx), 1, picture.heightPx);
+    small.gray.reserve(std::size_t(small.widthPx) * std::size_t(small.heightPx));
+    // Some points of each square are enough, a large picture has hundreds of them.
+    const int stepX = std::max(picture.widthPx / kWidthPx / 8, 1);
+    const int stepY = std::max(picture.heightPx / small.heightPx / 8, 1);
+    for (int y = 0; y < small.heightPx; ++y) {
+        const int top = int(std::int64_t(picture.heightPx) * y / small.heightPx);
+        const int bottom = int(std::int64_t(picture.heightPx) * (y + 1) / small.heightPx);
+        for (int x = 0; x < small.widthPx; ++x) {
+            const int left = int(std::int64_t(picture.widthPx) * x / small.widthPx);
+            const int right = int(std::int64_t(picture.widthPx) * (x + 1) / small.widthPx);
+            int sum = 0;
+            int count = 0;
+            for (int fromY = top; fromY < bottom; fromY += stepY) {
+                for (int fromX = left; fromX < right; fromX += stepX) {
+                    const std::uint8_t *point = picture.rgb + fromY * picture.bytesPerLine + fromX * 3;
+                    sum += point[0] + 2 * point[1] + point[2];
+                    count += 4;
+                }
+            }
+            small.gray.push_back(std::uint8_t(sum / count));
+        }
+    }
+    return small;
+}
+
+std::optional<PictureShift> shiftBetween(const SmallPicture &before, const SmallPicture &after)
+{
+    if (before.gray.empty() || before.widthPx != after.widthPx || before.heightPx != after.heightPx)
+        return std::nullopt;
+    const int farthestX = before.widthPx / 3;
+    const int farthestY = before.heightPx / 3;
+    int bestX = 0;
+    int bestY = 0;
+    // A picture that did not move wins over an equal one that did.
+    double best = likeness(before, after, 0, 0);
+    for (int down = -farthestY; down <= farthestY; ++down) {
+        for (int right = -farthestX; right <= farthestX; ++right) {
+            const double value = likeness(before, after, right, down);
+            if (value > best) {
+                best = value;
+                bestX = right;
+                bestY = down;
+            }
+        }
+    }
+    if (best < kLeastLikeness)
+        return std::nullopt;
+    double partX = 0;
+    double partY = 0;
+    if (std::abs(bestX) < farthestX && std::abs(bestY) < farthestY) {
+        partX = topBetween(likeness(before, after, bestX - 1, bestY), best, likeness(before, after, bestX + 1, bestY));
+        partY = topBetween(likeness(before, after, bestX, bestY - 1), best, likeness(before, after, bestX, bestY + 1));
+    }
+    return PictureShift{.right = (bestX + partX) / before.widthPx, .down = (bestY + partY) / before.widthPx};
+}
+
+} // namespace groundseen

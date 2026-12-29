@@ -33,6 +33,18 @@ struct HintPlace {
 // always two places. The sightings must be sorted by time. The surest places come first.
 [[nodiscard]] std::vector<HintPlace> placesOf(const std::vector<Sighting> &sightings);
 
+// One finding in a video whose camera direction is unknown. The pictures lie on one long strip, each
+// where the picture before shows the same ground. The box is on this strip, its unit is the width of a
+// picture.
+struct StripSighting {
+    std::int64_t timeUs = 0;
+    PictureBox box;
+};
+
+// The same for the strip: numbers of the sightings of one person, in the order of time. The size of a
+// person tells how far it can walk. The sightings must be sorted by time.
+[[nodiscard]] std::vector<std::vector<std::size_t>> peopleOnStrip(const std::vector<StripSighting> &sightings);
+
 // How long a standing person is in the picture. From above only the shoulders are seen. When this
 // is less than the model needs, no hint does not mean anything.
 [[nodiscard]] double personLengthPx(const GroundLook &look);

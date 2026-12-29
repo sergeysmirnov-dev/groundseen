@@ -3,6 +3,7 @@
 
 #include "hints/hint_places.h"
 #include "hints/look_times.h"
+#include "hints/picture_shift.h"
 
 #include <QTest>
 
@@ -23,6 +24,28 @@ Sighting sighting(double timeS, double eastM, double northM, double confidence =
     return {.timestampUs = std::int64_t(timeS * 1e6),
             .finding = {.box = {}, .confidence = confidence},
             .place = {eastM, northM}};
+}
+
+StripSighting onStrip(double timeS, double left, double top, double size = 0.02)
+{
+    return {.timeUs = std::int64_t(timeS * 1e6), .box = {left, top, left + size, top + size}};
+}
+
+// A piece of a large area with dark and light spots of different sizes.
+SmallPicture groundFrom(int leftPx, int topPx, int seed = 0)
+{
+    constexpr int widthPx = 1920;
+    constexpr int heightPx = 1080;
+    std::vector<std::uint8_t> rgb;
+    rgb.reserve(widthPx * heightPx * 3);
+    for (int y = topPx; y < topPx + heightPx; ++y) {
+        for (int x = leftPx; x < leftPx + widthPx; ++x) {
+            const double spots = std::sin(x / (97.0 + 70 * seed)) * std::sin(y / (71.0 - 30 * seed))
+                + std::sin(x / 233.0 + (1 - 2 * seed) * y / 311.0);
+            rgb.insert(rgb.end(), 3, std::uint8_t(120 + 50 * spots));
+        }
+    }
+    return smallPictureOf({.rgb = rgb.data(), .widthPx = widthPx, .heightPx = heightPx, .bytesPerLine = widthPx * 3});
 }
 
 // A camera 50 m above the ground that looks straight down. Its picture is 70 m wide and 39 m high.
@@ -66,6 +89,11 @@ private slots:
     void startsANewPlaceFarAway();
     void surestPlaceComesFirst();
     void dropsStripsAtTheSeam();
+    void joinsPicturesOnTheStrip();
+    void keepsPeopleOnTheStripApart();
+    void measuresHowThePictureMoved();
+    void plainPictureDoesNotMove();
+    void otherPlaceHasNoShift();
     void measuresAPersonInPixels();
     void judgesTheWholePicture();
     void looksSeldomAtAStillPicture();
@@ -190,6 +218,52 @@ void TestHints::dropsStripsAtTheSeam()
     QVERIFY(!isStripAtSeam({900, 200, 932, 700}, tile, 1920, 1080));
     QVERIFY(!isStripAtSeam({700, 0, 900, 28}, tile, 1920, 1080));
     QVERIFY(!isStripAtSeam({576, 200, 596, 260}, tile, 1920, 1080));
+}
+
+void TestHints::joinsPicturesOnTheStrip()
+{
+    std::vector<StripSighting> sightings;
+    for (int second = 0; second <= 30; ++second)
+        sightings.push_back(onStrip(second, 0.3 + second * 0.02, 0.4));
+    const auto people = peopleOnStrip(sightings);
+    QCOMPARE(people.size(), 1u);
+    QCOMPARE(people.front().size(), 31u);
+    QVERIFY(peopleOnStrip({}).empty());
+}
+
+void TestHints::keepsPeopleOnTheStripApart()
+{
+    // Side by side in every picture.
+    const auto people = peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(0, 0.33, 0.4), onStrip(1, 0.33, 0.4), onStrip(1, 0.3, 0.4)});
+    QCOMPARE(people, (std::vector<std::vector<std::size_t>>{{0, 3}, {1, 2}}));
+    // Too far away, and too long ago.
+    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(1, 0.45, 0.4)}).size(), 2u);
+    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(60, 0.3, 0.4)}).size(), 2u);
+}
+
+void TestHints::measuresHowThePictureMoved()
+{
+    const auto shift = shiftBetween(groundFrom(1000, 1000), groundFrom(1300, 900));
+    QVERIFY(shift);
+    // The camera went to the right and up, so the ground went to the left and down.
+    QVERIFY(std::abs(shift->right + 300.0 / 1920) < 0.003);
+    QVERIFY(std::abs(shift->down - 100.0 / 1920) < 0.003);
+}
+
+void TestHints::plainPictureDoesNotMove()
+{
+    const std::vector<std::uint8_t> rgb(640 * 360 * 3, 90);
+    const SmallPicture plain = smallPictureOf({.rgb = rgb.data(), .widthPx = 640, .heightPx = 360, .bytesPerLine = 640 * 3});
+    const auto shift = shiftBetween(plain, plain);
+    QVERIFY(shift);
+    QCOMPARE(shift->right, 0.0);
+    QCOMPARE(shift->down, 0.0);
+}
+
+void TestHints::otherPlaceHasNoShift()
+{
+    QVERIFY(!shiftBetween(groundFrom(0, 0), groundFrom(5000, 9000, 1)));
+    QVERIFY(!shiftBetween(groundFrom(0, 0), SmallPicture{}));
 }
 
 void TestHints::measuresAPersonInPixels()
