@@ -136,7 +136,7 @@ the flight store. The interface stays responsive and the store needs no locks.
 
 ### Notes are kept next to the settings, not in the log
 
-The outlined site, the markers and the confirmed camera direction belong to one flight. They are saved in a small JSON
+The outlined site, the markers, the videos and the confirmed camera direction belong to one flight. They are saved in a small JSON
 file named after a hash of the first 4 KB of the log. They are found again even if the log is renamed or moved, a live
 flight has its name soon after the start, and the log itself is never changed. A damaged notes file is put aside and
 not overwritten.
@@ -168,6 +168,10 @@ the beginning to the end, and the same pass collects the telemetry.
 telemetry; the creation time in the file. The screen says which one it was, because the clock of a camera is
 often wrong. Nothing guesses the offset from the pictures.
 
+**Several videos.** A camera cuts a long flight into files. They are read one at a time in the background, and the time
+cursor chooses which one is shown. What each of them covers is saved in the notes, so the coverage is right before the
+files have been read again.
+
 **A flight from a video.** Telemetry inside a video, or in the `.srt` file of a DJI drone next to it, becomes the same
 vehicle samples as those of a log. Events, charts and coverage work without knowing the difference. Heights are
 counted from the ground in the middle of the first picture, because a video does not tell where the drone took off.
@@ -182,14 +186,15 @@ tags are written by a small class of our own: one table of numbers does not need
 
 Known limits:
 
-- One video per flight.
 - Decoding uses the processor, not the video card.
 - Telemetry in a video that is not MISB ST 0601 is left out.
 
 ## Coverage
 
 The filmed area depends on the aircraft position, camera angles and field of view, so it does not need the
-video itself.
+video itself. By default the camera counts as on for the whole flight, because a log rarely says when it was recording.
+When videos are added, the map shows the area that they cover, and the user may let only their time count. The program does
+not do that by itself: it cannot know whether all the videos were added.
 
 1. **Views.** Five times a second the camera position and direction are taken from the log. Between two samples the
    position is interpolated; if they are more than three seconds apart, there is no view.

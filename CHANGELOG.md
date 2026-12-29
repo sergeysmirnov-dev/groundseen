@@ -9,6 +9,9 @@ What changed for the user in each version. The latest version is at the top.
 - Live flight over UDP: the same screen, map and charts grow with the flight, every flight is recorded.
 - Geo-referenced video next to the map, on the same time line. It is lined up with the flight by its telemetry, by the time
   in the file or by hand.
+- Several videos for one flight: the time cursor chooses the one to show.
+- The map shows the area that the videos cover, and the coverage check can count only the time that has a video. In the
+  list of moments of a place those with a video are marked.
 - Click the picture to find the place on the map. A selected place is marked in the picture.
 - A flight can be opened from its video alone: with telemetry inside the video or with the `.srt` file of a DJI drone.
 - Pictures from the video with coordinates, one or a series over the site, for programs that build maps.
@@ -19,7 +22,7 @@ What changed for the user in each version. The latest version is at the top.
 - Manual control with two sticks on the screen. The drone stops when they are released or the window loses the focus.
 - Map from a folder with tiles, for work without internet.
 - Route: draw it on the map, send it to a copter, read it back and start it. The plan is checked against the fence
-  and the height limit.
+  and the height limit. The ways from the takeoff place and back are shown, counted and checked too.
 - Fence: an area that the drone must not leave.
 - Route over a site: parallel strips for the camera and the detail you need.
 - Route over the gaps only, to film again what was missed.
@@ -28,11 +31,13 @@ What changed for the user in each version. The latest version is at the top.
 - If the drone reported its photos, only they count in the coverage check, and a place shows on how many of them it is.
 - Comparison of a flight with the plan: points reached and missed, the farthest place, time outside the fence.
 - Ground heights from elevation files (`.hgt`) for the coverage check and for the height of a route above the ground.
-- Lines on the map: measure a distance, mark a road or a pipeline.
+- Lines and areas on the map: measure a distance, mark a road or a field, make a route along a line or over an area.
 - Exchange of routes, areas, lines and markers with other programs as GeoJSON and KML.
 
 ### Changed
 
+- Markers, lines and areas are together on the tab "Objects". Names of markers are written on the map.
+- A click on an event or a marker on the map moves only the time. The map stays where it is.
 - "Limits…" moved to the menu.
 - Losing the link at the very end of a flight is reported when the motors were still running.
 - Notes are now found by the beginning of a log. Sites and markers saved by version 0.2.0 are not picked up.

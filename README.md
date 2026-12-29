@@ -18,10 +18,11 @@ It plays the video of a flight next to the map, plans the next flight and compar
 
 - **Coverage check.** Outline a site and see what was filmed with the detail you need, what was filmed with less
   and what was never in the frame, with a list of gaps. Works from telemetry, no video needed. For a drone that takes
-  photos, the photos are counted.
+  photos, the photos are counted. With a video you choose what counts: the whole flight or only what was recorded.
 - **When was this place filmed?** Click the map to get every moment when the place was in the frame, the finest
   detail first. Another click moves the replay there.
-- **Geo-referenced video.** Add the video of a flight, and it follows the same time cursor as the map and the charts. Click
+- **Geo-referenced video.** Add one or several videos of a flight: they follow the same time cursor as the map and the
+  charts, and the map shows the area that they cover. Click
   the picture to find the place on the map, or select a place and see where it is in the picture. A video with telemetry
   inside, or with the `.srt` file of a DJI drone next to it, needs no log at all.
 - **Pictures for a map.** Save the picture on the screen or a series over the site as JPEG files with coordinates, height and
@@ -42,7 +43,8 @@ It plays the video of a flight next to the map, plans the next flight and compar
   A route that was sent during a recording can be taken from it.
 - **Terrain.** With elevation files the coverage check follows hills and valleys, and a route is checked for places
   that are too close to the ground.
-- **Lines and files.** Measure a distance, mark a road, exchange everything drawn on the map as GeoJSON or KML.
+- **Lines, areas and files.** Measure a distance, mark a road and make a route along it, exchange everything drawn on the
+  map as GeoJSON or KML.
 - **Replay:** exact seeking, playback up to 20x, damaged logs are read as far as possible.
 - **Events in plain words:** low battery, GPS loss, link loss, autopilot errors, mode changes, height above a limit.
   Each one says what was measured, for example "Position jumped 18 m when it returned".
