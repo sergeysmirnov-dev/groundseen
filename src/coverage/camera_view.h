@@ -58,6 +58,19 @@ struct GroundLook {
 [[nodiscard]] std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place,
                                                const Ground &ground, double placeHeightM);
 
+// A point of the picture from its top left corner. Each side of the picture is 1.
+struct PicturePlace {
+    double right = 0;
+    double down = 0;
+};
+
+// Where a place on the ground is in the picture. Empty when lookAt() gives nothing.
+[[nodiscard]] std::optional<PicturePlace> pictureOf(const CameraView &view, const GroundPoint &place,
+                                                    const Ground &ground = {});
+// What the picture shows at this point. Empty at the horizon and above it.
+[[nodiscard]] std::optional<GroundPoint> groundOf(const CameraView &view, const PicturePlace &point,
+                                                  const Ground &ground = {});
+
 // Corners of the ground area inside the frame. Empty when the camera sees no ground.
 [[nodiscard]] std::vector<GroundPoint> footprintOf(const CameraView &view, const Ground &ground = {});
 

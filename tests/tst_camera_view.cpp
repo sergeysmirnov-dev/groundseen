@@ -72,6 +72,10 @@ private slots:
     void slopeStretchesTheFootprint();
     void hillHidesThePlaceBehindIt();
     void lowHillHidesNothing();
+    void placeAndPictureMatch_data();
+    void placeAndPictureMatch();
+    void picturePointHasASide();
+    void noPlaceBehindTheHorizon();
 };
 
 // The numbers come from a separate Python script that looks for the ground point of each
@@ -226,6 +230,55 @@ void TestCameraView::hillHidesThePlaceBehindIt()
 void TestCameraView::lowHillHidesNothing()
 {
     QVERIFY(lookAt(view(0, -30), {0, 80}, ridge(8)).has_value());
+}
+
+void TestCameraView::placeAndPictureMatch_data()
+{
+    QTest::addColumn<double>("pitchDeg");
+    QTest::addColumn<double>("rollDeg");
+    QTest::addColumn<double>("rise");
+    QTest::newRow("down") << -90.0 << 0.0 << 0.0;
+    QTest::newRow("forward") << -45.0 << 0.0 << 0.0;
+    QTest::newRow("tilted") << -60.0 << 12.0 << 0.0;
+    QTest::newRow("on a slope") << -45.0 << 5.0 << 0.2;
+}
+
+void TestCameraView::placeAndPictureMatch()
+{
+    QFETCH(double, pitchDeg);
+    QFETCH(double, rollDeg);
+    QFETCH(double, rise);
+    const Ground ground = rise == 0 ? Ground() : slope(rise);
+    const CameraView camera = view(120, pitchDeg, rollDeg);
+    for (const double right : {0.01, 0.3, 0.5, 0.99}) {
+        for (const double down : {0.01, 0.5, 0.8, 0.99}) {
+            const auto place = groundOf(camera, {right, down}, ground);
+            QVERIFY(place.has_value());
+            const auto back = pictureOf(camera, *place, ground);
+            QVERIFY(back.has_value());
+            QVERIFY(near(back->right, right, 0.0005));
+            QVERIFY(near(back->down, down, 0.0005));
+        }
+    }
+}
+
+void TestCameraView::picturePointHasASide()
+{
+    // The camera looks down and its top points to the east, so south is on the right.
+    const CameraView camera = view(90, -90);
+    const auto south = pictureOf(camera, {0, -10});
+    QVERIFY(south && south->right > 0.6 && near(south->down, 0.5));
+    const auto east = pictureOf(camera, {10, 0});
+    QVERIFY(east && east->down < 0.4 && near(east->right, 0.5));
+    QVERIFY(!pictureOf(camera, {0, -100}));
+}
+
+void TestCameraView::noPlaceBehindTheHorizon()
+{
+    const CameraView camera = view(0, 0);
+    QVERIFY(!groundOf(camera, {0.5, 0.2}));
+    QVERIFY(!groundOf(camera, {0.5, 0.5}));
+    QVERIFY(groundOf(camera, {0.5, 0.99}).has_value());
 }
 
 QTEST_GUILESS_MAIN(TestCameraView)

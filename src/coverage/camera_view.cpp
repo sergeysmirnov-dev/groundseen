@@ -95,6 +95,36 @@ GroundPoint hitOf(const CameraView &view, const Vector3 &ray, const Ground &grou
     return hitOf(view, ray, endM);
 }
 
+Vector3 wayTo(const CameraView &view, const GroundPoint &place, double placeHeightM)
+{
+    return {.east = place.eastM - view.position.eastM,
+            .north = place.northM - view.position.northM,
+            .up = placeHeightM - view.heightAboveHomeM};
+}
+
+std::optional<PicturePoint> visiblePointOf(const CameraView &view, const GroundPoint &place, double placeHeightM,
+                                           const Ground &ground)
+{
+    const Vector3 toPlace = wayTo(view, place, placeHeightM);
+    const double depthM = dot(toPlace, view.axes.forward);
+    if (toPlace.up >= 0 || depthM <= 0)
+        return std::nullopt;
+
+    const PicturePoint point{.x = dot(toPlace, view.axes.right) / depthM * view.focalPx,
+                             .y = dot(toPlace, view.axes.down) / depthM * view.focalPx};
+    if (std::abs(point.x) > view.halfWidthPx || std::abs(point.y) > view.halfHeightPx)
+        return std::nullopt;
+    if (-toPlace.up / depthM < kMinSlope || isHidden(view, place, placeHeightM, ground))
+        return std::nullopt;
+    return point;
+}
+
+// How far a ray points below the lowest useful one. It changes evenly across the picture.
+double depthBelowLimit(const CameraView &view, const PicturePoint &point)
+{
+    return -rayThrough(view, point).up - kMinSlope * view.focalPx;
+}
+
 // Corners of the part of the picture that is not too close to the horizon.
 std::vector<PicturePoint> usefulPartOf(const CameraView &view)
 {
@@ -102,17 +132,13 @@ std::vector<PicturePoint> usefulPartOf(const CameraView &view)
     const double h = view.halfHeightPx;
     const std::array<PicturePoint, 4> corners{{{-w, -h}, {w, -h}, {w, h}, {-w, h}}};
 
-    // How far a ray points below the lowest useful one. It changes evenly across the
-    // picture, so the limit is a straight line that cuts the frame.
-    const auto depth = [&view](const PicturePoint &point) {
-        return -rayThrough(view, point).up - kMinSlope * view.focalPx;
-    };
+    // The limit is a straight line that cuts the frame.
     std::vector<PicturePoint> part;
     for (std::size_t i = 0; i < corners.size(); ++i) {
         const PicturePoint &a = corners[i];
         const PicturePoint &b = corners[(i + 1) % corners.size()];
-        const double depthA = depth(a);
-        const double depthB = depth(b);
+        const double depthA = depthBelowLimit(view, a);
+        const double depthB = depthBelowLimit(view, b);
         if (depthA >= 0)
             part.push_back(a);
         if ((depthA >= 0) != (depthB >= 0)) {
@@ -153,20 +179,12 @@ std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &plac
 std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &place, const Ground &ground,
                                  double placeHeightM)
 {
-    const double heightM = view.heightAboveHomeM - placeHeightM;
-    const Vector3 toPlace{.east = place.eastM - view.position.eastM,
-                          .north = place.northM - view.position.northM,
-                          .up = -heightM};
-    const double depthM = dot(toPlace, view.axes.forward);
-    if (heightM <= 0 || depthM <= 0)
+    const std::optional<PicturePoint> seen = visiblePointOf(view, place, placeHeightM, ground);
+    if (!seen)
         return std::nullopt;
-
-    const PicturePoint point{.x = dot(toPlace, view.axes.right) / depthM * view.focalPx,
-                             .y = dot(toPlace, view.axes.down) / depthM * view.focalPx};
-    if (std::abs(point.x) > view.halfWidthPx || std::abs(point.y) > view.halfHeightPx)
-        return std::nullopt;
-    if (heightM / depthM < kMinSlope || isHidden(view, place, placeHeightM, ground))
-        return std::nullopt;
+    const PicturePoint point = *seen;
+    const Vector3 toPlace = wayTo(view, place, placeHeightM);
+    const double heightM = -toPlace.up;
 
     // A pixel covers the ground between its ray and the rays of its neighbours. Near the
     // horizon the neighbour may point above it, so the one below is taken.
@@ -182,6 +200,24 @@ std::optional<GroundLook> lookAt(const CameraView &view, const GroundPoint &plac
         .angleDeg = std::atan2(std::hypot(toPlace.east, toPlace.north), heightM) / kRadiansPerDegree,
         .directionDeg = directionDeg < 0 ? directionDeg + 360 : directionDeg,
     };
+}
+
+std::optional<PicturePlace> pictureOf(const CameraView &view, const GroundPoint &place, const Ground &ground)
+{
+    const std::optional<PicturePoint> point = visiblePointOf(view, place, ground.heightM(place), ground);
+    if (!point)
+        return std::nullopt;
+    return PicturePlace{.right = (point->x / view.halfWidthPx + 1) / 2, .down = (point->y / view.halfHeightPx + 1) / 2};
+}
+
+std::optional<GroundPoint> groundOf(const CameraView &view, const PicturePlace &place, const Ground &ground)
+{
+    const double heightM = view.heightAboveHomeM - ground.heightM(view.position);
+    const PicturePoint point{.x = (place.right * 2 - 1) * view.halfWidthPx, .y = (place.down * 2 - 1) * view.halfHeightPx};
+    if (heightM <= 0 || depthBelowLimit(view, point) < 0)
+        return std::nullopt;
+    const Vector3 ray = rayThrough(view, point);
+    return ground.isFlat() ? hitOf(view, ray, heightM) : hitOf(view, ray, ground);
 }
 
 std::vector<GroundPoint> footprintOf(const CameraView &view, const Ground &ground)
