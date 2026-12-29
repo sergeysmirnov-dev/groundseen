@@ -37,6 +37,8 @@ Item {
         id: flightPlan
 
         heightLimitM: replay.altitudeLimitM
+        start: replay.routeStart
+        home: replay.takeoffCoordinate
     }
 
     LiveLink {
@@ -472,6 +474,10 @@ Item {
             keyClick(Qt.Key_Return)
             compare(flightPlan.route.length, 3)
             compare(flightPlan.route[1].heightM, 40)
+            // From the takeoff place of the open flight and back to it.
+            compare(flightPlan.wayThere, [replay.takeoffCoordinate, flightPlan.route[0].coordinate])
+            compare(flightPlan.wayBack, [flightPlan.route[2].coordinate, replay.takeoffCoordinate])
+            verify(findChild(screen, "homeSign").visible)
             verify(!coverageCheck.place.coordinate.isValid)
 
             // Only the dragged point moves, and the map stays.

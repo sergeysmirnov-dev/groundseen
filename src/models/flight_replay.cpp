@@ -470,6 +470,25 @@ QGeoCoordinate FlightReplay::latestCoordinate() const
         : QGeoCoordinate();
 }
 
+QGeoCoordinate FlightReplay::takeoffCoordinate() const
+{
+    const std::optional<GeoPoint> place = m_vehicle ? takeoffPlace(*m_vehicle) : std::nullopt;
+    return place ? QGeoCoordinate(place->latitudeDeg, place->longitudeDeg) : QGeoCoordinate();
+}
+
+QGeoCoordinate FlightReplay::routeStart() const
+{
+    constexpr double airborneM = 2;
+    if (m_live && m_vehicle && !m_vehicle->motion.samples().empty()) {
+        const HeartbeatSample *heartbeat = stateAt(*m_vehicle, m_range.endUs).heartbeat;
+        // A drone that already flies the route has begun it at the takeoff place.
+        const bool onRoute = heartbeat && heartbeat->modeName == "AUTO";
+        if (m_vehicle->motion.samples().back().altitudeAboveHomeM > airborneM && !onRoute)
+            return latestCoordinate();
+    }
+    return takeoffCoordinate();
+}
+
 // Unlike the readings at the time cursor, charts do not repeat old values during a gap.
 VehicleState FlightReplay::receivedStateAt(double timeS) const
 {

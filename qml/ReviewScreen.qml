@@ -74,7 +74,7 @@ FocusScope {
     }
 
     function showPlan() {
-        map.showPath(plan.routePath.concat(plan.fence, ...plan.lines.map(line => line.path)))
+        map.showPath(plan.routePath.concat(plan.wayThere, plan.wayBack, plan.fence, ...plan.lines.map(line => line.path)))
     }
 
     function showEvent(index: int) {
@@ -538,6 +538,8 @@ FocusScope {
                             root.coverage.selectPlace(marker.coordinate)
                         }
                         routePath: root.plan.routePath
+                        wayThere: root.plan.wayThere
+                        wayBack: root.plan.wayBack
                         fence: root.plan.fence
                         lines: root.plan.lines
                         planVisible: root.mapOptions.planVisible

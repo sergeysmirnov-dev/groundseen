@@ -47,6 +47,7 @@ private slots:
     void lastOpenedFileWins();
     void liveFlightEqualsItsLog();
     void liveFlightIsFollowed();
+    void routeStartsWhereTheDroneIs();
     void silenceOfALiveFlightIsShown();
     void liveFlightReplacesTheOpenOne();
 };
@@ -366,6 +367,27 @@ void TestFlightReplay::liveFlightIsFollowed()
     replay.finishLive();
     replay.seek(replay.durationS());
     QVERIFY(!replay.isFollowing());
+}
+
+void TestFlightReplay::routeStartsWhereTheDroneIs()
+{
+    FlightReplay replay;
+    QVERIFY(!replay.takeoffCoordinate().isValid());
+    LiveFlight flight(kSurveyFlight);
+    replay.startLive();
+    flight.sendUntil(replay, 1);
+    QVERIFY(replay.takeoffCoordinate().isValid());
+    QCOMPARE(replay.routeStart(), replay.takeoffCoordinate());
+    const QGeoCoordinate home = replay.takeoffCoordinate();
+    flight.sendUntil(replay, 100); // flies its route
+    QCOMPARE(replay.routeStart(), home);
+    flight.sendUntil(replay, 960); // on the way home
+    QCOMPARE(replay.routeStart(), replay.latestCoordinate());
+    QVERIFY(replay.routeStart().distanceTo(home) > 10);
+    QCOMPARE(replay.takeoffCoordinate(), home);
+    // Of a finished flight only the place is left, not the drone.
+    replay.finishLive();
+    QCOMPARE(replay.routeStart(), home);
 }
 
 void TestFlightReplay::silenceOfALiveFlightIsShown()

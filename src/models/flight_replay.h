@@ -36,6 +36,10 @@ class FlightReplay : public QObject
     Q_PROPERTY(double durationS READ durationS NOTIFY dataChanged)
     Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY dataChanged)
     Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY dataChanged)
+    // Invalid when the recording begins in the air.
+    Q_PROPERTY(QGeoCoordinate takeoffCoordinate READ takeoffCoordinate NOTIFY dataChanged)
+    // Where the next route would begin: the takeoff place, or the drone that is in the air now.
+    Q_PROPERTY(QGeoCoordinate routeStart READ routeStart NOTIFY dataChanged)
     Q_PROPERTY(QList<TimelineSpan> phases READ phases NOTIFY textsChanged)
     Q_PROPERTY(QList<MessageItem> messages READ messages NOTIFY messagesChanged)
     Q_PROPERTY(QList<TimelineSpan> modes READ modes NOTIFY dataChanged)
@@ -135,6 +139,8 @@ public:
     double durationS() const;
     double skippedBytes() const { return double(m_flight.stats.skippedByteCount); }
     QList<QGeoCoordinate> track() const;
+    QGeoCoordinate takeoffCoordinate() const;
+    QGeoCoordinate routeStart() const;
     QList<TimelineSpan> phases() const { return m_phases; }
     QList<MessageItem> messages() const { return m_messages; }
     QList<TimelineSpan> modes() const { return m_modes; }

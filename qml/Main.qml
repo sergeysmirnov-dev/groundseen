@@ -41,6 +41,8 @@ Window {
         id: flightPlan
 
         heightLimitM: replay.altitudeLimitM
+        start: replay.routeStart
+        home: replay.takeoffCoordinate
     }
 
     LiveLink {

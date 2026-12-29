@@ -38,6 +38,8 @@ private slots:
     void pointsOutsideTheFenceAreReported();
     void crossedFenceIsReported();
     void lengthFollowsThePoints();
+    void waysFromAndToHomeCount();
+    void waysAcrossTheFenceAreReported();
     void linesAreMeasuredAndSaved();
 };
 
@@ -185,6 +187,56 @@ void TestFlightPlan::lengthFollowsThePoints()
     QCOMPARE(plan.lengthM(), 0.0);
     plan.setRoutePath(kPath);
     QVERIFY(std::abs(plan.lengthM() - (111.2 + 78.9)) < 1);
+}
+
+void TestFlightPlan::waysFromAndToHomeCount()
+{
+    const QGeoCoordinate home(44.799, 20.4);
+    FlightPlan plan;
+    plan.setHome(home);
+    plan.setStart(home);
+    QVERIFY(plan.wayThere().isEmpty());
+    QCOMPARE(plan.lengthM(), 0.0);
+
+    QSignalSpy routeChanged(&plan, &FlightPlan::routeChanged);
+    plan.setRoutePath(kPath);
+    QCOMPARE(plan.wayThere(), (QList<QGeoCoordinate>{home, kPath.first()}));
+    QCOMPARE(plan.wayBack(), (QList<QGeoCoordinate>{kPath.last(), home}));
+    QVERIFY(std::abs(plan.lengthM() - (111.2 + 111.2 + 78.9 + 236.0)) < 1);
+
+    plan.setReturnsHome(false);
+    QVERIFY(plan.wayBack().isEmpty());
+    // The drone is already in the air. That does not change what is saved.
+    routeChanged.clear();
+    plan.setStart(kPath.first());
+    QVERIFY(std::abs(plan.lengthM() - (111.2 + 78.9)) < 1);
+    QCOMPARE(routeChanged.count(), 0);
+
+    // The open flight was in another country.
+    plan.setStart({48, 11});
+    QVERIFY(plan.wayThere().isEmpty());
+}
+
+void TestFlightPlan::waysAcrossTheFenceAreReported()
+{
+    FlightPlan plan;
+    plan.setReturnsHome(false);
+    // The letter U again: home in the left arm, the route in the right one.
+    plan.setFence({{44.8, 20.4}, {44.81, 20.4}, {44.81, 20.402}, {44.802, 20.402}, {44.802, 20.408},
+                   {44.81, 20.408}, {44.81, 20.41}, {44.8, 20.41}});
+    plan.setRoutePath({{44.808, 20.409}, {44.801, 20.409}});
+    QVERIFY(plan.problems().isEmpty());
+    plan.setStart({44.808, 20.401});
+    plan.setHome({44.808, 20.401});
+    QCOMPARE(plan.problems(), QStringList{"The way to the first point crosses the fence."});
+    plan.setRoutePath({{44.801, 20.401}, {44.801, 20.409}, {44.808, 20.409}});
+    QVERIFY(plan.problems().isEmpty());
+    plan.setReturnsHome(true);
+    QCOMPARE(plan.problems(), QStringList{"The way home crosses the fence."});
+
+    plan.setStart({44.82, 20.401});
+    plan.setHome({44.82, 20.401});
+    QCOMPARE(plan.problems(), QStringList{"The takeoff place is outside the fence."});
 }
 
 void TestFlightPlan::linesAreMeasuredAndSaved()

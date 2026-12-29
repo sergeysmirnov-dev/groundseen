@@ -651,6 +651,18 @@
         <translation>Маршрут пересекает границу после точек: %1</translation>
     </message>
     <message>
+        <source>The takeoff place is outside the fence.</source>
+        <translation>Место взлёта за границей полёта.</translation>
+    </message>
+    <message>
+        <source>The way to the first point crosses the fence.</source>
+        <translation>Путь к первой точке пересекает границу полёта.</translation>
+    </message>
+    <message>
+        <source>The way home crosses the fence.</source>
+        <translation>Путь домой пересекает границу полёта.</translation>
+    </message>
+    <message>
         <source>The saved plan could not be read.</source>
         <translation>Не удалось прочитать сохранённый план.</translation>
     </message>
@@ -1543,6 +1555,18 @@
     <message>
         <source>Route, %1</source>
         <translation>Маршрут, %1</translation>
+    </message>
+    <message>
+        <source>Without the way to the first point and home: the takeoff place is not known.</source>
+        <translation>Без пути к первой точке и домой: место взлёта неизвестно.</translation>
+    </message>
+    <message>
+        <source>With the dashed ways to the first point and home.</source>
+        <translation>Вместе с путём к первой точке и домой, он показан пунктиром.</translation>
+    </message>
+    <message>
+        <source>With the dashed ways from the takeoff place of the open flight and back.</source>
+        <translation>Вместе с путём от места взлёта открытого полёта и обратно, он показан пунктиром.</translation>
     </message>
     <message>
         <source>Draw a route</source>

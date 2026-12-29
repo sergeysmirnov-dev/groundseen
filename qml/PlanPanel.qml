@@ -86,6 +86,14 @@ ScrollView {
         PanelHeading {
             text: root.pointCount === 0 ? qsTr("Route") : qsTr("Route, %1").arg(Theme.distance(root.plan.lengthM))
         }
+        PanelNote {
+            objectName: "routeWaysNote"
+            visible: root.pointCount > 0
+            text: root.plan.wayThere.length === 0
+                  ? qsTr("Without the way to the first point and home: the takeoff place is not known.")
+                  : root.connected ? qsTr("With the dashed ways to the first point and home.")
+                  : qsTr("With the dashed ways from the takeoff place of the open flight and back.")
+        }
         RowLayout {
             PlanButton {
                 objectName: "drawRouteButton"
@@ -126,6 +134,8 @@ ScrollView {
             from: 0
             to: 30
             value: Math.round(root.plan.speedMps)
+            // Another locale makes the box write its text again.
+            locale: Qt.locale(Theme.decimalMark === "," ? "ru" : "en")
             textFromValue: value => value === 0 ? qsTr("As set in the drone") : String(value)
             valueFromText: text => parseInt(text) || 0
             validator: RegularExpressionValidator {
@@ -338,6 +348,7 @@ ScrollView {
                         from: 2
                         to: 1000
                         value: Math.round(root.plan.route[pointRow.index]?.heightM ?? 0)
+                        locale: Qt.locale(Theme.decimalMark === "," ? "ru" : "en")
                         textFromValue: value => qsTr("%1 m").arg(value)
                         valueFromText: text => parseInt(text)
                         validator: RegularExpressionValidator {

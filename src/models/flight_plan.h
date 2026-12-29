@@ -57,7 +57,15 @@ class FlightPlan : public QObject
     // Zero leaves the speed to the autopilot.
     Q_PROPERTY(double speedMps READ speedMps WRITE setSpeedMps NOTIFY routeChanged)
     Q_PROPERTY(bool returnsHome READ returnsHome WRITE setReturnsHome NOTIFY routeChanged)
-    Q_PROPERTY(double lengthM READ lengthM NOTIFY routeChanged)
+    // With the known ways to the first point and home.
+    Q_PROPERTY(double lengthM READ lengthM NOTIFY waysChanged)
+
+    // Where the drone begins and where it returns to. Not a part of the saved plan.
+    Q_PROPERTY(QGeoCoordinate start READ start WRITE setStart NOTIFY waysChanged)
+    Q_PROPERTY(QGeoCoordinate home READ home WRITE setHome NOTIFY waysChanged)
+    // Two places each, or empty when the way is not known.
+    Q_PROPERTY(QList<QGeoCoordinate> wayThere READ wayThere NOTIFY waysChanged)
+    Q_PROPERTY(QList<QGeoCoordinate> wayBack READ wayBack NOTIFY waysChanged)
 
     // Corners, empty when there is no fence.
     Q_PROPERTY(QList<QGeoCoordinate> fence READ fence WRITE setFence NOTIFY fenceChanged)
@@ -96,6 +104,12 @@ public:
     bool returnsHome() const { return m_returnsHome; }
     void setReturnsHome(bool returnsHome);
     double lengthM() const;
+    QGeoCoordinate start() const { return m_start; }
+    void setStart(const QGeoCoordinate &start);
+    QGeoCoordinate home() const { return m_home; }
+    void setHome(const QGeoCoordinate &home);
+    QList<QGeoCoordinate> wayThere() const;
+    QList<QGeoCoordinate> wayBack() const;
 
     QList<QGeoCoordinate> fence() const { return m_fence; }
     void setFence(const QList<QGeoCoordinate> &corners);
@@ -117,6 +131,7 @@ public:
 
 signals:
     void routeChanged();
+    void waysChanged(); // together with routeChanged and when the start or home is another place
     void fenceChanged();
     void linesChanged();
     void heightLimitMChanged();
@@ -133,6 +148,8 @@ private:
     double m_heightM = 40;
     double m_speedMps = 0;
     bool m_returnsHome = true;
+    QGeoCoordinate m_start;
+    QGeoCoordinate m_home;
     QList<QGeoCoordinate> m_fence;
     QList<PlanLineItem> m_lines;
     int m_heightLimitM = 120;

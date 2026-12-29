@@ -41,6 +41,9 @@ BaseMap {
 
     // The plan of the next flight.
     property var routePath: []
+    // From the start to the first point and from the last one home, or empty.
+    property var wayThere: []
+    property var wayBack: []
     property var fence: []
     // Objects with "path", "closed" and "name".
     property alias lines: lineView.model
@@ -100,6 +103,20 @@ BaseMap {
     function showPath(path) {
         if (path.length > 1)
             map.fitViewportToGeoShape(QtPositioning.rectangle(path), 60)
+    }
+
+    // Qt Location has no dashed lines.
+    function dashesOf(way) {
+        const count = 12
+        const dashes = []
+        if (way.length !== 2)
+            return dashes
+        const place = part => QtPositioning.coordinate(
+            way[0].latitude + (way[1].latitude - way[0].latitude) * part,
+            way[0].longitude + (way[1].longitude - way[0].longitude) * part)
+        for (let i = 0; i < count; ++i)
+            dashes.push([place((i + 0.2) / count), place((i + 0.8) / count)])
+        return dashes
     }
 
     // Default home position of the ArduPilot simulator.
@@ -202,9 +219,48 @@ BaseMap {
         id: routeItem
 
         path: root.routePath
-        visible: root.planVisible && root.routePath.length > 1 && !(editor.active && root.drawing === FlightMap.Route)
+        visible: root.planVisible && root.routePath.length > 0 && !(editor.active && root.drawing === FlightMap.Route)
         line.width: 3
         line.color: Theme.route
+    }
+
+    MapItemView {
+        id: wayView
+
+        model: root.dashesOf(root.wayThere).concat(root.dashesOf(root.wayBack))
+        delegate: MapPolyline {
+            required property var modelData
+
+            path: modelData
+            visible: routeItem.visible
+            line.width: 3
+            line.color: Theme.route
+        }
+    }
+
+    MapQuickItem {
+        id: homeItem
+
+        coordinate: root.wayBack[1] ?? root.wayThere[0] ?? QtPositioning.coordinate()
+        visible: routeItem.visible && coordinate.isValid
+        anchorPoint: Qt.point(11, 11)
+        sourceItem: Rectangle {
+            objectName: "homeSign"
+            width: 22
+            height: 22
+            radius: 3
+            color: Theme.background
+            border.color: Theme.route
+            border.width: 2
+
+            Text {
+                anchors.centerIn: parent
+                text: "H"
+                color: Theme.route
+                font.pixelSize: 12
+                font.bold: true
+            }
+        }
     }
 
     MapItemView {
@@ -473,6 +529,8 @@ BaseMap {
         map.addMapItem(frameItem)
         map.addMapItemView(lineView)
         map.addMapItem(routeItem)
+        map.addMapItemView(wayView)
+        map.addMapItem(homeItem)
         map.addMapItemView(edgeView)
         map.addMapItemView(pieceView)
         map.addMapItem(tailItem)

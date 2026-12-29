@@ -43,6 +43,15 @@ double lengthOf(const QList<QGeoCoordinate> &path)
     return lengthM;
 }
 
+QList<QGeoCoordinate> wayBetween(const QGeoCoordinate &from, const QGeoCoordinate &to)
+{
+    // The open flight may be from another town than the plan.
+    constexpr double farthestM = 20'000;
+    if (!from.isValid() || !to.isValid() || from.distanceTo(to) > farthestM)
+        return {};
+    return {from, to};
+}
+
 QString listOf(const QList<int> &numbers)
 {
     QStringList texts;
@@ -60,7 +69,8 @@ double PlanLineItem::lengthM() const
 
 FlightPlan::FlightPlan(QObject *parent) : QObject(parent)
 {
-    connect(this, &FlightPlan::routeChanged, this, &FlightPlan::updateProblems);
+    connect(this, &FlightPlan::routeChanged, this, &FlightPlan::waysChanged);
+    connect(this, &FlightPlan::waysChanged, this, &FlightPlan::updateProblems);
     connect(this, &FlightPlan::fenceChanged, this, &FlightPlan::updateProblems);
     connect(this, &FlightPlan::heightLimitMChanged, this, &FlightPlan::updateProblems);
     load();
@@ -153,7 +163,34 @@ void FlightPlan::setReturnsHome(bool returnsHome)
 
 double FlightPlan::lengthM() const
 {
-    return lengthOf(routePath());
+    return lengthOf(routePath()) + lengthOf(wayThere()) + lengthOf(wayBack());
+}
+
+void FlightPlan::setStart(const QGeoCoordinate &start)
+{
+    if (m_start == start)
+        return;
+    m_start = start;
+    emit waysChanged();
+}
+
+void FlightPlan::setHome(const QGeoCoordinate &home)
+{
+    if (m_home == home)
+        return;
+    m_home = home;
+    emit waysChanged();
+}
+
+QList<QGeoCoordinate> FlightPlan::wayThere() const
+{
+    return m_route.isEmpty() ? QList<QGeoCoordinate>() : wayBetween(m_start, m_route.first().coordinate);
+}
+
+QList<QGeoCoordinate> FlightPlan::wayBack() const
+{
+    return m_route.isEmpty() || !m_returnsHome ? QList<QGeoCoordinate>()
+                                               : wayBetween(m_route.last().coordinate, m_home);
 }
 
 void FlightPlan::setFence(const QList<QGeoCoordinate> &corners)
@@ -254,6 +291,9 @@ void FlightPlan::updateProblems()
 
     QList<int> outside;
     QList<int> crossing;
+    bool homeOutside = false;
+    bool wayThereCrosses = false;
+    bool wayBackCrosses = false;
     if (!m_fence.isEmpty()) {
         const LocalFrame frame({m_fence.first().latitude(), m_fence.first().longitude()});
         const auto toGround = [&frame](const QGeoCoordinate &coordinate) {
@@ -272,6 +312,17 @@ void FlightPlan::updateProblems()
                 crossing.append(int(i));
             wasInside = inside;
         }
+
+        const QList<QGeoCoordinate> there = wayThere();
+        const QList<QGeoCoordinate> back = wayBack();
+        const auto crosses = [&](const QList<QGeoCoordinate> &way) {
+            return !way.isEmpty() && !containsLine(area, toGround(way.first()), toGround(way.last()));
+        };
+        homeOutside = (!there.isEmpty() && there.first() == m_home && !contains(area, toGround(m_home)))
+            || (!back.isEmpty() && !contains(area, toGround(m_home)));
+        // A route point outside is already in the list.
+        wayThereCrosses = !homeOutside && !outside.contains(1) && crosses(there);
+        wayBackCrosses = !homeOutside && !outside.contains(int(m_route.size())) && crosses(back);
     }
 
     QStringList problems;
@@ -281,6 +332,12 @@ void FlightPlan::updateProblems()
         problems.append(tr("Outside the fence, points: %1").arg(listOf(outside)));
     if (!crossing.isEmpty())
         problems.append(tr("The route crosses the fence after points: %1").arg(listOf(crossing)));
+    if (homeOutside)
+        problems.append(tr("The takeoff place is outside the fence."));
+    if (wayThereCrosses)
+        problems.append(tr("The way to the first point crosses the fence."));
+    if (wayBackCrosses)
+        problems.append(tr("The way home crosses the fence."));
     if (m_problems == problems)
         return;
     m_problems = problems;
