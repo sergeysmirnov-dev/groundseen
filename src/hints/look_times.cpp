@@ -37,11 +37,12 @@ double shiftOf(const CameraView &before, const CameraView &after, const Ground &
 
 } // namespace
 
-std::vector<std::int64_t> lookTimes(std::int64_t durationUs, const VideoViewAt &viewAt, const Ground &ground)
+std::vector<std::int64_t> lookTimes(std::int64_t fromUs, std::int64_t untilUs, const VideoViewAt &viewAt,
+                                    const Ground &ground)
 {
     std::vector<std::int64_t> times;
     std::optional<CameraView> last;
-    for (std::int64_t timeUs = 0; timeUs < durationUs; timeUs += kTryEveryUs) {
+    for (std::int64_t timeUs = fromUs; timeUs < untilUs; timeUs += kTryEveryUs) {
         if (!times.empty()) {
             const std::int64_t passedUs = timeUs - times.back();
             if (passedUs < kShortestUs)

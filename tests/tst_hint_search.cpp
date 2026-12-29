@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "camera_stand_in.h"
 #include "models/hint_search.h"
 #include "video_fixture.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
 #include <memory>
 
@@ -114,6 +117,8 @@ private slots:
     void worksWithoutTelemetry();
     void frameStaysOnTheGroundWithoutTelemetry();
     void frameDoesNotSlideToAnotherThing();
+    void searchesWhileTheCameraFilms_data();
+    void searchesWhileTheCameraFilms();
     void explainsABadModel();
     void forgetsAnotherFlight();
 
@@ -405,6 +410,60 @@ void TestHintSearch::frameDoesNotSlideToAnotherThing()
         QCOMPARE(screen.search.marks().size(), 1);
         QVERIFY(std::abs(screen.search.marks()[0].box.left() * screen.video.pictureSize().width() - column * kSquarePx) < 8);
     }
+}
+
+void TestHintSearch::searchesWhileTheCameraFilms_data()
+{
+    QTest::addColumn<double>("startS");
+    QTest::newRow("from the beginning") << 0.0;
+    // Too much for one part, so some pictures have to wait.
+    QTest::newRow("late") << 6.7;
+}
+
+void TestHintSearch::searchesWhileTheCameraFilms()
+{
+    QFETCH(double, startS);
+    const QString id = QStringLiteral("live_search_%1").arg(startS);
+    Screen screen;
+    CameraStandIn stream(m_path, kVideoS);
+    LiveVideo camera;
+    camera.setProperty("address", stream.address());
+    camera.setProperty("folder", m_folder->filePath(id));
+    screen.video.setCamera(&camera);
+    QTimer drone;
+    connect(&drone, &QTimer::timeout, &screen.flight, [&screen] {
+        const std::int64_t nowUs = QDateTime::currentMSecsSinceEpoch() * 1000;
+        groundseen::ReceivedMessage received{.timestampUs = nowUs};
+        mavlink_msg_heartbeat_pack(1, MAV_COMP_ID_AUTOPILOT1, &received.message, MAV_TYPE_QUADROTOR,
+                                   MAV_AUTOPILOT_ARDUPILOTMEGA, 0, 0, MAV_STATE_ACTIVE);
+        screen.flight.addLive({received}, nowUs);
+    });
+    screen.flight.startLive();
+    drone.start(100);
+    camera.start();
+    QTRY_VERIFY(screen.flight.isLoaded() && screen.video.isRecording());
+    screen.flight.setLiveId(id);
+    QTRY_VERIFY_WITH_TIMEOUT(screen.search.behindS() >= startS, 10'000);
+    screen.search.start();
+    QVERIFY(screen.search.isRunning());
+
+    // The first square is there before the camera has shown the second one.
+    if (startS == 0) {
+        QTRY_COMPARE_WITH_TIMEOUT(screen.search.hints().size(), 1, 10'000);
+        QVERIFY(screen.video.isRecording());
+        QVERIFY(screen.search.behindS() < 3);
+        QVERIFY(screen.search.isRunning());
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(!screen.video.isRecording(), 10'000);
+    camera.stop();
+    screen.flight.finishLive();
+    drone.stop();
+    QTRY_VERIFY_WITH_TIMEOUT(!screen.search.isRunning(), 10'000);
+    QCOMPARE(screen.search.errorText(), QString());
+    QCOMPARE(screen.search.behindS(), -1);
+    QCOMPARE(screen.search.progress(), 1);
+    QCOMPARE(screen.search.hints().size(), 2);
+    QVERIFY(QFile::exists(FlightNotes::filePath(id).chopped(5) + ".hints.json"));
 }
 
 void TestHintSearch::explainsABadModel()

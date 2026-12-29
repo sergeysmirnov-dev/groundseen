@@ -31,6 +31,10 @@ namespace {
 
 // The frame of a finding stays on its place for this long before and after the picture.
 constexpr std::int64_t kMarkUs = 1'000'000;
+// On the picture of a camera a finding is always late, but the ground tells where it is by now.
+constexpr std::int64_t kLiveMarkUs = 6'000'000;
+// So many pictures are searched at once while the camera films. Then the newest ones come first again.
+constexpr std::size_t kLivePart = 3;
 // Without telemetry the ground is followed only roughly.
 constexpr std::int64_t kRoughMarkUs = 500'000;
 // Between two pictures of one person this close the frame moves evenly.
@@ -98,7 +102,19 @@ QString nameOfModel(const QString &path)
     return QStringLiteral("%1, %2").arg(file.fileName()).arg(file.size());
 }
 
+// Next to the notes of the flight.
+QString hintsPathOf(const QString &flightId)
+{
+    const QString path = FlightNotes::filePath(flightId);
+    return path.isEmpty() ? QString() : path.chopped(5) + QStringLiteral(".hints.json");
+}
+
 } // namespace
+
+// Belongs to one search. Only its worker uses it.
+struct HintSearch::Tools {
+    std::unique_ptr<PersonFinder> finder;
+};
 
 int HintSearch::Found::percent() const
 {
@@ -174,9 +190,21 @@ void HintSearch::followNotes()
 
 void HintSearch::followFlight()
 {
-    if (flight())
+    if (flight()) {
         connect(flight(), &FlightReplay::positionChanged, this, &HintSearch::updateMarks, Qt::UniqueConnection);
+        connect(flight(), &FlightReplay::flightIdChanged, this, &HintSearch::followLiveId, Qt::UniqueConnection);
+    }
     load();
+}
+
+// The search of a live flight may begin before the flight has its file for notes.
+void HintSearch::followLiveId()
+{
+    if (!flight()->isLive() || !m_filePath.isEmpty() || flight()->flightId().isEmpty())
+        return;
+    m_filePath = hintsPathOf(flight()->flightId());
+    if (m_unsaved && !isRunning())
+        save();
 }
 
 FlightReplay *HintSearch::flight() const
@@ -236,10 +264,16 @@ std::int64_t HintSearch::videoStartUs(const FlightVideo::Ready &video) const
     return flight()->timestampAt(0) + std::llround(video.startS * 1e6);
 }
 
+bool HintSearch::isSame(const Searched &searched, const FlightVideo::Ready &video)
+{
+    return searched.path == video.path && (searched.growing || searched.bytes == QFileInfo(video.path).size());
+}
+
 HintSearch::Searched *HintSearch::searchedOf(const FlightVideo::Ready &video)
 {
-    const auto searched = std::ranges::find(m_searched, video.path, &Searched::path);
-    return searched != m_searched.end() && searched->bytes == QFileInfo(video.path).size() ? &*searched : nullptr;
+    const auto searched =
+        std::ranges::find_if(m_searched, [&video](const Searched &known) { return isSame(known, video); });
+    return searched != m_searched.end() ? &*searched : nullptr;
 }
 
 const HintSearch::Searched *HintSearch::searchedOf(const FlightVideo::Ready &video) const
@@ -275,11 +309,23 @@ double HintSearch::progress() const
     return allUs > 0 ? double(doneUs) / double(allUs) : 0;
 }
 
+double HintSearch::behindS() const
+{
+    if (m_video) {
+        for (const FlightVideo::Ready &video : m_video->readyVideos()) {
+            if (video.growing)
+                return double(video.index->durationUs - searchedUs(video)) / 1e6;
+        }
+    }
+    return -1;
+}
+
 void HintSearch::start()
 {
     if (isRunning() || !m_video || !flight() || !isModelFound())
         return;
     m_errorText.clear();
+    m_tools = std::make_shared<Tools>();
     searchNext();
     emit progressChanged();
 }
@@ -289,51 +335,107 @@ void HintSearch::stop()
     if (!isRunning())
         return;
     m_searchedPath.clear();
+    m_waiting = false;
+    m_tools.reset(); // the worker may still be using them
     m_watcher.cancel();
     if (m_unsaved)
         save();
     emit progressChanged();
 }
 
+// What was left out during the flight is searched after it.
+void HintSearch::endRecordings()
+{
+    for (const FlightVideo::Ready &video : m_video->readyVideos()) {
+        const auto searched = std::ranges::find(m_searched, video.path, &Searched::path);
+        if (video.growing || searched == m_searched.end() || !searched->growing)
+            continue;
+        searched->growing = false;
+        searched->bytes = QFileInfo(video.path).size();
+        for (const std::int64_t timeUs : std::exchange(searched->skippedUs, {})) {
+            searched->untilUs = std::min(searched->untilUs, timeUs);
+            searched->thoroughUntilUs = std::min(searched->thoroughUntilUs, timeUs);
+        }
+        m_unsaved = true;
+    }
+}
+
 void HintSearch::searchNext()
 {
     m_searchedPath.clear();
-    const QList<FlightVideo::Ready> videos = m_video->readyVideos();
-    const auto next = std::ranges::find_if(
-        videos, [this](const FlightVideo::Ready &video) { return searchedUs(video) < video.index->durationUs; });
-    if (next == videos.end())
+    m_waiting = false;
+    endRecordings();
+    QList<FlightVideo::Ready> videos = m_video->readyVideos();
+    // What the camera sees now comes first.
+    std::ranges::stable_partition(videos, &FlightVideo::Ready::growing);
+    const bool live = !videos.isEmpty() && videos.first().growing;
+
+    for (const FlightVideo::Ready &video : std::as_const(videos)) {
+        const std::int64_t fromUs = searchedUs(video);
+        const std::int64_t endUs = video.index->durationUs;
+        const Searched *known = searchedOf(video);
+        if (fromUs >= endUs && (!known || known->skippedUs.empty()))
+            continue;
+        if (!known || !isUpToDate(*known)) {
+            std::erase_if(m_searched, [&video](const Searched &old) { return old.path == video.path; });
+            m_searched.push_back({.path = video.path,
+                                  .bytes = QFileInfo(video.path).size(),
+                                  .model = nameOfModel(usedModel()),
+                                  .growing = video.growing});
+            updateHints();
+        }
+        Searched &searched = *searchedOf(video);
+
+        const std::int64_t videoUs = videoStartUs(video);
+        std::vector<std::int64_t> times = lookTimes(
+            fromUs, endUs,
+            [this, videoUs](std::int64_t timeUs) { return m_coverage->videoViewAt(videoUs + timeUs); },
+            m_coverage->ground());
+        std::int64_t untilUs = endUs;
+        if (times.empty()) {
+            // There is time for the rest, the newest first.
+            const std::size_t count = std::min(kLivePart, searched.skippedUs.size());
+            times.assign(searched.skippedUs.end() - std::ptrdiff_t(count), searched.skippedUs.end());
+            searched.skippedUs.resize(searched.skippedUs.size() - count);
+            untilUs = 0;
+        } else if (video.growing && times.size() > kLivePart) {
+            std::vector<std::int64_t> chosen;
+            for (std::size_t i = 0; i < times.size(); ++i) {
+                // Evenly, and always the last one.
+                const bool take = (i + 1) * kLivePart / times.size() > i * kLivePart / times.size();
+                (take ? chosen : searched.skippedUs).push_back(times[i]);
+            }
+            times = std::move(chosen);
+        } else if (live && times.size() > kLivePart) {
+            untilUs = times[kLivePart];
+            times.resize(kLivePart);
+        }
+        search(video, std::move(times), untilUs);
         return;
-
-    const QString model = usedModel();
-    if (const Searched *searched = searchedOf(*next); !searched || !isUpToDate(*searched)) {
-        std::erase_if(m_searched, [&next](const Searched &old) { return old.path == next->path; });
-        m_searched.push_back({.path = next->path, .bytes = QFileInfo(next->path).size(), .model = nameOfModel(model)});
-        updateHints();
     }
-    m_searchedPath = next->path;
-
-    const std::int64_t videoUs = videoStartUs(*next);
-    std::vector<std::int64_t> times = lookTimes(
-        next->index->durationUs,
-        [this, videoUs](std::int64_t timeUs) { return m_coverage->videoViewAt(videoUs + timeUs); }, m_coverage->ground());
-    std::erase_if(times, [fromUs = searchedUs(*next)](std::int64_t timeUs) { return timeUs < fromUs; });
-    Searched &searched = *searchedOf(*next);
-    if (times.empty()) {
-        (m_thorough ? searched.thoroughUntilUs : searched.untilUs) = next->index->durationUs;
-        searchNext();
-        return;
+    if (live) {
+        m_searchedPath = videos.first().path;
+        m_waiting = true;
     }
+}
 
+// Afterwards everything before the last time counts as searched.
+void HintSearch::search(const FlightVideo::Ready &video, std::vector<std::int64_t> times, std::int64_t untilUs)
+{
+    const Searched &searched = *searchedOf(video);
+    m_searchedPath = video.path;
     auto promise = std::make_shared<QPromise<Step>>();
     m_watcher.setFuture(promise->future());
     // Leaves half of the computer to the operator.
     const int threadCount = std::clamp(QThread::idealThreadCount() / 2, 1, 4);
-    QThreadPool::globalInstance()->start([promise, model, threadCount, path = next->path, index = next->index,
-                                          times = std::move(times), thorough = m_thorough,
-                                          usualUntilUs = searched.untilUs,
+    QThreadPool::globalInstance()->start([promise, model = usedModel(), threadCount, path = video.path, index = video.index,
+                                          times = std::move(times), untilUs, thorough = m_thorough, tools = m_tools,
+                                          usualUntilUs = untilUs > 0 ? searched.untilUs : 0,
                                           last = searched.looks.empty() ? std::nullopt : std::optional(searched.looks.back())]() mutable {
         promise->start();
-        PersonFinder finder(model.toStdWString(), threadCount);
+        if (!tools->finder)
+            tools->finder = std::make_unique<PersonFinder>(model.toStdWString(), threadCount);
+        PersonFinder &finder = *tools->finder;
         video::VideoFile file(path, index);
         QString error = file.errorText();
         if (!finder.errorText().empty())
@@ -348,7 +450,7 @@ void HintSearch::searchNext()
                 break;
             }
             Step step{.picture = {.timeUs = timeUs},
-                      .untilUs = i + 1 < times.size() ? times[i + 1] : index->durationUs,
+                      .untilUs = untilUs > 0 && i + 1 < times.size() ? times[i + 1] : untilUs,
                       .thorough = thorough};
 
             if (!last || timeUs > last->timeUs) {
@@ -443,7 +545,7 @@ void HintSearch::takeSteps(int begin, int end)
         }
         searched->untilUs = std::max(searched->untilUs, step.untilUs);
         if (step.thorough)
-            searched->thoroughUntilUs = step.untilUs;
+            searched->thoroughUntilUs = std::max(searched->thoroughUntilUs, step.untilUs);
         if (step.look)
             searched->looks.push_back(*step.look);
         if (!step.picture.found.empty()) {
@@ -465,6 +567,8 @@ void HintSearch::finishVideo()
         searchNext();
     else
         m_searchedPath.clear();
+    if (!isRunning())
+        m_tools.reset();
     if (m_unsaved && !isRunning())
         save();
     emit progressChanged();
@@ -523,6 +627,11 @@ void HintSearch::requestUpdate()
                     }))) {
                 stop();
             }
+            if (m_video) {
+                endRecordings();
+                if (m_waiting)
+                    searchNext();
+            }
             updateDetail();
             updateHints();
             emit progressChanged();
@@ -534,9 +643,9 @@ void HintSearch::updateHints()
 {
     m_hints.clear();
     m_tracks.clear();
-    m_items.clear();
-    m_uncheckedCount = 0;
-    m_checkedCount = 0;
+    const QList<HintItem> before = std::exchange(m_items, {});
+    const int uncheckedBefore = std::exchange(m_uncheckedCount, 0);
+    const int checkedBefore = std::exchange(m_checkedCount, 0);
 
     if (m_video && flight() && flight()->vehicle()) {
         struct Picture {
@@ -629,7 +738,9 @@ void HintSearch::updateHints()
             QStringLiteral("data:image/jpeg;base64,") + QString::fromLatin1(hint.found.front()->jpeg.toBase64());
         m_items.append(hint.item);
     }
-    emit hintsChanged();
+    // A live flight changes every second, its hints do not.
+    if (m_items != before || m_uncheckedCount != uncheckedBefore || m_checkedCount != checkedBefore)
+        emit hintsChanged();
     updateMarks();
 }
 
@@ -650,7 +761,9 @@ void HintSearch::updateDetail()
             }
         }
     }
-    m_tooSmallPercent = seenCount > 0 ? int(std::lround(100.0 * smallCount / seenCount)) : 0;
+    const int percent = seenCount > 0 ? int(std::lround(100.0 * smallCount / seenCount)) : 0;
+    if (std::exchange(m_tooSmallPercent, percent) != percent)
+        emit hintsChanged();
 }
 
 void HintSearch::updateMarks()
@@ -688,7 +801,7 @@ void HintSearch::updateMarks()
                 const std::int64_t awayUs = std::abs(closest->timeUs - nowUs);
                 PictureBox found = closest->found->box;
                 if (closest->place) {
-                    if (awayUs > kMarkUs)
+                    if (awayUs > (m_video->isLive() ? kLiveMarkUs : kMarkUs))
                         continue;
                     // Between two searched pictures the frame stays on the same place of the ground.
                     const auto feet = now ? pictureOf(*now, *closest->place, m_coverage->ground()) : std::nullopt;
@@ -725,8 +838,7 @@ void HintSearch::load()
     m_searched.clear();
     m_unsaved = false;
     m_errorText.clear();
-    const QString notesPath = flight() ? FlightNotes::filePath(flight()->flightId()) : QString();
-    m_filePath = notesPath.isEmpty() ? QString() : notesPath.chopped(5) + QStringLiteral(".hints.json");
+    m_filePath = hintsPathOf(flight() ? flight()->flightId() : QString());
     const std::optional<QJsonObject> saved = m_filePath.isEmpty() ? QJsonObject() : readJsonFile(m_filePath);
     if (!saved)
         m_errorText = tr("The hints for this flight could not be read. Search again.");
@@ -763,6 +875,9 @@ void HintSearch::save()
         return;
     QJsonArray videos;
     for (const Searched &searched : m_searched) {
+        // The pictures that were left out are searched next time.
+        const std::int64_t completeUs =
+            searched.skippedUs.empty() ? searched.untilUs : std::ranges::min(searched.skippedUs);
         QJsonArray pictures;
         for (const SearchedPicture &picture : searched.pictures) {
             QJsonArray things;
@@ -782,8 +897,9 @@ void HintSearch::save()
         videos.append(QJsonObject{{QStringLiteral("path"), searched.path},
                                   {QStringLiteral("bytes"), searched.bytes},
                                   {QStringLiteral("model"), searched.model},
-                                  {QStringLiteral("untilUs"), qint64(searched.untilUs)},
-                                  {QStringLiteral("thoroughUntilUs"), qint64(searched.thoroughUntilUs)},
+                                  {QStringLiteral("untilUs"), qint64(std::min(searched.untilUs, completeUs))},
+                                  {QStringLiteral("thoroughUntilUs"),
+                                   qint64(std::min(searched.thoroughUntilUs, completeUs))},
                                   {QStringLiteral("looks"), looks},
                                   {QStringLiteral("pictures"), pictures}});
     }

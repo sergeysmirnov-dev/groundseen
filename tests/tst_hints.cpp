@@ -61,7 +61,7 @@ CameraView viewFromAbove(double northM, double headingDeg = 0)
 
 std::vector<std::int64_t> timesAt(double speedMps)
 {
-    return lookTimes(10'000'000, [speedMps](std::int64_t timeUs) { return viewFromAbove(speedMps * timeUs / 1e6); });
+    return lookTimes(0, 10'000'000, [speedMps](std::int64_t timeUs) { return viewFromAbove(speedMps * timeUs / 1e6); });
 }
 
 int looksAt(const GroundPoint &place, const std::vector<std::int64_t> &times, double speedMps)
@@ -312,7 +312,7 @@ void TestHints::looksSeldomAtAStillPicture()
     const std::vector<std::int64_t> times = timesAt(0);
     QCOMPARE(times.size(), 10U);
     QCOMPARE(times[1] - times[0], 1'000'000);
-    QVERIFY(lookTimes(0, [](std::int64_t) { return viewFromAbove(0); }).empty());
+    QVERIFY(lookTimes(0, 0, [](std::int64_t) { return viewFromAbove(0); }).empty());
 }
 
 void TestHints::looksOftenInAFastFlight_data()
@@ -336,7 +336,7 @@ void TestHints::looksOftenInAFastFlight()
 void TestHints::looksOftenWhileTheCameraTurns()
 {
     // It stands for 5 seconds and then turns by 90 degrees in a second.
-    const std::vector<std::int64_t> times = lookTimes(6'000'000, [](std::int64_t timeUs) {
+    const std::vector<std::int64_t> times = lookTimes(0, 6'000'000, [](std::int64_t timeUs) {
         return viewFromAbove(0, std::max(0.0, timeUs / 1e6 - 5) * 90);
     });
     QCOMPARE(std::ranges::count_if(times, [](std::int64_t timeUs) { return timeUs < 5'000'000; }), 5);
@@ -346,7 +346,9 @@ void TestHints::looksOftenWhileTheCameraTurns()
 void TestHints::keepsThePaceWithoutTheCameraDirection()
 {
     const auto unknown = [](std::int64_t) { return std::optional<CameraView>(); };
-    QCOMPARE(lookTimes(10'000'000, unknown).size(), 10U);
+    QCOMPARE(lookTimes(0, 10'000'000, unknown).size(), 10U);
+    // In parts it is the same.
+    QCOMPARE(lookTimes(4'000'000, 10'000'000, unknown).size(), 6U);
 }
 
 QTEST_APPLESS_MAIN(TestHints)

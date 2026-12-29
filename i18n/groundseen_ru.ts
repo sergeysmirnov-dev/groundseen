@@ -108,6 +108,10 @@
         <translation>Адрес этого компьютера</translation>
     </message>
     <message>
+        <source>Video of the camera</source>
+        <translation>Видео с камеры</translation>
+    </message>
+    <message>
         <source>Cannot use this port: %1</source>
         <translation>Этот порт не подходит: %1</translation>
     </message>
@@ -116,8 +120,12 @@
         <translation>Настройте радиомодем, бортовой компьютер или симулятор так, чтобы они отправляли MAVLink на этот порт. Программа только слушает: пока вы не включите команды, дрону ничего не отправляется.</translation>
     </message>
     <message>
-        <source>The flight is recorded to %1</source>
-        <translation>Полёт записывается в папку %1</translation>
+        <source>The video is optional: RTSP, RTMP, or a transport stream over UDP. The address is saved on this computer the way it is typed, also a password in it.</source>
+        <translation>Видео можно не указывать. Подходят RTSP, RTMP и транспортный поток по UDP. Адрес хранится на этом компьютере так, как введён, вместе с паролем, если он там есть.</translation>
+    </message>
+    <message>
+        <source>The flight and the video are recorded to %1</source>
+        <translation>Полёт и видео записываются в папку %1</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -1021,8 +1029,16 @@
         <translation>Искать</translation>
     </message>
     <message>
+        <source>Follows the camera, %1 s behind</source>
+        <translation>Идёт за камерой, отстаёт на %1 с</translation>
+    </message>
+    <message>
         <source>Searched: %1%</source>
         <translation>Просмотрено: %1%</translation>
+    </message>
+    <message>
+        <source>Can follow the camera while it films</source>
+        <translation>Может идти за камерой, пока она снимает</translation>
     </message>
     <message>
         <source>The whole video has been searched.</source>
@@ -1141,6 +1157,69 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>The flight is not being recorded: %1</source>
         <translation>Полёт не записывается: %1</translation>
+    </message>
+</context>
+<context>
+    <name>LiveVideo</name>
+    <message>
+        <source>The camera does not answer.</source>
+        <translation>Камера не отвечает.</translation>
+    </message>
+    <message>
+        <source>The camera wants a user name and a password: rtsp://name:password@address</source>
+        <translation>Камера просит имя и пароль: rtsp://имя:пароль@адрес</translation>
+    </message>
+    <message>
+        <source>No connection to the camera: %1</source>
+        <translation>Нет связи с камерой: %1</translation>
+    </message>
+    <message>
+        <source>There is no video at this address.</source>
+        <translation>По этому адресу нет видео.</translation>
+    </message>
+    <message>
+        <source>The camera sends nothing any more.</source>
+        <translation>Камера перестала передавать.</translation>
+    </message>
+    <message>
+        <source>The connection to the camera was lost.</source>
+        <translation>Связь с камерой пропала.</translation>
+    </message>
+    <message>
+        <source>The colors of this video are stored in a way that is not supported.</source>
+        <translation>Способ хранения цвета в этом видео не поддерживается.</translation>
+    </message>
+    <message>
+        <source>The video is not recorded any more: the file cannot be written.</source>
+        <translation>Видео больше не записывается: в файл не удаётся писать.</translation>
+    </message>
+    <message>
+        <source>The video is not recorded any more: the disk is almost full.</source>
+        <translation>Видео больше не записывается: диск почти заполнен.</translation>
+    </message>
+    <message>
+        <source>The folder for the video cannot be created.</source>
+        <translation>Не удаётся создать папку для видео.</translation>
+    </message>
+    <message>
+        <source>The video is not recorded: the disk is almost full.</source>
+        <translation>Видео не записывается: диск почти заполнен.</translation>
+    </message>
+    <message>
+        <source>The address of a camera looks like this: rtsp://192.168.0.10:554/stream</source>
+        <translation>Адрес камеры выглядит так: rtsp://192.168.0.10:554/stream</translation>
+    </message>
+    <message>
+        <source>The video cannot be recorded.</source>
+        <translation>Не удаётся записать видео.</translation>
+    </message>
+    <message>
+        <source>The file for the video cannot be created.</source>
+        <translation>Не удаётся создать файл для видео.</translation>
+    </message>
+    <message>
+        <source>Video of this kind cannot be recorded.</source>
+        <translation>Видео такого вида записать нельзя.</translation>
     </message>
 </context>
 <context>
@@ -2464,6 +2543,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Показать видео</translation>
     </message>
     <message>
+        <source>Camera…</source>
+        <translation>Камера…</translation>
+    </message>
+    <message>
         <source>Disconnect</source>
         <translation>Отключиться</translation>
     </message>
@@ -2512,6 +2595,29 @@ Lower: fewer people are missed, more hints are wrong.</source>
     </message>
 </context>
 <context>
+    <name>VideoAddressDialog</name>
+    <message>
+        <source>Video of the camera</source>
+        <translation>Видео с камеры</translation>
+    </message>
+    <message>
+        <source>RTSP, RTMP, or a transport stream over UDP. The address is saved on this computer the way it is typed, also a password in it. The video is recorded together with the flight.</source>
+        <translation>Подходят RTSP, RTMP и транспортный поток по UDP. Адрес хранится на этом компьютере так, как введён, вместе с паролем, если он там есть. Видео записывается вместе с полётом.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Подключиться</translation>
+    </message>
+    <message>
+        <source>Turn off</source>
+        <translation>Выключить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
     <name>VideoFile</name>
     <message>
         <source>This kind of video compression is not supported: %1</source>
@@ -2519,11 +2625,15 @@ Lower: fewer people are missed, more hints are wrong.</source>
     </message>
     <message>
         <source>The colors of this video are stored in a way that is not supported.</source>
-        <translation>Цвета этого видео записаны неподдерживаемым способом.</translation>
+        <translation>Способ хранения цвета в этом видео не поддерживается.</translation>
     </message>
 </context>
 <context>
     <name>VideoPanel</name>
+    <message>
+        <source>Video of the camera</source>
+        <translation>Видео с камеры</translation>
+    </message>
     <message>
         <source>Close</source>
         <translation>Закрыть</translation>
@@ -2531,6 +2641,18 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>%1%</source>
         <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation>Сейчас</translation>
+    </message>
+    <message>
+        <source>The picture stands still: the camera sends nothing.</source>
+        <translation>Картинка стоит: камера ничего не передаёт.</translation>
+    </message>
+    <message>
+        <source>The picture stands still. %1</source>
+        <translation>Картинка стоит. %1</translation>
     </message>
     <message>
         <source>Hide marks</source>
@@ -2577,6 +2699,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Совмещено по времени в файле. Часы камеры часто ошибаются на секунды: сравните разворот или взлёт и поправьте начало.</translation>
     </message>
     <message>
+        <source>Lined up by the time when the video came. The camera and the radio need a part of a second for it: compare a turn and correct the start.</source>
+        <translation>Совмещено по времени прихода видео. Камера и радио тратят на это доли секунды: сравните поворот и поправьте начало.</translation>
+    </message>
+    <message>
         <source>The start was set by hand.</source>
         <translation>Начало задано вручную.</translation>
     </message>
@@ -2605,12 +2731,24 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Искать людей…</translation>
     </message>
     <message>
+        <source>Camera…</source>
+        <translation>Камера…</translation>
+    </message>
+    <message>
         <source>Add video…</source>
         <translation>Ещё видео…</translation>
     </message>
     <message>
         <source>Remove</source>
         <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>%1 Trying again…</source>
+        <translation>%1 Повторяю…</translation>
+    </message>
+    <message>
+        <source>Connecting to the camera…</source>
+        <translation>Подключаюсь к камере…</translation>
     </message>
 </context>
 <context>

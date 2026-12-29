@@ -29,6 +29,8 @@ public:
     QGeoCoordinate coordinate; // invalid while the camera angle is unknown
     QString picture; // a small cut-out as an address for an image item
     int verdict = 0; // HintSearch::Verdict
+
+    bool operator==(const HintItem &) const = default;
 };
 
 // A frame around a finding in the picture that is on the screen.

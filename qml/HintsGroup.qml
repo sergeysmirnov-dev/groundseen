@@ -59,14 +59,17 @@ PanelGroup {
 
         Button {
             objectName: "searchPeopleButton"
-            visible: root.search.running || root.search.progress < 1
+            visible: root.search.running || root.search.progress < 1 || root.search.behindS >= 0
             focusPolicy: Qt.TabFocus
             text: root.search.running ? qsTr("Stop") : root.search.progress > 0 ? qsTr("Go on") : qsTr("Search")
             onClicked: root.search.running ? root.search.stop() : root.search.start()
         }
         Label {
             objectName: "searchState"
-            text: root.search.running ? qsTr("Searched: %1%").arg(Math.floor(root.search.progress * 100))
+            text: root.search.running && root.search.behindS >= 0
+                    ? qsTr("Follows the camera, %1 s behind").arg(Math.ceil(root.search.behindS))
+                : root.search.running ? qsTr("Searched: %1%").arg(Math.floor(root.search.progress * 100))
+                : root.search.behindS >= 0 ? qsTr("Can follow the camera while it films")
                 : root.search.progress >= 1 ? qsTr("The whole video has been searched.")
                 : root.search.progress > 0 ? qsTr("Stopped at %1%").arg(Math.floor(root.search.progress * 100))
                 : qsTr("Looks more often where the picture moves fast")
@@ -96,7 +99,7 @@ PanelGroup {
                            + "but takes about five times as long. What was found before stays.")
     }
     ProgressBar {
-        visible: root.search.running
+        visible: root.search.running && root.search.behindS < 0
         value: root.search.progress
         Layout.fillWidth: true
     }
@@ -233,7 +236,7 @@ PanelGroup {
         }
     }
     PanelNote {
-        visible: root.search.progress >= 1 && root.search.uncheckedCount === 0
+        visible: root.search.progress >= 1 && root.search.behindS < 0 && root.search.uncheckedCount === 0
         text: root.search.checkedCount > 0 ? qsTr("All hints are checked.") : qsTr("Nothing that looks like a person.")
     }
     PanelNote {

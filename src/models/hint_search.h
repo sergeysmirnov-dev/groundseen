@@ -17,6 +17,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -44,6 +45,9 @@ class HintSearch : public QObject
     // Looks at every picture in full size too, for smaller people. What was found before stays, together
     // with the verdicts.
     Q_PROPERTY(bool thorough READ isThorough WRITE setThorough NOTIFY progressChanged)
+
+    // While the camera films: how far the search is behind it, in seconds. Otherwise -1.
+    Q_PROPERTY(double behindS READ behindS NOTIFY progressChanged)
 
     // Hints that are less sure are hidden.
     Q_PROPERTY(int leastPercent READ leastPercent WRITE setLeastPercent NOTIFY leastPercentChanged)
@@ -95,6 +99,7 @@ public:
 
     bool isRunning() const { return !m_searchedPath.isEmpty(); }
     double progress() const;
+    double behindS() const;
     QString errorText() const { return m_errorText; }
     bool isThorough() const { return m_thorough; }
     void setThorough(bool thorough);
@@ -148,6 +153,9 @@ private:
         std::int64_t thoroughUntilUs = 0;
         std::vector<SearchedPicture> pictures; // only those with something in them
         std::vector<Look> looks; // every picture that was searched, in the order of time
+        // The camera still films.
+        bool growing = false;
+        std::vector<std::int64_t> skippedUs; // left for later, because the computer could not keep up
     };
     // The worker sends one for every picture.
     struct Step {
@@ -177,6 +185,7 @@ private:
     FlightReplay *flight() const;
     QString usedModel() const;
     std::int64_t videoStartUs(const FlightVideo::Ready &video) const;
+    static bool isSame(const Searched &searched, const FlightVideo::Ready &video);
     Searched *searchedOf(const FlightVideo::Ready &video);
     const Searched *searchedOf(const FlightVideo::Ready &video) const;
     bool isUpToDate(const Searched &searched) const;
@@ -190,7 +199,10 @@ private:
     static void addPicture(Searched &searched, const SearchedPicture &picture);
     // Between two searched pictures the camera moves evenly.
     static Look lookAt(const Searched &searched, std::int64_t timeUs);
+    void followLiveId();
+    void endRecordings();
     void searchNext();
+    void search(const FlightVideo::Ready &video, std::vector<std::int64_t> times, std::int64_t untilUs);
     void takeSteps(int begin, int end);
     void finishVideo();
     void updateHints();
@@ -218,5 +230,9 @@ private:
     QList<HintMarkItem> m_marks;
 
     QString m_searchedPath; // of the video that is being searched, empty when there is none
+    bool m_waiting = false; // for more of a video that is still being recorded
     QFutureWatcher<Step> m_watcher;
+    // Loading a model takes longer than using it, so parts of one search share it.
+    struct Tools;
+    std::shared_ptr<Tools> m_tools;
 };
