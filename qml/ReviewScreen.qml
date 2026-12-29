@@ -114,9 +114,11 @@ FocusScope {
     FlightVideo {
         id: flightVideo
 
+        readonly property bool any: names.length > 0
+
         notes: root.coverage.notes
         player: videoPlayer
-        onNameChanged: videoPanel.open = name !== ""
+        onAnyChanged: videoPanel.open = any
     }
 
     Binding {
@@ -159,9 +161,13 @@ FocusScope {
     FileDialog {
         id: videoDialog
 
-        title: qsTr("Choose the video of this flight")
+        title: qsTr("Choose the videos of this flight")
+        fileMode: FileDialog.OpenFiles
         nameFilters: [qsTr("Videos (%1)").arg(root.videoFiles), qsTr("All files (*)")]
-        onAccepted: flightVideo.open(selectedFile)
+        onAccepted: {
+            for (const file of selectedFiles)
+                flightVideo.open(file)
+        }
     }
 
     FileDialog {
@@ -754,7 +760,7 @@ FocusScope {
                             open = false
                             root.takeFocus()
                         }
-                        onOtherVideoRequested: videoDialog.open()
+                        onAddVideoRequested: videoDialog.open()
                         onSavePictureRequested: {
                             if (root.flight.playing)
                                 root.flight.togglePlaying()

@@ -54,12 +54,12 @@ public slots:
         return QUrl::fromLocalFile(path);
     }
 
-    // Eight seconds of the survey flight, beginning at 5:00.
-    QUrl surveyVideo()
+    // Eight seconds of the survey flight.
+    QUrl surveyVideo(int startS = 300)
     {
-        const QString path = m_folder.filePath(QStringLiteral("survey.ts"));
+        const QString path = m_folder.filePath(QStringLiteral("survey_%1.ts").arg(startS));
         // The first message of the log comes a millisecond after the full minute.
-        constexpr std::int64_t startUs = 1'778'581'800'000'000 + 300'002'000;
+        const std::int64_t startUs = 1'778'581'800'000'000 + startS * 1'000'000LL + 2'000;
         return QFile::exists(path) || writeFlightVideo(path, startUs, 8) ? QUrl::fromLocalFile(path) : QUrl();
     }
 

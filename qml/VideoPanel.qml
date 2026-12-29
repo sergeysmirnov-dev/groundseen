@@ -21,7 +21,7 @@ Rectangle {
     readonly property bool showsPicture: player.loaded && video.atCursor
 
     signal closeRequested()
-    signal otherVideoRequested()
+    signal addVideoRequested()
     signal savePictureRequested()
     signal saveSeriesRequested()
     signal editingFinished()
@@ -34,8 +34,21 @@ Rectangle {
         spacing: Theme.spacing / 2
 
         RowLayout {
+            ComboBox {
+                objectName: "videoBox"
+                visible: root.video.names.length > 1
+                focusPolicy: Qt.TabFocus
+                model: root.video.names
+                currentIndex: root.video.currentIndex
+                onActivated: index => {
+                    root.video.currentIndex = index
+                    root.editingFinished()
+                }
+                Layout.fillWidth: true
+            }
             Label {
                 objectName: "videoName"
+                visible: root.video.names.length < 2
                 text: root.video.name
                 elide: Text.ElideMiddle
                 Layout.fillWidth: true
@@ -117,8 +130,8 @@ Rectangle {
 
                 Label {
                     objectName: "videoStatus"
-                    text: root.player.loading ? qsTr("Reading the video, %1%").arg(Math.floor(root.player.progress * 100))
-                        : root.player.errorText !== "" ? root.player.errorText
+                    text: root.video.reading ? qsTr("Reading the video, %1%").arg(Math.floor(root.video.progress * 100))
+                        : root.video.errorText !== "" ? root.video.errorText
                         : qsTr("The video has no picture for this moment. It covers %1 – %2.")
                               .arg(root.clock(root.video.startS)).arg(root.clock(root.video.endS))
                     horizontalAlignment: Text.AlignHCenter
@@ -127,10 +140,10 @@ Rectangle {
                 }
                 Button {
                     objectName: "goToVideoButton"
-                    visible: root.player.loaded && root.video.spans.length > 0
+                    visible: root.player.loaded && root.video.startS < root.flight.durationS && root.video.endS > 0
                     focusPolicy: Qt.TabFocus
                     text: qsTr("Go to the video")
-                    onClicked: root.flight.seek(root.video.spans[0].startS)
+                    onClicked: root.flight.seek(root.video.startS)
                     Layout.alignment: Qt.AlignHCenter
                 }
             }
@@ -207,8 +220,8 @@ Rectangle {
             }
             Button {
                 focusPolicy: Qt.TabFocus
-                text: qsTr("Another video…")
-                onClicked: root.otherVideoRequested()
+                text: qsTr("Add video…")
+                onClicked: root.addVideoRequested()
             }
             Button {
                 objectName: "removeVideoButton"

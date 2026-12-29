@@ -5,17 +5,23 @@
 
 #include "models/flight_notes.h"
 #include "models/timeline_items.h"
+#include "video/video_index.h"
 #include "video/video_player.h"
 
+#include <QFutureWatcher>
 #include <QObject>
 #include <QPointer>
 #include <QSize>
+#include <QStringList>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
-// The video of the open flight. It puts the file on the time line of the flight and moves the
-// player together with the time cursor. Which file it is and how it was moved by hand is kept in
-// the notes of the flight.
+#include <limits>
+#include <memory>
+
+// The videos of the open flight: a camera often cuts one flight into several files. This class puts
+// them on the time line of the flight and shows the one that belongs to the time cursor. Which files
+// they are and how they were moved by hand is kept in the notes of the flight.
 class FlightVideo : public QObject
 {
     Q_OBJECT
@@ -24,18 +30,26 @@ class FlightVideo : public QObject
     Q_PROPERTY(FlightNotes *notes READ notes WRITE setNotes NOTIFY notesChanged REQUIRED)
     Q_PROPERTY(VideoPlayer *player READ player WRITE setPlayer NOTIFY playerChanged REQUIRED)
 
-    // Empty when the flight has no video.
-    Q_PROPERTY(QString name READ name NOTIFY nameChanged)
+    // File names of all videos.
+    Q_PROPERTY(QStringList names READ names NOTIFY currentChanged)
+    // The one in the player, -1 without videos. Choosing one moves the time cursor into it.
+    Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY currentChanged)
+    // Parts of the flight that have a video, one for each file.
+    Q_PROPERTY(QList<TimelineSpan> spans READ spans NOTIFY videoChanged)
+    // Of the first video that has been read.
+    Q_PROPERTY(QSize pictureSize READ pictureSize NOTIFY videoChanged)
+
+    // The rest is about the current video. Its name is empty when there is none.
+    Q_PROPERTY(QString name READ name NOTIFY currentChanged)
     // The time of the first and of the last picture in the flight.
     Q_PROPERTY(double startS READ startS WRITE setStartS NOTIFY videoChanged)
     Q_PROPERTY(double endS READ endS NOTIFY videoChanged)
-    // The same as a row for the time line, without the parts before and after the flight.
-    Q_PROPERTY(QList<TimelineSpan> spans READ spans NOTIFY videoChanged)
-    // Empty until the video has been read.
-    Q_PROPERTY(QSize pictureSize READ pictureSize NOTIFY videoChanged)
     // The flight was read from this video.
     Q_PROPERTY(bool own READ isOwn NOTIFY videoChanged)
     Q_PROPERTY(Alignment alignment READ alignment NOTIFY videoChanged)
+    Q_PROPERTY(bool reading READ isReading NOTIFY videoChanged)
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged) // of reading, from 0 to 1
+    Q_PROPERTY(QString errorText READ errorText NOTIFY videoChanged)
     // There is a picture for the time cursor.
     Q_PROPERTY(bool atCursor READ isAtCursor NOTIFY cursorChanged)
 
@@ -50,9 +64,11 @@ public:
     Q_ENUM(Alignment)
 
     explicit FlightVideo(QObject *parent = nullptr);
+    ~FlightVideo() override;
 
+    // Adds a video and makes it the current one.
     Q_INVOKABLE void open(const QUrl &file);
-    // A flight that was read from its video keeps it.
+    // Removes the current one. A flight that was read from its video keeps it.
     Q_INVOKABLE void close();
     // Forgets the time that was set by hand.
     Q_INVOKABLE void alignAgain();
@@ -62,32 +78,65 @@ public:
     VideoPlayer *player() const { return m_player; }
     void setPlayer(VideoPlayer *player);
 
-    QString name() const { return m_player ? m_player->source().fileName() : QString(); }
-    double startS() const { return m_startS; }
-    void setStartS(double startS);
-    double endS() const;
+    QStringList names() const;
+    int currentIndex() const { return m_current; }
+    void setCurrentIndex(int index);
     QList<TimelineSpan> spans() const;
     QSize pictureSize() const;
-    bool isOwn() const;
-    Alignment alignment() const { return m_alignment; }
+
+    QString name() const { return names().value(m_current); }
+    double startS() const { return current().startS; }
+    void setStartS(double startS);
+    double endS() const { return current().endS(); }
+    bool isOwn() const { return current().own; }
+    Alignment alignment() const { return current().alignment; }
+    bool isReading() const { return m_current >= 0 && !current().index; }
+    double progress() const;
+    QString errorText() const;
     bool isAtCursor() const { return m_atCursor; }
 
 signals:
     void notesChanged();
     void playerChanged();
-    void nameChanged();
+    void currentChanged();
     void videoChanged();
+    void progressChanged();
     void cursorChanged();
 
 private:
+    using Index = std::shared_ptr<const video::VideoIndex>;
+
+    struct Entry {
+        QString path;
+        bool own = false;
+        double byHandS = std::numeric_limits<double>::quiet_NaN();
+        Index index; // nullptr until the file has been read
+        double startS = 0;
+        Alignment alignment = Unknown;
+
+        bool isReady() const { return index && index->errorText.isEmpty(); }
+        double endS() const { return startS + (isReady() ? double(index->durationUs) / 1e6 : 0); }
+        bool covers(double timeS) const;
+    };
+
     FlightReplay *flight() const { return m_notes ? m_notes->flight() : nullptr; }
+    const Entry &current() const;
+    // Takes the list of videos from the notes.
     void follow();
-    void align();
+    void readNext();
+    void finishReading();
+    void align(Entry &entry) const;
+    void saveSpans();
+    void change(const QString &path, double byHandS);
+    void showCurrent();
+    void followCursor();
     void movePlayer();
 
     QPointer<FlightNotes> m_notes;
     QPointer<VideoPlayer> m_player;
-    double m_startS = 0;
-    Alignment m_alignment = Unknown;
+    QList<Entry> m_videos;
+    int m_current = -1;
+    QString m_readingPath; // one file at a time, empty when there is nothing to read
+    QFutureWatcher<Index> m_watcher;
     bool m_atCursor = false;
 };

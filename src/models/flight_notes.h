@@ -60,10 +60,13 @@ public:
     };
     static Camera savedCamera(const QString &flightId);
 
-    // The video that belongs to the flight, see FlightVideo.
+    // A video that belongs to the flight, see FlightVideo.
     struct Video {
         QString path;
-        double startS = std::numeric_limits<double>::quiet_NaN(); // only when it was set by hand
+        double byHandS = std::numeric_limits<double>::quiet_NaN(); // start set by the user
+        // What it covers, known without reading the file again. Empty before the first reading.
+        double startS = 0;
+        double endS = 0;
     };
 
     explicit FlightNotes(QObject *parent = nullptr);
@@ -88,8 +91,8 @@ public:
     QStringList addedFlights() const { return m_addedFlights; }
     void setAddedFlights(const QStringList &paths);
 
-    Video video() const { return m_video; }
-    void setVideo(const Video &video);
+    QList<Video> videos() const { return m_videos; }
+    void setVideos(const QList<Video> &videos);
 
     QList<MarkerItem> markers() const { return m_markers; } // sorted by time
 
@@ -103,7 +106,7 @@ signals:
     void cameraDirectionChanged();
     void filmingChanged();
     void addedFlightsChanged();
-    void videoChanged();
+    void videosChanged();
     void markersChanged();
     void errorTextChanged();
 
@@ -120,7 +123,7 @@ private:
     CameraDirection m_cameraDirection = NotConfirmed;
     Filming m_filming = NotChosen;
     QStringList m_addedFlights;
-    Video m_video;
+    QList<Video> m_videos;
     QList<MarkerItem> m_markers;
     QString m_errorText;
 };

@@ -1806,7 +1806,7 @@
         <translation>Не удалось сохранить кадр: %1</translation>
     </message>
     <message>
-        <source>Choose the video of this flight</source>
+        <source>Choose the videos of this flight</source>
         <translation>Выберите видео этого полёта</translation>
     </message>
     <message>
@@ -2277,8 +2277,8 @@
         <translation>Кадры для карты…</translation>
     </message>
     <message>
-        <source>Another video…</source>
-        <translation>Другое видео…</translation>
+        <source>Add video…</source>
+        <translation>Видео…</translation>
     </message>
     <message>
         <source>Remove</source>

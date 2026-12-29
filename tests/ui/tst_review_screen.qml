@@ -89,7 +89,9 @@ Item {
         function init() {
             failOnWarning(/QPainterPath|TypeError|ReferenceError|Unable to assign/)
             replay.finishLive() // left by a failed test
-            findChild(screen, "videoPanel").video.close()
+            const video = findChild(screen, "videoPanel").video
+            while (video.names.length > 0 && !video.own)
+                video.close()
             replay.open(Qt.resolvedUrl("../data/survey_flight.tlog"))
             tryCompare(replay, "loading", false)
             verify(replay.loaded)
@@ -913,6 +915,24 @@ Item {
             replay.seek(600)
             verify(!mark.visible)
             panel.video.close()
+        }
+
+        function test_severalVideos() {
+            const panel = addVideo()
+            const box = findChild(panel, "videoBox")
+            verify(!box.visible)
+            panel.video.open(drone.surveyVideo(500))
+            tryVerify(() => panel.player.loaded)
+            verify(box.visible)
+            compare(box.count, 2)
+            compare(box.currentText, "survey_500.ts")
+            compare(panel.video.spans.length, 2)
+            replay.seek(302)
+            compare(box.currentText, "survey_300.ts")
+            clickItem("removeVideoButton")
+            verify(panel.visible)
+            verify(!box.visible)
+            compare(findChild(panel, "videoName").text, "survey_500.ts")
         }
 
         function test_videoIsMovedByHand() {

@@ -43,7 +43,7 @@ struct Screen {
     bool add(const QUrl &file)
     {
         video.open(file);
-        return QTest::qWaitFor([this] { return !player.isLoading(); }) && player.isLoaded();
+        return QTest::qWaitFor([this] { return !video.isReading() && !player.isLoading(); }) && player.isLoaded();
     }
     int shownNumber() const { return numberOf(player.picture().toImage()); }
 };
@@ -65,6 +65,9 @@ private slots:
     void shiftIsRemembered();
     void removedVideoStaysAway();
     void anotherFlightHasNoVideo();
+    void theCursorChoosesTheVideo();
+    void severalVideosComeBack();
+    void damagedVideoDoesNotStopTheOthers();
     void videoWithoutTelemetryIsNotAFlight();
     void readingIsStoppedByAnotherFile();
     void subtitlesNextToTheVideo();
@@ -217,6 +220,88 @@ void TestFlightVideo::anotherFlightHasNoVideo()
     Screen empty;
     empty.video.open(file("minute.ts"));
     QVERIFY(empty.video.name().isEmpty());
+}
+
+void TestFlightVideo::theCursorChoosesTheVideo()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_log));
+    QVERIFY(screen.add(file("minute.ts"))); // from 60 s
+    QVERIFY(screen.add(file("dated.mp4"))); // from 300 s
+    QCOMPARE(screen.video.names(), (QStringList{"minute.ts", "dated.mp4"}));
+    QCOMPARE(screen.video.currentIndex(), 1);
+    QCOMPARE(screen.video.spans().size(), 2);
+
+    screen.flight.seek(62);
+    QCOMPARE(screen.video.currentIndex(), 0);
+    QTRY_VERIFY(screen.video.isAtCursor());
+    QTRY_VERIFY(std::abs(screen.shownNumber() - 50) <= 1);
+    // Between the videos the last one stays.
+    screen.flight.seek(200);
+    QCOMPARE(screen.video.currentIndex(), 0);
+    QVERIFY(!screen.video.isAtCursor());
+    screen.flight.seek(304);
+    QCOMPARE(screen.video.name(), "dated.mp4");
+    QTRY_VERIFY(std::abs(screen.shownNumber() - 100) <= 1);
+
+    // The same choice from the other side.
+    screen.video.setCurrentIndex(0);
+    QVERIFY(isNear(screen.flight.positionS(), 60));
+    QTRY_VERIFY(screen.video.isAtCursor());
+
+    // Two cameras at once: the chosen one stays while it has a picture.
+    screen.video.setStartS(299);
+    screen.flight.seek(302);
+    QCOMPARE(screen.video.name(), "minute.ts");
+    screen.flight.seek(307.5);
+    QCOMPARE(screen.video.name(), "dated.mp4");
+
+    screen.video.close();
+    QCOMPARE(screen.video.names(), QStringList{"minute.ts"});
+    QCOMPARE(screen.video.currentIndex(), 0);
+}
+
+void TestFlightVideo::severalVideosComeBack()
+{
+    {
+        Screen screen;
+        QVERIFY(screen.open(m_log));
+        QVERIFY(screen.add(file("silent.mp4")));
+        screen.video.setStartS(100);
+        QVERIFY(screen.add(file("minute.ts")));
+        QVERIFY(screen.add(file("minute.ts"))); // not twice
+        QCOMPARE(screen.video.names().size(), 2);
+    }
+    Screen screen;
+    QVERIFY(screen.open(m_log));
+    // Known before the files have been read again.
+    QCOMPARE(screen.notes.videos().size(), 2);
+    QCOMPARE(screen.notes.videos()[0].startS, 100);
+    QVERIFY(isNear(screen.notes.videos()[1].endS, 60 + kVideoS));
+    QTRY_COMPARE(screen.video.spans().size(), 2);
+    QCOMPARE(screen.video.spans()[0].startS, 100);
+    QVERIFY(isNear(screen.video.spans()[1].startS, 60));
+}
+
+void TestFlightVideo::damagedVideoDoesNotStopTheOthers()
+{
+    QFile damaged(path("damaged.mp4"));
+    QVERIFY(damaged.open(QIODevice::WriteOnly));
+    damaged.write("not a video");
+    damaged.close();
+    Screen screen;
+    QVERIFY(screen.open(m_log));
+    screen.video.open(file("damaged.mp4"));
+    screen.video.open(file("minute.ts"));
+    QTRY_COMPARE(screen.video.spans().size(), 1);
+    QVERIFY(screen.video.errorText().isEmpty());
+    screen.video.setCurrentIndex(0);
+    QVERIFY(!screen.video.isReading());
+    QVERIFY(!screen.video.errorText().isEmpty());
+    QVERIFY(!screen.player.isLoaded());
+    screen.video.close();
+    QCOMPARE(screen.video.name(), "minute.ts");
+    QTRY_VERIFY(screen.player.isLoaded());
 }
 
 void TestFlightVideo::videoWithoutTelemetryIsNotAFlight()
