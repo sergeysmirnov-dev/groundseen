@@ -73,6 +73,9 @@ private slots:
     void timeWithoutSatellitesIsSeparate();
     void dataGapIsNotFilledIn();
     void droneOnTheGroundFilmsNothing();
+    void photosReplaceTheFlight();
+    void photoWithoutAngleIsCounted();
+    void everyPhotoIsAMoment();
     void siteIsSplitIntoThreeParts();
     void siteCanHaveAnyShape();
     void gapsAreFoundAndSorted();
@@ -191,6 +194,43 @@ void TestCoverage::droneOnTheGroundFilmsNothing()
     QCOMPARE(track.withoutPositionS, 0.0);
 }
 
+void TestCoverage::photosReplaceTheFlight()
+{
+    VehicleData vehicle = straightFlight(10);
+    // A little aside from the telemetry: the report of a photo is more exact.
+    const GeoPoint place = LocalFrame(kHome).toGeo({3, 42});
+    vehicle.photos.append({4 * kSecondUs, place.latitudeDeg, place.longitudeDeg, 48});
+    vehicle.photos.append({5 * kSecondUs, place.latitudeDeg, place.longitudeDeg, 0.2}); // on the ground
+
+    CameraSettings settings{.mount = CameraMount::StraightDown};
+    QCOMPARE(cameraTrackOf(vehicle, settings).views.size(), 51u);
+    settings.onlyPhotos = true;
+    const CameraTrack track = cameraTrackOf(vehicle, settings);
+    QCOMPARE(track.views.size(), 1u);
+    QCOMPARE(track.views[0].timestampUs, 4 * kSecondUs);
+    QVERIFY(near(track.views[0].position.eastM, 3, 0.01));
+    QVERIFY(near(track.views[0].position.northM, 42, 0.01));
+    QCOMPARE(track.views[0].heightAboveHomeM, 48.0);
+    QCOMPARE(track.withoutPositionS, 0.0);
+}
+
+void TestCoverage::photoWithoutAngleIsCounted()
+{
+    VehicleData vehicle = straightFlight(10);
+    vehicle.photos.append({4 * kSecondUs, kHome.latitudeDeg, kHome.longitudeDeg, 50});
+    const CameraTrack track = cameraTrackOf(vehicle, {.onlyPhotos = true});
+    QVERIFY(track.views.empty());
+    QCOMPARE(track.photosWithoutAngle, 1);
+}
+
+void TestCoverage::everyPhotoIsAMoment()
+{
+    CameraTrack track{.views = {viewFrom({0, 0}), viewFrom({0, 2}, kSecondUs / 2), viewFrom({0, 4}, kSecondUs)}};
+    QCOMPARE(historyOf(track, {0, 0}, 5).moments.size(), 1u);
+    track.onlyPhotos = true;
+    QCOMPARE(historyOf(track, {0, 0}, 5).moments.size(), 3u);
+}
+
 void TestCoverage::siteIsSplitIntoThreeParts()
 {
     // One frame fills x from -23.3 to 23.3. The second one is higher: 4.9 cm per pixel.
@@ -266,21 +306,21 @@ void TestCoverage::placeHasOneMomentPerPass()
     for (int i = 0; i <= 20; ++i) // and back a minute later
         views.push_back(viewFrom({5, 20.0 - 2 * i}, 60 * kSecondUs + i * kSecondUs / 5));
 
-    const PlaceHistory history = historyOf(views, {0, 0}, 5);
+    const PlaceHistory history = historyOf({.views = views}, {0, 0}, 5);
     QCOMPARE(history.moments.size(), 2u);
     // The place is in the frame within 13.1 m, that is 6 steps before and after.
     QVERIFY((history.moments[0].range == TimeRange{4 * kSecondUs / 5, 16 * kSecondUs / 5}));
     // The best frame is the one right above.
     QCOMPARE(history.moments[0].bestUs, 2 * kSecondUs);
     QVERIFY(near(history.moments[0].best.angleDeg, 0, 0.01));
-    QVERIFY(historyOf(views, {500, 0}, 5).moments.empty());
+    QVERIFY(historyOf({.views = views}, {500, 0}, 5).moments.empty());
 }
 
 void TestCoverage::finestMomentComesFirst()
 {
     CameraView low = viewFrom({0, 0}, 100 * kSecondUs);
     low.heightAboveHomeM = 20;
-    const PlaceHistory history = historyOf(std::vector{viewFrom({0, 0}), low}, {0, 0}, 5);
+    const PlaceHistory history = historyOf({.views = {viewFrom({0, 0}), low}}, {0, 0}, 5);
     QCOMPARE(history.moments.size(), 2u);
     QCOMPARE(history.moments[0].bestUs, 100 * kSecondUs);
     QVERIFY(near(history.moments[0].best.cmPerPixel, 0.486, 0.001));
@@ -290,7 +330,7 @@ void TestCoverage::clearlyFinerFrameWinsOverSteeperOne()
 {
     CameraView low = viewFrom({2, 0}, 0);
     low.heightAboveHomeM = 20;
-    const PlaceHistory history = historyOf(std::vector{low, viewFrom({0, 0}, kSecondUs / 5)}, {0, 0}, 5);
+    const PlaceHistory history = historyOf({.views = {low, viewFrom({0, 0}, kSecondUs / 5)}}, {0, 0}, 5);
     QCOMPARE(history.moments.size(), 1u);
     QCOMPARE(history.moments[0].bestUs, 0);
 }
@@ -301,9 +341,10 @@ void TestCoverage::directionsNeedTheRequiredDetail()
     const std::vector<CameraView> views{
         viewFrom({0, 0}), viewFrom({0, -50}, 10 * kSecondUs, -45, 0),
         viewFrom({50, 0}, 20 * kSecondUs, -45, 270), viewFrom({50, 2}, 30 * kSecondUs, -45, 270)};
-    QCOMPARE(historyOf(views, {0, 0}, 5).directionCount, 3);
-    QCOMPARE(historyOf(views, {0, 0}, 2).directionCount, 1);
-    QCOMPARE(historyOf(views, {0, 0}, 1).directionCount, 0);
+    const CameraTrack track{.views = views};
+    QCOMPARE(historyOf(track, {0, 0}, 5).directionCount, 3);
+    QCOMPARE(historyOf(track, {0, 0}, 2).directionCount, 1);
+    QCOMPARE(historyOf(track, {0, 0}, 1).directionCount, 0);
 }
 
 void TestCoverage::lowerGroundIsCoveredWider()

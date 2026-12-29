@@ -138,7 +138,10 @@ Pane {
 
         Label {
             visible: root.filmed
-            text: qsTr("In the frame, best detail first")
+            objectName: "momentHeading"
+            text: root.coverage.filming === FlightNotes.OnlyPhotos
+                ? qsTr("On photos: %1, best detail first").arg(root.place.moments.length)
+                : qsTr("In the frame, best detail first")
             color: Theme.textMuted
             font.pixelSize: Theme.fontSmall
         }

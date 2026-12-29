@@ -126,7 +126,15 @@ def camera_messages(time_s, state):
     return messages
 
 
-def vehicle_messages(time_s):
+def photo_message(time_s, state, number):
+    """ArduPilot reports every photo with its own place and the angles of the drone."""
+    return mavlink.MAVLink_camera_feedback_message(
+        START_US + int(time_s * 1_000_000), 0, 0, number, round(state.lat_deg * 1e7), round(state.lon_deg * 1e7),
+        HOME_ALTITUDE_M + state.height_m, state.height_m, 0.0, 0.0, state.heading_deg, 0.0,
+        mavlink.CAMERA_FEEDBACK_PHOTO, number)
+
+
+def vehicle_messages(time_s, photo_step_s=0):
     """Returns the messages that the vehicle sends at this moment."""
     state = state_at(time_s)
     boot_ms = int(time_s * 1000)
@@ -164,6 +172,8 @@ def vehicle_messages(time_s):
                 0, 0, 0, 0, 0, 0),
         ]
     messages += camera_messages(time_s, state)
+    if photo_step_s and state.mode == mavlink.COPTER_MODE_AUTO and time_s % photo_step_s == 0:
+        messages.append(photo_message(time_s, state, int(time_s / photo_step_s)))
     if time_s in STATUS_TEXTS:
         messages.append(mavlink.MAVLink_statustext_message(*STATUS_TEXTS[time_s]))
     return messages
@@ -175,10 +185,10 @@ def encode(sender, message):
     return packet
 
 
-def vehicle_packets(vehicle, time_s):
+def vehicle_packets(vehicle, time_s, photo_step_s=0):
     """Returns the packets of this moment that are not lost on the way."""
     packets = []
-    for message in vehicle_messages(time_s):
+    for message in vehicle_messages(time_s, photo_step_s):
         packet = encode(vehicle, message)
         vehicle.sent_count += 1
         weak = is_within(LINK_WEAK_S, time_s) and vehicle.sent_count % 3 == 0
@@ -194,7 +204,7 @@ def new_vehicle():
     return vehicle
 
 
-def send_udp(address, speed, start_s):
+def send_udp(address, speed, start_s, photo_step_s=0):
     """Sends the flight in real time, or faster, until it ends or Ctrl+C is pressed."""
     vehicle = new_vehicle()
     target = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -202,11 +212,11 @@ def send_udp(address, speed, start_s):
     for step in range(int(start_s / STEP_S), int(DURATION_S / STEP_S) + 1):
         time_s = step * STEP_S
         time.sleep(max(0.0, begin + (time_s - start_s) / speed - time.monotonic()))
-        for packet in vehicle_packets(vehicle, time_s):
+        for packet in vehicle_packets(vehicle, time_s, photo_step_s):
             target.sendto(packet, address)
 
 
-def write_tlog(path):
+def write_tlog(path, photo_step_s=0):
     vehicle = new_vehicle()
     # Real logs also contain the heartbeat of the ground station itself.
     station = mavlink.MAVLink(None, srcSystem=255, srcComponent=mavlink.MAV_COMP_ID_MISSIONPLANNER)
@@ -220,7 +230,7 @@ def write_tlog(path):
                 heartbeat = mavlink.MAVLink_heartbeat_message(
                     mavlink.MAV_TYPE_GCS, mavlink.MAV_AUTOPILOT_INVALID, 0, 0, mavlink.MAV_STATE_ACTIVE, 3)
                 packets.append(encode(station, heartbeat))
-            packets += vehicle_packets(vehicle, time_s)
+            packets += vehicle_packets(vehicle, time_s, photo_step_s)
             for i, packet in enumerate(packets):
                 # Each packet is preceded by its receive time: Unix microseconds, big-endian.
                 log.write(struct.pack(">Q", START_US + int(time_s * 1_000_000) + i * 1000))
@@ -235,6 +245,8 @@ def main():
     parser.add_argument("--udp", metavar="HOST:PORT", help="send the flight to a ground station instead")
     parser.add_argument("--speed", type=float, default=1, help="how many times faster than real time to send")
     parser.add_argument("--start", type=float, default=0, metavar="S", help="second of the flight to begin with")
+    parser.add_argument("--photos", type=float, default=0, metavar="S",
+                        help="report a photo every so many seconds of the survey, for example 5")
     args = parser.parse_args()
     if bool(args.output) == bool(args.udp):
         parser.error("give either a file or --udp")
@@ -242,11 +254,11 @@ def main():
         host, port = args.udp.rsplit(":", 1)
         print(f"Sending to {args.udp}, Ctrl+C to stop")
         try:
-            send_udp((host, int(port)), args.speed, args.start)
+            send_udp((host, int(port)), args.speed, args.start, args.photos)
         except KeyboardInterrupt:
             pass
         return
-    count = write_tlog(args.output)
+    count = write_tlog(args.output, args.photos)
     print(f"{args.output}: {count} messages, {DURATION_S} s, {os.path.getsize(args.output) / 1e6:.1f} MB")
 
 

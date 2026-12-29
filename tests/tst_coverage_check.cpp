@@ -3,10 +3,10 @@
 
 #include "elevation_file.h"
 #include "live_flight.h"
+#include "log_copy.h"
 #include "models/coverage_check.h"
 
 #include <QDir>
-#include <QFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -58,21 +58,12 @@ double areaOf(const CoverageCheck &coverage)
 // The survey flight without everything the camera reported.
 bool writeLogWithoutCamera(const QString &path)
 {
-    QFile original(kSurveyFlight);
-    QFile copy(path);
-    if (!original.open(QIODevice::ReadOnly) || !copy.open(QIODevice::WriteOnly))
-        return false;
-    const QByteArray log = original.readAll();
-    // Every record is 8 bytes of time and a MAVLink 2 packet: 12 bytes besides the data.
-    for (qsizetype at = 0; at < log.size();) {
-        const auto *packet = reinterpret_cast<const quint8 *>(log.constData()) + at + 8;
-        const qsizetype size = 8 + 12 + packet[1];
-        const int id = packet[7] | packet[8] << 8 | packet[9] << 16;
-        if (id != 285 && id != 271)
-            copy.write(log.mid(at, size));
-        at += size;
-    }
-    return true;
+    return copyLog(kSurveyFlight, path, [](std::vector<groundseen::ReceivedMessage> &messages) {
+        std::erase_if(messages, [](const groundseen::ReceivedMessage &received) {
+            return received.message.msgid == MAVLINK_MSG_ID_GIMBAL_DEVICE_ATTITUDE_STATUS
+                || received.message.msgid == MAVLINK_MSG_ID_CAMERA_FOV_STATUS;
+        });
+    });
 }
 
 } // namespace
@@ -94,6 +85,7 @@ private slots:
     void enteredViewAngleReplacesTheLog();
     void frameFollowsTheTimeCursor();
     void placeKnowsItsMoments();
+    void onlyPhotosCountWhenThereAreAny();
     void lastChangeWins();
     void liveFlightFillsTheMap();
     void elevationFilesChangeTheFrame();
@@ -247,6 +239,41 @@ void TestCoverageCheck::placeKnowsItsMoments()
 
     check.coverage.clearPlace();
     QVERIFY(!check.coverage.place().coordinate.isValid());
+}
+
+void TestCoverageCheck::onlyPhotosCountWhenThereAreAny()
+{
+    QTemporaryDir folder;
+    const QString path = folder.filePath("photos.tlog");
+    // A photo covers 26 m along the line and the drone flies 48 m to the next one.
+    QVERIFY(copyLog(kSurveyFlight, path, [](auto &messages) { addPhotos(messages, 16); }));
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    QCOMPARE(check.coverage.photoCount(), 0);
+    QCOMPARE(check.coverage.filming(), FlightNotes::WholeFlight);
+    check.notes.setSite(kSite);
+    QVERIFY(check.wait());
+    const double videoM2 = check.coverage.detailedM2();
+
+    QVERIFY(check.open(path));
+    check.notes.setSite(kSite); // another recording has its own notes
+    QVERIFY(check.wait());
+    QVERIFY(std::abs(check.coverage.photoCount() - 1122 / 16) <= 1);
+    QCOMPARE(check.coverage.filming(), FlightNotes::OnlyPhotos);
+    QVERIFY(check.coverage.detailedM2() < 0.8 * videoM2);
+    // Taken right after the lost link, before the first camera angle.
+    QCOMPARE(check.coverage.photosWithoutAngle(), 1);
+    QVERIFY(check.coverage.cameraText().contains("photos count: 70"));
+    check.coverage.selectPlace(place(0, -100));
+    QCOMPARE(check.coverage.place().moments.size(), 1);
+    QVERIFY(std::abs(check.coverage.place().moments[0].bestS - 192) < 0.01);
+    check.coverage.selectPlace(place(21, -100)); // half the way to the next photo
+    QVERIFY(check.coverage.place().moments.isEmpty());
+
+    // The user knows that it was a video.
+    check.notes.setFilming(FlightNotes::WholeFlight);
+    QVERIFY(check.wait());
+    QCOMPARE(check.coverage.detailedM2(), videoM2);
 }
 
 void TestCoverageCheck::lastChangeWins()

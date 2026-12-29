@@ -17,6 +17,7 @@ ScrollView {
 
     readonly property bool hasSite: coverage.notes.site.length > 0
     readonly property bool confirmed: coverage.cameraDirection !== FlightNotes.NotConfirmed
+    readonly property bool onlyPhotos: coverage.filming === FlightNotes.OnlyPhotos
     readonly property real areaM2: coverage.detailedM2 + coverage.coarseM2 + coverage.missedM2
 
     signal outlineRequested()
@@ -99,7 +100,32 @@ ScrollView {
         }
 
         PanelHeading {
-            text: qsTr("Horizontal view angle in video mode, °")
+            visible: root.coverage.photoCount > 0
+            text: qsTr("What counts as filmed")
+        }
+        ComboBox {
+            objectName: "filmingBox"
+            visible: root.coverage.photoCount > 0
+            textRole: "text"
+            model: [
+                { text: qsTr("Only the photos: %1").arg(root.coverage.photoCount), value: FlightNotes.OnlyPhotos },
+                { text: qsTr("The whole flight, as video"), value: FlightNotes.WholeFlight },
+            ]
+            // Read again when the model gets a new number of photos.
+            currentIndex: {
+                const filming = root.coverage.filming
+                return model.findIndex(choice => choice.value === filming)
+            }
+            onActivated: index => {
+                root.coverage.notes.filming = model[index].value
+                root.editingFinished()
+            }
+            Layout.fillWidth: true
+        }
+
+        PanelHeading {
+            text: root.onlyPhotos ? qsTr("Horizontal view angle of a photo, °")
+                                  : qsTr("Horizontal view angle in video mode, °")
         }
         CheckBox {
             objectName: "fovFromLogBox"
@@ -120,7 +146,7 @@ ScrollView {
         }
 
         PanelHeading {
-            text: qsTr("Video size, pixels")
+            text: root.onlyPhotos ? qsTr("Photo size, pixels") : qsTr("Video size, pixels")
         }
         ComboBox {
             id: sizeBox
@@ -138,7 +164,8 @@ ScrollView {
 
             objectName: "sizeBox"
             editable: true
-            model: ["3840 x 2160", "2720 x 1530", "1920 x 1080", "1280 x 720", "640 x 512"]
+            model: root.onlyPhotos ? ["8192 x 5460", "6000 x 4000", "5472 x 3648", "4000 x 3000", "640 x 512"]
+                                   : ["3840 x 2160", "2720 x 1530", "1920 x 1080", "1280 x 720", "640 x 512"]
             editText: sizeText
             onActivated: index => {
                 editText = textAt(index)
@@ -310,9 +337,14 @@ ScrollView {
             text: qsTr("%1 s without a camera angle are not counted.").arg(Math.round(root.coverage.withoutAngleS))
         }
         PanelNote {
+            visible: root.confirmed && root.coverage.photosWithoutAngle > 0
+            text: qsTr("Photos without a camera angle, not counted: %1.").arg(root.coverage.photosWithoutAngle)
+        }
+        PanelNote {
             visible: root.coverage.available
-            text: qsTr("The camera is considered on for the whole flight. Trees, shadows and blur are not known "
-                       + "from telemetry.")
+            text: root.onlyPhotos ? qsTr("Trees, shadows and blur are not known from telemetry.")
+                                  : qsTr("The camera is considered on for the whole flight. Trees, shadows and blur "
+                                         + "are not known from telemetry.")
             Layout.bottomMargin: Theme.spacing
         }
     }

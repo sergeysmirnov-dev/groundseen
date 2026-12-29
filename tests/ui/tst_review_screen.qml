@@ -584,6 +584,31 @@ Item {
             verify(!coverageCheck.place.coordinate.isValid)
         }
 
+        function test_photosCountInsteadOfVideo() {
+            openCoverageTab()
+            const box = findChild(screen, "filmingBox")
+            verify(!box.visible)
+            replay.open(drone.photoFlight())
+            tryCompare(replay, "loading", false)
+            tryVerify(() => box.visible)
+            compare(box.currentIndex, 0)
+            verify(box.currentText.startsWith("Only the photos: "))
+            verify(findChild(screen, "sizeBox").model.includes("6000 x 4000"))
+            tryCompare(coverageCheck, "busy", false)
+            clickMap(0, -100)
+            const heading = findChild(screen, "momentHeading")
+            compare(heading.text, "On photos: 2, best detail first")
+
+            clickItem("filmingBox")
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Return)
+            compare(flightNotes.filming, FlightNotes.WholeFlight)
+            compare(box.currentIndex, 1)
+            tryCompare(coverageCheck, "busy", false)
+            compare(coverageCheck.place.moments.length, 1)
+            flightNotes.filming = FlightNotes.NotChosen
+        }
+
         function test_markerIsAddedAndEdited() {
             clickMap(0, -100)
             clickItem("addMarkerButton")

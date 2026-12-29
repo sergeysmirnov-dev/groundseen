@@ -458,7 +458,7 @@ private:
                            ? tr("Calculated from telemetry with ground heights from elevation files.")
                            : tr("Calculated from telemetry for flat ground: on slopes the error can be large."))
                       + QLatin1Char(' ')
-                      + tr("The camera is considered on for the whole flight. Trees, shadows and blur are not known."));
+                      + tr("Trees, shadows and blur are not known."));
     }
 
     void drawMarkers()

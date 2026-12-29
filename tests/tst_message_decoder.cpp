@@ -94,6 +94,15 @@ mavlink_message_t cameraFov(float horizontalDeg)
     return message;
 }
 
+mavlink_message_t photo(std::int32_t latitude, float heightM, std::uint8_t camera = 0,
+                        std::uint8_t flags = CAMERA_FEEDBACK_PHOTO)
+{
+    mavlink_message_t message{};
+    mavlink_msg_camera_feedback_pack(kVehicleId, MAV_COMP_ID_AUTOPILOT1, &message, 0, 0, camera, 1, latitude,
+                                     latitude == 0 ? 0 : 200'000'000, 300, heightM, 0, 0, 0, 0, flags, 1);
+    return message;
+}
+
 mavlink_message_t statusText(std::uint8_t severity, const char *text, std::uint16_t id = 0,
                              std::uint8_t part = 0)
 {
@@ -126,6 +135,8 @@ private slots:
     void brokenGimbalAnglesAreIgnored();
     void mountPrefersYawFromNorth();
     void unknownCameraFovIsIgnored();
+    void photoKeepsItsPlace();
+    void otherCameraReportsAreNotPhotos();
     void textKeepsItsLevel();
     void longTextIsJoined();
     void everyAutopilotPacketIsCounted();
@@ -305,6 +316,28 @@ void TestMessageDecoder::unknownCameraFovIsIgnored()
     const auto &samples = store.vehicle(kVehicleId).cameraFovs.samples();
     QCOMPARE(samples.size(), 1u);
     QCOMPARE(samples[0].horizontalDeg, 62.5);
+}
+
+void TestMessageDecoder::photoKeepsItsPlace()
+{
+    FlightStore store;
+    decodeMessage(kTimeUs, photo(450'000'000, 62.5f), store);
+    const auto &samples = store.vehicle(kVehicleId).photos.samples();
+    QCOMPARE(samples.size(), 1u);
+    QCOMPARE(samples[0].timestampUs, kTimeUs);
+    QCOMPARE(samples[0].latitudeDeg, 45.0);
+    QCOMPARE(samples[0].longitudeDeg, 20.0);
+    QCOMPARE(samples[0].altitudeAboveHomeM, 62.5);
+}
+
+void TestMessageDecoder::otherCameraReportsAreNotPhotos()
+{
+    FlightStore store;
+    decodeMessage(kTimeUs, photo(450'000'000, 60, 1), store); // the second camera
+    decodeMessage(kTimeUs, photo(450'000'000, 60, 0, CAMERA_FEEDBACK_VIDEO), store);
+    decodeMessage(kTimeUs, photo(0, 60), store); // the place is unknown
+    decodeMessage(kTimeUs, photo(450'000'000, std::numeric_limits<float>::quiet_NaN()), store);
+    QVERIFY(store.vehicle(kVehicleId).photos.samples().empty());
 }
 
 void TestMessageDecoder::textKeepsItsLevel()

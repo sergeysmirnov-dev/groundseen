@@ -11,6 +11,24 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+
+template <typename Enum>
+Enum enumFrom(const QJsonValue &name, Enum otherwise)
+{
+    bool known = false;
+    const int value = QMetaEnum::fromType<Enum>().keyToValue(name.toString().toLatin1().constData(), &known);
+    return known ? Enum(value) : otherwise;
+}
+
+template <typename Enum>
+QString nameOf(Enum value)
+{
+    return QString::fromLatin1(QMetaEnum::fromType<Enum>().valueToKey(value));
+}
+
+} // namespace
+
 FlightNotes::FlightNotes(QObject *parent) : QObject(parent) {}
 
 void FlightNotes::setFlight(FlightReplay *flight)
@@ -43,6 +61,15 @@ void FlightNotes::setCameraDirection(CameraDirection direction)
         return;
     m_cameraDirection = direction;
     emit cameraDirectionChanged();
+    save();
+}
+
+void FlightNotes::setFilming(Filming filming)
+{
+    if (m_filming == filming)
+        return;
+    m_filming = filming;
+    emit filmingChanged();
     save();
 }
 
@@ -101,7 +128,8 @@ QString FlightNotes::filePath() const
 void FlightNotes::followFlight()
 {
     // The first notes of a live flight may be older than the id of its recording.
-    const bool hasNotes = !m_site.isEmpty() || m_cameraDirection != NotConfirmed || !m_markers.isEmpty();
+    const bool hasNotes = !m_site.isEmpty() || m_cameraDirection != NotConfirmed || m_filming != NotChosen
+        || !m_markers.isEmpty();
     if (m_flight->isLive() && !m_flight->flightId().isEmpty() && hasNotes)
         save();
     else
@@ -112,6 +140,7 @@ void FlightNotes::load()
 {
     m_site.clear();
     m_cameraDirection = NotConfirmed;
+    m_filming = NotChosen;
     m_markers.clear();
     setErrorText({});
 
@@ -123,10 +152,8 @@ void FlightNotes::load()
         m_site = pathFrom(notes[QLatin1String("site")]);
         if (m_site.size() < 3)
             m_site.clear();
-        const QByteArray direction = notes[QLatin1String("cameraDirection")].toString().toLatin1();
-        bool known = false;
-        const int value = QMetaEnum::fromType<CameraDirection>().keyToValue(direction.constData(), &known);
-        m_cameraDirection = known ? CameraDirection(value) : NotConfirmed;
+        m_cameraDirection = enumFrom(notes[QLatin1String("cameraDirection")], NotConfirmed);
+        m_filming = enumFrom(notes[QLatin1String("filming")], NotChosen);
 
         for (const QJsonValue marker : notes[QLatin1String("markers")].toArray()) {
             const QGeoCoordinate coordinate = coordinateFrom(marker[QLatin1String("place")]);
@@ -142,6 +169,7 @@ void FlightNotes::load()
     }
     emit siteChanged();
     emit cameraDirectionChanged();
+    emit filmingChanged();
     emit markersChanged();
     emit reloaded();
 }
@@ -162,8 +190,8 @@ void FlightNotes::save()
     const QJsonObject notes{
         {QStringLiteral("version"), 1},
         {QStringLiteral("site"), jsonOf(m_site)},
-        {QStringLiteral("cameraDirection"),
-         QString::fromLatin1(QMetaEnum::fromType<CameraDirection>().valueToKey(m_cameraDirection))},
+        {QStringLiteral("cameraDirection"), nameOf(m_cameraDirection)},
+        {QStringLiteral("filming"), nameOf(m_filming)},
         {QStringLiteral("markers"), markers},
     };
 

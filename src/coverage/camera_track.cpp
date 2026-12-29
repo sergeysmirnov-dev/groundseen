@@ -140,6 +140,20 @@ CameraTrack cameraTrackOf(const VehicleData &vehicle, const CameraSettings &sett
         return track;
 
     track.frame = frameOf(vehicle);
+    track.onlyPhotos = settings.onlyPhotos;
+    if (settings.onlyPhotos) {
+        for (const PhotoSample &photo : vehicle.photos.samples()) {
+            const Place place{.position = track.frame.toGround({photo.latitudeDeg, photo.longitudeDeg}),
+                              .heightAboveHomeM = photo.altitudeAboveHomeM};
+            if (!isInAir(place, ground))
+                continue;
+            if (const auto axes = axesAt(vehicle, settings.mount, photo.timestampUs))
+                track.views.push_back(viewOf(vehicle, settings, place, *axes, photo.timestampUs));
+            else
+                ++track.photosWithoutAngle;
+        }
+        return track;
+    }
     constexpr double stepS = double(kStepUs) / 1e6;
     for (std::int64_t timestampUs = range->startUs; timestampUs <= range->endUs; timestampUs += kStepUs) {
         const std::optional<Place> place = placeAt(vehicle, track.frame, timestampUs);

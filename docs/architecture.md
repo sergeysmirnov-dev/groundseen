@@ -167,10 +167,15 @@ filmed from. Morse, Engh and Goodrich combine such values into one
 We do not: a number from 0 to 1 is hard to explain to an operator, and a place filmed from one side
 only would get a low score even when it is clearly visible.
 
-Known limits:
+**Photos.** ArduPilot reports the place and the height of every photo it took (`CAMERA_FEEDBACK`). If a log has such
+reports, only the photos count: the time between them would hide real gaps. The user may switch to the whole flight when
+the drone also recorded a video. The report has the angles of the drone and not of the gimbal, so the camera angles come
+from the telemetry of the same moment. Every photo is a moment of its own, and a place shows on how many of them it is.
 
+Known limits:
 - The size of a pixel is calculated for level ground, also on a slope.
-- The whole time in the air counts as filmed, because a log rarely says when the camera was recording.
+- Without reported photos the whole time in the air counts as filmed, because a log rarely says when the camera was
+  recording.
 - `MOUNT_STATUS` messages are not used: the protocol does not say whether their angles are relative to the
   aircraft or to the horizon. If the log has no other angles, the user confirms how the camera was pointed.
 - Lens distortion is not taken into account.

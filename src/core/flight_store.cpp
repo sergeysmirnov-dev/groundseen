@@ -24,6 +24,7 @@ std::optional<TimeRange> VehicleData::timeRange() const
     include(gps);
     include(cameraAngles);
     include(cameraFovs);
+    include(photos);
     include(heartbeats);
     include(messages);
     include(packets);

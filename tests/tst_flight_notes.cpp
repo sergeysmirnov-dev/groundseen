@@ -75,6 +75,7 @@ void TestFlightNotes::notesComeBackWithTheFlight()
         QVERIFY(notes.site().isEmpty());
         notes.setSite(kSite);
         notes.setCameraDirection(FlightNotes::StraightDown);
+        notes.setFilming(FlightNotes::WholeFlight);
         QCOMPARE(notes.errorText(), QString());
     }
     FlightReplay replay;
@@ -83,6 +84,7 @@ void TestFlightNotes::notesComeBackWithTheFlight()
     QVERIFY(openAndWait(replay, kSurveyFlight));
     QCOMPARE(notes.site(), kSite);
     QCOMPARE(notes.cameraDirection(), FlightNotes::StraightDown);
+    QCOMPARE(notes.filming(), FlightNotes::WholeFlight);
 }
 
 void TestFlightNotes::renamedFlightKeepsNotes()

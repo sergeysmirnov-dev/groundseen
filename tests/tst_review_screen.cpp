@@ -3,6 +3,7 @@
 
 #include "fake_drone.h"
 #include "live_flight.h"
+#include "log_copy.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -10,6 +11,7 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QtQuickTest>
 
 #include <optional>
@@ -41,6 +43,15 @@ public slots:
     }
     void flyUntil(FlightReplay *replay, double timeS) { m_flight->sendUntil(*replay, timeS); }
 
+    // The survey flight with photos instead of a video.
+    QUrl photoFlight()
+    {
+        const QString path = m_folder.filePath(QStringLiteral("photos.tlog"));
+        copyLog(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog"), path,
+                [](std::vector<groundseen::ReceivedMessage> &messages) { addPhotos(messages, 5); });
+        return QUrl::fromLocalFile(path);
+    }
+
     // A copter that hovers and answers commands.
     void hover(int port)
     {
@@ -71,6 +82,7 @@ public slots:
     }
 
 private:
+    QTemporaryDir m_folder;
     std::optional<LiveFlight> m_flight;
     std::optional<groundseen::FakeDrone> m_hovering;
 };

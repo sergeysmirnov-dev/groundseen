@@ -62,6 +62,14 @@ struct CameraFovSample {
     double horizontalDeg = 0;
 };
 
+// The autopilot took a photo here. The angles in its report are those of the drone.
+struct PhotoSample {
+    std::int64_t timestampUs = 0;
+    double latitudeDeg = 0;
+    double longitudeDeg = 0;
+    double altitudeAboveHomeM = 0;
+};
+
 // Sent once a second.
 struct HeartbeatSample {
     std::int64_t timestampUs = 0;
@@ -97,6 +105,7 @@ struct VehicleData {
     TimeSeries<GpsSample> gps;
     TimeSeries<CameraAngleSample> cameraAngles;
     TimeSeries<CameraFovSample> cameraFovs;
+    TimeSeries<PhotoSample> photos;
     TimeSeries<HeartbeatSample> heartbeats;
     TimeSeries<MessageSample> messages;
     TimeSeries<PacketSample> packets;

@@ -151,8 +151,24 @@
         <translation>горизонтальный угол обзора %1°</translation>
     </message>
     <message>
-        <source>Video %1 x %2, %3, %4.</source>
-        <translation>Видео %1 x %2, %3, %4.</translation>
+        <source>%1 x %2</source>
+        <translation>%1 x %2</translation>
+    </message>
+    <message>
+        <source>Video %1, %2, %3.</source>
+        <translation>Видео %1, %2, %3.</translation>
+    </message>
+    <message>
+        <source>The camera is considered on for the whole flight.</source>
+        <translation>Считается, что камера снимала весь полёт.</translation>
+    </message>
+    <message>
+        <source>Only the photos count: %1. Photo %2, %3, %4.</source>
+        <translation>Учтены только снимки: %1. Снимок %2, %3, %4.</translation>
+    </message>
+    <message>
+        <source>Photos without a camera angle, not counted: %1.</source>
+        <translation>Снимков без угла камеры, не учтены: %1.</translation>
     </message>
 </context>
 <context>
@@ -186,6 +202,22 @@
         <translation>В записи нет углов камеры. Выбирайте, только если знаете точно: от этого зависит снятая область.</translation>
     </message>
     <message>
+        <source>What counts as filmed</source>
+        <translation>Что считать съёмкой</translation>
+    </message>
+    <message>
+        <source>Only the photos: %1</source>
+        <translation>Только снимки: %1</translation>
+    </message>
+    <message>
+        <source>The whole flight, as video</source>
+        <translation>Весь полёт, как видео</translation>
+    </message>
+    <message>
+        <source>Horizontal view angle of a photo, °</source>
+        <translation>Горизонтальный угол обзора снимка, °</translation>
+    </message>
+    <message>
         <source>Horizontal view angle in video mode, °</source>
         <translation>Горизонтальный угол обзора для видео, °</translation>
     </message>
@@ -196,6 +228,10 @@
     <message>
         <source>Video size, pixels</source>
         <translation>Размер видео, пиксели</translation>
+    </message>
+    <message>
+        <source>Photo size, pixels</source>
+        <translation>Размер снимка, пиксели</translation>
     </message>
     <message>
         <source>Required detail, cm per pixel</source>
@@ -268,6 +304,14 @@
     <message>
         <source>%1 s without a camera angle are not counted.</source>
         <translation>Без угла камеры: %1 с, они не учтены.</translation>
+    </message>
+    <message>
+        <source>Photos without a camera angle, not counted: %1.</source>
+        <translation>Снимков без угла камеры, не учтены: %1.</translation>
+    </message>
+    <message>
+        <source>Trees, shadows and blur are not known from telemetry.</source>
+        <translation>Деревья, тени и смаз по телеметрии не видны.</translation>
     </message>
     <message>
         <source>The camera is considered on for the whole flight. Trees, shadows and blur are not known from telemetry.</source>
@@ -701,8 +745,8 @@
         <translation>Рассчитано по телеметрии для ровной земли: на склонах ошибка может быть большой.</translation>
     </message>
     <message>
-        <source>The camera is considered on for the whole flight. Trees, shadows and blur are not known.</source>
-        <translation>Считается, что камера работала весь полёт. Деревья, тени и смаз не учитываются.</translation>
+        <source>Trees, shadows and blur are not known.</source>
+        <translation>Деревья, тени и смаз не известны.</translation>
     </message>
     <message>
         <source>Markers</source>
@@ -1038,6 +1082,10 @@
     <message>
         <source>Eight sides and from above, only with the required detail</source>
         <translation>Восемь сторон и вид сверху, только с нужной подробностью</translation>
+    </message>
+    <message>
+        <source>On photos: %1, best detail first</source>
+        <translation>На снимках: %1, сначала самые подробные</translation>
     </message>
     <message>
         <source>In the frame, best detail first</source>

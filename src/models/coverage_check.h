@@ -48,6 +48,11 @@ class CoverageCheck : public QObject
     // The choice of the user or, without one, the angles from the log.
     Q_PROPERTY(FlightNotes::CameraDirection cameraDirection READ cameraDirection NOTIFY directionChanged)
 
+    // Reported by the autopilot.
+    Q_PROPERTY(int photoCount READ photoCount NOTIFY flightChanged)
+    // The choice of the user or, without one, the photos if there are any.
+    Q_PROPERTY(FlightNotes::Filming filming READ filming NOTIFY filmingChanged)
+
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
     // False until the camera direction is known: then there is only the path to show.
     Q_PROPERTY(bool available READ isAvailable NOTIFY coverageChanged)
@@ -58,6 +63,7 @@ class CoverageCheck : public QObject
     Q_PROPERTY(QList<GapItem> gaps READ gaps NOTIFY coverageChanged)
     Q_PROPERTY(double withoutPositionS READ withoutPositionS NOTIFY coverageChanged)
     Q_PROPERTY(double withoutAngleS READ withoutAngleS NOTIFY coverageChanged)
+    Q_PROPERTY(int photosWithoutAngle READ photosWithoutAngle NOTIFY coverageChanged)
 
     // Ground area inside the frame at the time cursor.
     Q_PROPERTY(QList<QGeoCoordinate> frame READ frame NOTIFY frameChanged)
@@ -95,6 +101,8 @@ public:
     bool anglesInLog() const;
     bool fovInLog() const;
     FlightNotes::CameraDirection cameraDirection() const;
+    int photoCount() const;
+    FlightNotes::Filming filming() const;
     // The last one from the log or, without it, the one the user entered.
     double currentFovDeg() const;
 
@@ -109,6 +117,7 @@ public:
     QList<QGeoCoordinate> routeOverGaps(double stripM) const;
     double withoutPositionS() const { return m_track->withoutPositionS; }
     double withoutAngleS() const { return m_track->withoutAngleS; }
+    int photosWithoutAngle() const { return m_track->photosWithoutAngle; }
     // Camera settings in one line, for the report.
     QString cameraText() const;
 
@@ -127,6 +136,7 @@ signals:
     void elevationFolderChanged();
     void groundChanged();
     void directionChanged();
+    void filmingChanged();
     void busyChanged();
     void coverageChanged();
     void frameChanged();

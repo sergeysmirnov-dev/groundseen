@@ -89,12 +89,15 @@ void CoverageCheck::setNotes(FlightNotes *notes)
         connect(m_notes, &FlightNotes::siteChanged, this, &CoverageCheck::requestUpdate);
         connect(m_notes, &FlightNotes::cameraDirectionChanged, this, &CoverageCheck::requestUpdate);
         connect(m_notes, &FlightNotes::cameraDirectionChanged, this, &CoverageCheck::directionChanged);
+        connect(m_notes, &FlightNotes::filmingChanged, this, &CoverageCheck::requestUpdate);
+        connect(m_notes, &FlightNotes::filmingChanged, this, &CoverageCheck::filmingChanged);
         connect(m_notes, &FlightNotes::flightChanged, this, &CoverageCheck::followFlight);
         followFlight();
     }
     emit notesChanged();
     emit flightChanged();
     emit directionChanged();
+    emit filmingChanged();
     resetGround();
 }
 
@@ -115,9 +118,10 @@ void CoverageCheck::followData()
     constexpr double maxMoveM = 1'000; // half of what is read around the track
     if (!m_notes->flight()->isLive())
         return;
-    // The first camera angles may arrive long after the first packet.
+    // The first camera angles and photos may arrive long after the first packet.
     emit flightChanged();
     emit directionChanged();
+    emit filmingChanged();
     const QGeoCoordinate latest = m_notes->flight()->latestCoordinate();
     if (!m_elevationFolder.isEmpty() && latest.isValid()
         && (!m_groundReadAt || m_groundReadAt->distanceTo(latest) > maxMoveM)) {
@@ -151,6 +155,17 @@ FlightNotes::CameraDirection CoverageCheck::cameraDirection() const
     return chosen == FlightNotes::NotConfirmed && anglesInLog() ? FlightNotes::FromLog : chosen;
 }
 
+int CoverageCheck::photoCount() const
+{
+    return vehicle() ? int(vehicle()->photos.samples().size()) : 0;
+}
+
+FlightNotes::Filming CoverageCheck::filming() const
+{
+    const bool wholeFlight = photoCount() == 0 || (m_notes && m_notes->filming() == FlightNotes::WholeFlight);
+    return wholeFlight ? FlightNotes::WholeFlight : FlightNotes::OnlyPhotos;
+}
+
 double CoverageCheck::currentFovDeg() const
 {
     return m_camera.fovFromLog && fovInLog() ? vehicle()->cameraFovs.samples().back().horizontalDeg
@@ -176,8 +191,17 @@ QString CoverageCheck::cameraText() const
     const QString angle = m_camera.fovFromLog && fovInLog()
         ? tr("horizontal view angle from the log")
         : tr("horizontal view angle %1°").arg(numberText(m_camera.horizontalFovDeg));
-    return tr("Video %1 x %2, %3, %4.")
-        .arg(QString::number(m_camera.imageWidthPx), QString::number(m_camera.imageHeightPx), angle, direction);
+    const QString size =
+        tr("%1 x %2").arg(QString::number(m_camera.imageWidthPx), QString::number(m_camera.imageHeightPx));
+    if (filming() == FlightNotes::WholeFlight) {
+        return tr("Video %1, %2, %3.").arg(size, angle, direction) + QLatin1Char(' ')
+            + tr("The camera is considered on for the whole flight.");
+    }
+    QString text = tr("Only the photos count: %1. Photo %2, %3, %4.")
+                       .arg(QString::number(photoCount()), size, angle, direction);
+    if (photosWithoutAngle() > 0)
+        text += QLatin1Char(' ') + tr("Photos without a camera angle, not counted: %1.").arg(photosWithoutAngle());
+    return text;
 }
 
 void CoverageCheck::setHorizontalFovDeg(double fovDeg)
@@ -307,6 +331,7 @@ void CoverageCheck::update()
     m_camera.mount = direction == FlightNotes::FixedDown ? CameraMount::FixedDown
         : direction == FlightNotes::StraightDown         ? CameraMount::StraightDown
                                                          : CameraMount::Gimbal;
+    m_camera.onlyPhotos = filming() == FlightNotes::OnlyPhotos;
     if (vehicle() && direction != FlightNotes::NotConfirmed)
         track = cameraTrackOf(*vehicle(), m_camera, *m_ground);
     m_track = std::make_shared<const CameraTrack>(std::move(track));
@@ -433,8 +458,8 @@ void CoverageCheck::updatePlace()
     m_place.directionCount = 0;
     if (vehicle()) {
         const FlightReplay &flight = *m_notes->flight();
-        const PlaceHistory history = historyOf(
-            m_track->views, groundPointOf(m_track->frame, m_place.coordinate), m_requiredCmPerPixel, *m_ground);
+        const PlaceHistory history =
+            historyOf(*m_track, groundPointOf(m_track->frame, m_place.coordinate), m_requiredCmPerPixel, *m_ground);
         for (const PlaceMoment &moment : history.moments) {
             m_place.moments.append({.startS = flight.secondsAt(moment.range.startUs),
                                     .endS = flight.secondsAt(moment.range.endUs),

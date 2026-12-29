@@ -17,7 +17,8 @@ It also plans the next flight and compares it with the one that was flown. Video
 ## What works now
 
 - **Coverage check.** Outline a site and see what was filmed with the detail you need, what was filmed with less
-  and what was never in the frame, with a list of gaps. Works from telemetry, no video needed.
+  and what was never in the frame, with a list of gaps. Works from telemetry, no video needed. For a drone that takes
+  photos, the photos are counted.
 - **When was this place filmed?** Click the map to get every moment when the place was in the frame, the finest
   detail first. Another click moves the replay there.
 - **Live flight** over UDP on the same screen. The filmed area grows during the flight, so a gap can be closed before
@@ -54,8 +55,10 @@ It also plans the next flight and compares it with the one that was flown. Video
 - The detail is the size of one video pixel on the ground, calculated for every part of the frame separately.
 - Without elevation files the ground is considered flat, at the height of the takeoff point. On slopes the error can be
   large. With the files the usual error of the ground height is several metres.
-- The camera is considered on during the whole flight. Trees, shadows and motion blur are not known from telemetry,
-  so "filmed" does not mean that everything there can be seen.
+- If the log says when photos were taken, only the photos count. Otherwise the camera is considered on during the whole
+  flight.
+- Trees, shadows and motion blur are not known from telemetry, so "filmed" does not mean that everything there can be
+  seen.
 - Camera angles come from the log. If it has none, you have to confirm how the camera was pointed.
 
 ## Download

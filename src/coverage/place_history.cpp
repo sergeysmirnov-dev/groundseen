@@ -7,6 +7,7 @@
 #include <bitset>
 #include <cmath>
 #include <limits>
+#include <span>
 
 namespace groundseen {
 
@@ -48,9 +49,10 @@ PlaceMoment momentOf(std::span<const TimedLook> looks)
 
 } // namespace
 
-PlaceHistory historyOf(std::span<const CameraView> views, const GroundPoint &place, double requiredCmPerPixel,
+PlaceHistory historyOf(const CameraTrack &track, const GroundPoint &place, double requiredCmPerPixel,
                        const Ground &ground)
 {
+    const std::int64_t maxPauseUs = track.onlyPhotos ? 0 : kMaxPauseUs;
     PlaceHistory history;
     std::bitset<9> directions;
     std::vector<TimedLook> looks;
@@ -59,11 +61,11 @@ PlaceHistory historyOf(std::span<const CameraView> views, const GroundPoint &pla
             history.moments.push_back(momentOf(looks));
         looks.clear();
     };
-    for (const CameraView &view : views) {
+    for (const CameraView &view : track.views) {
         const std::optional<GroundLook> look = lookAt(view, place, ground);
         if (!look)
             continue;
-        if (!looks.empty() && view.timestampUs - looks.back().timestampUs > kMaxPauseUs)
+        if (!looks.empty() && view.timestampUs - looks.back().timestampUs > maxPauseUs)
             finishMoment();
         looks.push_back({view.timestampUs, *look});
         if (look->cmPerPixel <= requiredCmPerPixel)

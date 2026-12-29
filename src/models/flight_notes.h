@@ -25,6 +25,7 @@ class FlightNotes : public QObject
     Q_PROPERTY(QList<QGeoCoordinate> site READ site WRITE setSite NOTIFY siteChanged)
     Q_PROPERTY(CameraDirection cameraDirection READ cameraDirection WRITE setCameraDirection NOTIFY
                    cameraDirectionChanged)
+    Q_PROPERTY(Filming filming READ filming WRITE setFilming NOTIFY filmingChanged)
     Q_PROPERTY(QList<MarkerItem> markers READ markers NOTIFY markersChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged)
 
@@ -37,6 +38,14 @@ public:
         FixedDown,    // the camera tilted together with the drone
     };
     Q_ENUM(CameraDirection)
+
+    // What counts as filmed, according to the user.
+    enum Filming {
+        NotChosen,
+        OnlyPhotos,
+        WholeFlight,
+    };
+    Q_ENUM(Filming)
 
     explicit FlightNotes(QObject *parent = nullptr);
 
@@ -55,6 +64,8 @@ public:
     void setSite(const QList<QGeoCoordinate> &corners);
     CameraDirection cameraDirection() const { return m_cameraDirection; }
     void setCameraDirection(CameraDirection direction);
+    Filming filming() const { return m_filming; }
+    void setFilming(Filming filming);
 
     QList<MarkerItem> markers() const { return m_markers; } // sorted by time
 
@@ -66,6 +77,7 @@ signals:
     void reloaded();
     void siteChanged();
     void cameraDirectionChanged();
+    void filmingChanged();
     void markersChanged();
     void errorTextChanged();
 
@@ -79,6 +91,7 @@ private:
     QPointer<FlightReplay> m_flight;
     QList<QGeoCoordinate> m_site;
     CameraDirection m_cameraDirection = NotConfirmed;
+    Filming m_filming = NotChosen;
     QList<MarkerItem> m_markers;
     QString m_errorText;
 };

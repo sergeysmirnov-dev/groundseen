@@ -164,6 +164,23 @@ void decodeCameraFov(std::int64_t timestampUs, const mavlink_message_t &message,
         vehicle.cameraFovs.append({.timestampUs = timestampUs, .horizontalDeg = data.hfov});
 }
 
+void decodePhoto(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
+{
+    mavlink_camera_feedback_t data;
+    mavlink_msg_camera_feedback_decode(&message, &data);
+    // The flight has one camera for now, and the message may also report the start of a video.
+    if (data.cam_idx != 0 || data.flags == CAMERA_FEEDBACK_VIDEO)
+        return;
+    if ((data.lat == 0 && data.lng == 0) || !std::isfinite(data.alt_rel))
+        return;
+    vehicle.photos.append({
+        .timestampUs = timestampUs,
+        .latitudeDeg = data.lat / 1e7,
+        .longitudeDeg = data.lng / 1e7,
+        .altitudeAboveHomeM = data.alt_rel,
+    });
+}
+
 // A gimbal and a camera are often separate devices with their own component ids.
 void decodeCameraMessage(std::int64_t timestampUs, const mavlink_message_t &message, FlightStore &store)
 {
@@ -232,6 +249,9 @@ void decodeMessage(std::int64_t timestampUs, const mavlink_message_t &message, F
         break;
     case MAVLINK_MSG_ID_GPS_RAW_INT:
         decodeGps(timestampUs, message, vehicle);
+        break;
+    case MAVLINK_MSG_ID_CAMERA_FEEDBACK:
+        decodePhoto(timestampUs, message, vehicle);
         break;
     case MAVLINK_MSG_ID_STATUSTEXT:
         decodeText(timestampUs, message, vehicle);
