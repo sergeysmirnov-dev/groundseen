@@ -281,7 +281,7 @@ ScrollView {
 
                     warning: true
                     timeS: modelData.startS
-                    text: qsTr("Outside the fence for %1").arg(Theme.clock(modelData.endS - modelData.startS))
+                    text: qsTr("Outside the fence for %1").arg(Theme.clock(Math.max(1, modelData.endS - modelData.startS)))
                 }
             }
             PanelNote {
