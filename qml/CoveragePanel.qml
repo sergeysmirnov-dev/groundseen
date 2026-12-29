@@ -21,6 +21,7 @@ ScrollView {
 
     signal outlineRequested()
     signal siteRouteRequested()
+    signal gapRouteRequested()
     signal gapSelected(int index)
     // The user has pressed Enter in a field or chosen from a list.
     signal editingFinished()
@@ -252,6 +253,15 @@ ScrollView {
             text: qsTr("Outline the site to see what was missed.")
         }
 
+        Button {
+            objectName: "gapRouteButton"
+            focusPolicy: Qt.TabFocus
+            visible: gapView.count > 0
+            text: qsTr("Film the gaps…")
+            onClicked: root.gapRouteRequested()
+            Layout.topMargin: Theme.spacing / 2
+            Layout.fillWidth: true
+        }
         PanelHeading {
             visible: gapView.count > 0
             text: qsTr("Gaps, the largest first")

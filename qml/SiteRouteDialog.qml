@@ -6,7 +6,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import GroundSeen.Models
 
-// Makes a route of parallel strips over an area.
+// Makes a route of parallel strips over an area or over its gaps.
 Dialog {
     id: root
 
@@ -19,7 +19,16 @@ Dialog {
         open()
     }
 
-    title: qsTr("Route over the site")
+    function askForGaps() {
+        route.onlyGaps = true
+        route.heightM = plan.heightM
+        open()
+    }
+
+    // The gaps of a live flight change all the time, there is no need to follow them.
+    onClosed: route.onlyGaps = false
+
+    title: route.onlyGaps ? qsTr("Route over the gaps") : qsTr("Route over the site")
     modal: true
     width: 460
     onAccepted: route.apply()
@@ -72,7 +81,8 @@ Dialog {
         Paragraph {
             objectName: "siteRouteSummary"
             text: route.possible ? qsTr("Strips: %1. Length: %2.").arg(route.stripCount).arg(Theme.distance(route.lengthM))
-                                 : qsTr("Too many strips for one route: fly higher or split the site.")
+                : route.stripCount === 0 ? qsTr("There is nothing left to film.")
+                : qsTr("Too many strips for one route: fly higher or split the site.")
             color: route.possible ? Theme.text : Theme.warning
         }
         Paragraph {

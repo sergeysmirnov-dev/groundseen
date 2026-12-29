@@ -12,7 +12,7 @@
 #include <QPointer>
 #include <QtQml/qqmlregistration.h>
 
-// Prepares a route that films an area with a camera looking straight down.
+// Prepares a route that films an area, or only its gaps, with a camera looking straight down.
 class SiteRoute : public QObject
 {
     Q_OBJECT
@@ -22,6 +22,8 @@ class SiteRoute : public QObject
     Q_PROPERTY(CoverageCheck *coverage READ coverage WRITE setCoverage NOTIFY changed REQUIRED)
     Q_PROPERTY(FlightPlan *plan READ plan WRITE setPlan NOTIFY changed REQUIRED)
     Q_PROPERTY(QList<QGeoCoordinate> area READ area WRITE setArea NOTIFY changed)
+    // Of the coverage check. Then the area is not used.
+    Q_PROPERTY(bool onlyGaps READ onlyGaps WRITE setOnlyGaps NOTIFY changed)
     Q_PROPERTY(double heightM READ heightM WRITE setHeightM NOTIFY changed)
     // Of neighbouring strips. Wind and GPS move the drone aside.
     Q_PROPERTY(int overlapPercent READ overlapPercent WRITE setOverlapPercent NOTIFY changed)
@@ -31,7 +33,7 @@ class SiteRoute : public QObject
     Q_PROPERTY(bool detailed READ isDetailed NOTIFY changed)
     Q_PROPERTY(int stripCount READ stripCount NOTIFY changed)
     Q_PROPERTY(double lengthM READ lengthM NOTIFY changed)
-    // False when there is no area or the route would need too many points.
+    // False when there is nothing to film or the route would need too many points.
     Q_PROPERTY(bool possible READ isPossible NOTIFY changed)
 
 public:
@@ -46,6 +48,8 @@ public:
     void setPlan(FlightPlan *plan);
     QList<QGeoCoordinate> area() const { return m_area; }
     void setArea(const QList<QGeoCoordinate> &area);
+    bool onlyGaps() const { return m_onlyGaps; }
+    void setOnlyGaps(bool onlyGaps);
     double heightM() const { return m_heightM; }
     void setHeightM(double heightM);
     int overlapPercent() const { return m_overlapPercent; }
@@ -68,6 +72,7 @@ private:
     QPointer<CoverageCheck> m_coverage;
     QPointer<FlightPlan> m_plan;
     QList<QGeoCoordinate> m_area;
+    bool m_onlyGaps = false;
     double m_heightM = 40;
     int m_overlapPercent = 20;
     QList<QGeoCoordinate> m_path;

@@ -44,6 +44,7 @@ Rectangle {
     signal startRouteRequested()
     signal sendFenceRequested()
     signal siteRouteRequested(var corners)
+    signal gapRouteRequested()
 
     function showPlan() {
         tabs.currentIndex = 3
@@ -183,6 +184,7 @@ Rectangle {
                 coverage: root.coverage
                 onOutlineRequested: root.outlineRequested()
                 onSiteRouteRequested: root.siteRouteRequested(root.coverage.notes.site)
+                onGapRouteRequested: root.gapRouteRequested()
                 onEditingFinished: root.editingFinished()
                 onGapSelected: index => root.gapSelected(index)
             }

@@ -26,10 +26,14 @@ struct CoverageGrid {
 [[nodiscard]] CoverageGrid coverageOf(std::span<const CameraView> views, std::span<const GroundPoint> site,
                                       const Ground &ground = {});
 
+// Smaller gaps are mostly uneven edges of the frames.
+inline constexpr std::size_t kMinGapCells = 4;
+
 // A connected part of the site that was not filmed with the required detail.
 struct CoverageGap {
     double areaM2 = 0;
     GroundPoint center; // always inside the gap
+    std::vector<std::size_t> cells; // indexes in the grid
 };
 
 struct CoverageSummary {

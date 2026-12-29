@@ -23,6 +23,10 @@ void SiteRoute::setCoverage(CoverageCheck *coverage)
         connect(m_coverage, &CoverageCheck::cameraChanged, this, &SiteRoute::update);
         connect(m_coverage, &CoverageCheck::flightChanged, this, &SiteRoute::update);
         connect(m_coverage, &CoverageCheck::requiredCmPerPixelChanged, this, &SiteRoute::changed);
+        connect(m_coverage, &CoverageCheck::coverageChanged, this, [this] {
+            if (m_onlyGaps)
+                update();
+        });
     }
     update();
 }
@@ -40,6 +44,14 @@ void SiteRoute::setArea(const QList<QGeoCoordinate> &area)
     if (m_area == area)
         return;
     m_area = area;
+    update();
+}
+
+void SiteRoute::setOnlyGaps(bool onlyGaps)
+{
+    if (m_onlyGaps == onlyGaps)
+        return;
+    m_onlyGaps = onlyGaps;
     update();
 }
 
@@ -104,7 +116,10 @@ void SiteRoute::update()
 {
     m_path.clear();
     const double stripM = frameWidthM() * (100 - m_overlapPercent) / 100;
-    if (!m_area.isEmpty() && stripM > 0) {
+    if (m_onlyGaps) {
+        if (m_coverage)
+            m_path = m_coverage->routeOverGaps(stripM);
+    } else if (!m_area.isEmpty() && stripM > 0) {
         const LocalFrame frame({m_area.first().latitude(), m_area.first().longitude()});
         std::vector<GroundPoint> corners;
         for (const QGeoCoordinate &corner : std::as_const(m_area))

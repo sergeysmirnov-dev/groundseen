@@ -369,6 +369,7 @@ FocusScope {
                 }
                 onStartRouteRequested: planDialog.ask(PlanDialog.StartRoute)
                 onSiteRouteRequested: corners => siteRouteDialog.ask(corners)
+                onGapRouteRequested: siteRouteDialog.askForGaps()
                 onSendFenceRequested: planDialog.ask(PlanDialog.SendFence)
                 onPlanOpened: {
                     if (!root.flight.loaded)

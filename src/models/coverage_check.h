@@ -105,6 +105,8 @@ public:
     double coarseM2() const { return m_summary.coarseM2; }
     double missedM2() const { return m_summary.missedM2; }
     QList<GapItem> gaps() const { return m_gaps; }
+    // Films only what is missing, beginning with the gap closest to the takeoff point.
+    QList<QGeoCoordinate> routeOverGaps(double stripM) const;
     double withoutPositionS() const { return m_track->withoutPositionS; }
     double withoutAngleS() const { return m_track->withoutAngleS; }
     // Camera settings in one line, for the report.

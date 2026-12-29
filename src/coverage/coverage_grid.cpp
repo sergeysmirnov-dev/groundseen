@@ -8,15 +8,13 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
-
+#include <utility>
 namespace groundseen {
 
 namespace {
 
 constexpr int kMaxCellsPerSide = 300;
 constexpr double kMinCellM = 0.1;
-// Smaller gaps are mostly uneven edges of the frames.
-constexpr int kMinGapCells = 4;
 
 constexpr float kMissed = std::numeric_limits<float>::infinity();
 constexpr float kOutside = std::numeric_limits<float>::quiet_NaN();
@@ -173,7 +171,8 @@ CoverageSummary summaryOf(const CoverageGrid &grid, double requiredCmPerPixel)
                 gap.center = center;
             }
         }
-        summary.gaps.push_back(gap);
+        gap.cells = cells;
+        summary.gaps.push_back(std::move(gap));
     }
     std::ranges::stable_sort(summary.gaps, std::ranges::greater{}, &CoverageGap::areaM2);
     return summary;

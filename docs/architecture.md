@@ -38,7 +38,7 @@ It is one application built from static libraries. Dependencies point one way, t
 | `src/mavlink` | Decoding messages, converting units, packing commands and routes, waiting for the answers | `core`, generated MAVLink headers |
 | `src/sources` | Reading log files, UDP link with recording | `mavlink`, generated MAVLink headers, Qt Network |
 | `src/analysis` | Rules that find events, comparison of a flight with its route, height of a route above the ground, steps for the track color | `core` |
-| `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place; a route over a site | `core` |
+| `src/coverage` | What the camera saw: footprint, detail, gaps, moments of a place; a route over a site or over its gaps | `core` |
 | `src/map` | Map view with a background and data layers, pictures and outlines on the ground | Qt Location |
 | `src/video` | Playing a file or an RTSP stream (later) | Qt, a video library to be chosen |
 | `src/models` | Worker thread, Qt models for QML | `core`, `mavlink`, `sources`, `analysis`, `coverage`, Qt |
@@ -215,6 +215,11 @@ panel says so. Closer than 15 m to the ground gives a warning.
 **A route over a site.** Strips go along the longest side of the area, because turns take time. Their distance follows
 from the height, the view angle and the overlap. A test flies such a route and lets the coverage check confirm that no
 gap is left.
+
+**A route over the gaps.** Every gap gets strips of its own, along the direction in which it is the narrowest, so a
+thin gap between two lines needs only one. A strip has a break where there is nothing to film. Then the nearest strip is
+always flown next. This is not the shortest route possible, but it is close, takes no time and is easy to follow on the
+map. A test flies it and checks that the gaps are closed.
 
 **Files.** A shape from a GeoJSON or KML file never replaces a route, a fence or a site that is already there: it
 becomes a line. The user decides what to do with it.

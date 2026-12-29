@@ -5,6 +5,7 @@
 
 #include "core/flight_summary.h"
 #include "coverage/place_history.h"
+#include "coverage/site_route.h"
 #include "models/number_text.h"
 
 #include <QFuture>
@@ -379,6 +380,17 @@ void CoverageCheck::showGrid()
             m_gaps.append({.areaM2 = gap.areaM2, .coordinate = coordinateOf(m_track->frame.toGeo(gap.center))});
     }
     emit coverageChanged();
+}
+
+QList<QGeoCoordinate> CoverageCheck::routeOverGaps(double stripM) const
+{
+    QList<QGeoCoordinate> route;
+    // Without a site the summary has gaps too, but nobody asked to film there.
+    if (m_gaps.isEmpty())
+        return route;
+    for (const GroundPoint &point : routeOver(m_grid, m_summary.gaps, stripM, {}))
+        route.append(coordinateOf(m_track->frame.toGeo(point)));
+    return route;
 }
 
 void CoverageCheck::updateFrame()

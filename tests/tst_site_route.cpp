@@ -8,6 +8,7 @@
 #include <QTest>
 
 #include <cmath>
+#include <limits>
 
 using namespace groundseen;
 
@@ -29,6 +30,38 @@ CameraView viewAt(const GroundPoint &position, double headingDeg)
             .halfHeightPx = 1080};
 }
 
+const double kFrameM = 2 * 50 * std::tan(25 * 3.14159265 / 180);
+
+// What the camera sees on the way.
+std::vector<CameraView> flown(const std::vector<GroundPoint> &route)
+{
+    std::vector<CameraView> views;
+    for (std::size_t i = 1; i < route.size(); ++i) {
+        const GroundPoint &from = route[i - 1];
+        const GroundPoint &to = route[i];
+        const double headingDeg = std::atan2(to.eastM - from.eastM, to.northM - from.northM) * 180 / 3.14159265;
+        const int steps = int(lengthM(from, to)) + 1;
+        for (int step = 0; step <= steps; ++step) {
+            const double share = double(step) / steps;
+            views.push_back(viewAt({std::lerp(from.eastM, to.eastM, share), std::lerp(from.northM, to.northM, share)},
+                                   headingDeg));
+        }
+    }
+    return views;
+}
+
+// 200 x 200 m that were filmed everywhere except the given places.
+template <typename IsGap>
+CoverageGrid gridWithGaps(IsGap isGap)
+{
+    CoverageGrid grid{.northWest = {0, 200}, .cellM = 1, .columns = 200, .rows = 200};
+    for (int row = 0; row < grid.rows; ++row) {
+        for (int column = 0; column < grid.columns; ++column)
+            grid.cmPerPixel.push_back(isGap(grid.centerOf(column, row)) ? std::numeric_limits<float>::infinity() : 2);
+    }
+    return grid;
+}
+
 } // namespace
 
 class TestSiteRoute : public QObject
@@ -41,6 +74,11 @@ private slots:
     void narrowAreaNeedsOneStrip();
     void impossibleAreasGiveNothing();
     void flownRouteLeavesNoGaps();
+    void narrowGapNeedsOneStrip();
+    void nearestGapIsNext();
+    void smallGapUnderAStripAddsNothing();
+    void frameAroundTheSiteIsNotCrossed();
+    void gapsAreClosedByTheirRoute();
 };
 
 void TestSiteRoute::stripsGoThereAndBack()
@@ -88,23 +126,93 @@ void TestSiteRoute::flownRouteLeavesNoGaps()
 {
     // Not a rectangle, and one corner points inwards.
     const std::vector<GroundPoint> area{{0, 0}, {220, 20}, {180, 80}, {200, 150}, {20, 130}};
-    const double frameM = 2 * 50 * std::tan(25 * 3.14159265 / 180);
-    const std::vector<GroundPoint> route = routeOver(area, frameM * 0.8);
-    std::vector<CameraView> views;
-    for (std::size_t i = 1; i < route.size(); ++i) {
-        const GroundPoint &from = route[i - 1];
-        const GroundPoint &to = route[i];
-        const double headingDeg = std::atan2(to.eastM - from.eastM, to.northM - from.northM) * 180 / 3.14159265;
-        const int steps = int(lengthM(from, to)) + 1;
-        for (int step = 0; step <= steps; ++step) {
-            const double share = double(step) / steps;
-            views.push_back(viewAt({std::lerp(from.eastM, to.eastM, share), std::lerp(from.northM, to.northM, share)},
-                                   headingDeg));
-        }
-    }
-    const CoverageSummary summary = summaryOf(coverageOf(views, area), 2);
+    const CoverageSummary summary = summaryOf(coverageOf(flown(routeOver(area, kFrameM * 0.8)), area), 2);
     QCOMPARE(summary.gaps.size(), 0U);
     QVERIFY(summary.detailedM2 > 0.99 * summary.areaM2());
+}
+
+void TestSiteRoute::narrowGapNeedsOneStrip()
+{
+    // Across the site and at an angle to its sides.
+    const CoverageGrid grid = gridWithGaps([](const GroundPoint &place) {
+        return std::abs(place.northM - place.eastM / 2 - 50) < 8 && place.eastM > 50 && place.eastM < 150;
+    });
+    const std::vector<GroundPoint> route = routeOver(grid, summaryOf(grid, 5).gaps, 30, {0, 0});
+    QCOMPARE(route.size(), 2U);
+    QVERIFY(std::abs(lengthM(route[0], route[1]) - 115) < 8);
+    QVERIFY(std::abs(route[0].northM - route[0].eastM / 2 - 50) < 8);
+    QVERIFY(std::abs(route[1].northM - route[1].eastM / 2 - 50) < 8);
+}
+
+void TestSiteRoute::nearestGapIsNext()
+{
+    // The largest gap is in the middle, the smallest is at the start.
+    const CoverageGrid grid = gridWithGaps([](const GroundPoint &place) {
+        const bool inRow = place.northM > 90 && place.northM < 110;
+        return inRow && (place.eastM < 10 || std::abs(place.eastM - 100) < 25 || place.eastM > 180);
+    });
+    const std::vector<GroundPoint> route = routeOver(grid, summaryOf(grid, 5).gaps, 30, {0, 0});
+    QCOMPARE(route.size(), 6U);
+    QVERIFY(route[1].eastM < 20);
+    QVERIFY(route[2].eastM < route[3].eastM); // flown away from the start
+    QVERIFY(std::abs(route[2].eastM - 75) < 2);
+    QVERIFY(std::abs(route[3].eastM - 125) < 2);
+    QVERIFY(route[4].eastM > 170);
+
+    const std::vector<GroundPoint> back = routeOver(grid, summaryOf(grid, 5).gaps, 30, {200, 100});
+    QCOMPARE(back.size(), 6U);
+    QVERIFY(back[0].eastM > 170);
+    QVERIFY(back[5].eastM < 20);
+}
+
+void TestSiteRoute::smallGapUnderAStripAddsNothing()
+{
+    const CoverageGrid grid = gridWithGaps([](const GroundPoint &place) {
+        const bool large = std::abs(place.northM - 100) < 5 && place.eastM > 20 && place.eastM < 180;
+        const bool small = std::abs(place.northM - 110) < 2 && std::abs(place.eastM - 100) < 5;
+        return large || small;
+    });
+    const CoverageSummary summary = summaryOf(grid, 5);
+    QCOMPARE(summary.gaps.size(), 2U);
+    QCOMPARE(routeOver(grid, summary.gaps, 30, {0, 0}).size(), 2U);
+    QCOMPARE(routeOver(grid, summary.gaps, 15, {0, 0}).size(), 4U);
+}
+
+void TestSiteRoute::frameAroundTheSiteIsNotCrossed()
+{
+    // Only the edge of the site is missing: one gap in the form of a ring.
+    const CoverageGrid grid = gridWithGaps([](const GroundPoint &place) {
+        return std::max(std::abs(place.eastM - 100), std::abs(place.northM - 100)) > 90;
+    });
+    const CoverageSummary summary = summaryOf(grid, 5);
+    QCOMPARE(summary.gaps.size(), 1U);
+    const std::vector<GroundPoint> route = routeOver(grid, summary.gaps, 30, {0, 0});
+    double wholeM = 0;
+    for (std::size_t i = 1; i < route.size(); ++i)
+        wholeM += lengthM(route[i - 1], route[i]);
+    // Around the site it is 760 m, over the whole site 1600 m.
+    QVERIFY(wholeM < 1000);
+}
+
+void TestSiteRoute::gapsAreClosedByTheirRoute()
+{
+    const std::vector<GroundPoint> area{{0, 0}, {220, 20}, {180, 80}, {200, 150}, {20, 130}};
+    std::vector<CameraView> views = flown(routeOver(area, kFrameM * 0.8));
+    // Two pieces of the flight without a picture.
+    std::erase_if(views, [](const CameraView &view) {
+        const GroundPoint &place = view.position;
+        return lengthM(place, {60, 40}) < 35 || lengthM(place, {150, 100}) < 25;
+    });
+    const CoverageGrid before = coverageOf(views, area);
+    const CoverageSummary missed = summaryOf(before, 2);
+    QVERIFY(missed.gaps.size() >= 2);
+
+    const std::vector<GroundPoint> route = routeOver(before, missed.gaps, kFrameM * 0.8, {0, 0});
+    const std::vector<CameraView> again = flown(route);
+    views.insert(views.end(), again.begin(), again.end());
+    QCOMPARE(summaryOf(coverageOf(views, area), 2).gaps.size(), 0U);
+    // Much shorter than the first flight.
+    QVERIFY(again.size() < 0.6 * double(views.size() - again.size()));
 }
 
 QTEST_APPLESS_MAIN(TestSiteRoute)

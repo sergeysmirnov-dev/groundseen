@@ -17,6 +17,7 @@ What changed for the user in each version. The latest version is at the top.
   and the height limit.
 - Fence: an area that the drone must not leave.
 - Route over a site: parallel strips for the camera and the detail you need.
+- Route over the gaps only, to film again what was missed.
 - Comparison of a flight with the plan: points reached and missed, the farthest place, time outside the fence.
 - Ground heights from elevation files (`.hgt`) for the coverage check and for the height of a route above the ground.
 - Lines on the map: measure a distance, mark a road or a pipeline.

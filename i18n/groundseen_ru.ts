@@ -250,6 +250,10 @@
         <translation>Обведите участок, чтобы увидеть, что пропущено.</translation>
     </message>
     <message>
+        <source>Film the gaps…</source>
+        <translation>Доснять пропуски…</translation>
+    </message>
+    <message>
         <source>Gaps, the largest first</source>
         <translation>Пропуски, сначала большие</translation>
     </message>
@@ -1678,6 +1682,10 @@
         <translation>Маршрут по участку</translation>
     </message>
     <message>
+        <source>Route over the gaps</source>
+        <translation>Маршрут по пропускам</translation>
+    </message>
+    <message>
         <source>Height above takeoff point, m</source>
         <translation>Высота от точки взлёта, м</translation>
     </message>
@@ -1688,6 +1696,10 @@
     <message>
         <source>Strips: %1. Length: %2.</source>
         <translation>Полос: %1. Длина: %2.</translation>
+    </message>
+    <message>
+        <source>There is nothing left to film.</source>
+        <translation>Доснимать больше нечего.</translation>
     </message>
     <message>
         <source>Too many strips for one route: fly higher or split the site.</source>

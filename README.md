@@ -28,7 +28,8 @@ It also plans the next flight and compares it with the one that was flown. Video
 - **Manual control** with two sticks on the screen, for a mouse or a touch screen. The drone stops when you release
   them.
 - **Route and fence.** Draw them on the map, send them to the copter and start the flight. A site needs no drawing point
-  by point: the program covers it with strips for your camera and tells the detail you will get.
+  by point: the program covers it with strips for your camera and tells the detail you will get. If a flight left gaps,
+  another button makes a short route only over them.
 - **Plan against flight.** Which points were reached, how far the drone was from its route, when it left the fence.
   A route that was sent during a recording can be taken from it.
 - **Terrain.** With elevation files the coverage check follows hills and valleys, and a route is checked for places
@@ -111,7 +112,6 @@ The design and the reasons behind it are described in [docs/architecture.md](doc
 | 0.5 | Route, planned versus actual flight, terrain elevation |
 | 0.6 | Hints for finding missing people in video |
 | 0.7 | Virtual joystick |
-| 0.8 | Video in the browser |
 
 Flight commands are developed and tested with a simulator.
 

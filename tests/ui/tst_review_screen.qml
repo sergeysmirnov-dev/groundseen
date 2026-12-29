@@ -520,6 +520,26 @@ Item {
             tryVerify(() => findChild(screen, "drawRouteButton").visible)
         }
 
+        function test_routeOverTheGaps() {
+            flightNotes.site = [mapPlace(-200, -90), mapPlace(200, -90), mapPlace(200, 80), mapPlace(-200, 80)]
+            openCoverageTab()
+            tryVerify(() => coverageCheck.gaps.length === 2)
+            clickItem("gapRouteButton")
+            const overlay = screen.Overlay.overlay
+            const make = findChild(overlay, "makeSiteRouteButton")
+            waitUntilArranged(make)
+            // Two for the gap of 73 x 33 m and one for the narrow one.
+            verify(findChild(overlay, "siteRouteSummary").text.startsWith("Strips: 3."))
+            mouseClick(make)
+            compare(flightPlan.route.length, 6)
+
+            // The other button still films the whole site.
+            openCoverageTab()
+            clickItem("siteRouteButton")
+            waitUntilArranged(make)
+            verify(findChild(overlay, "siteRouteSummary").text.startsWith("Strips: 6."))
+        }
+
         function test_lineIsMeasured() {
             clickItem("planTab")
             clickItem("drawLineButton")
