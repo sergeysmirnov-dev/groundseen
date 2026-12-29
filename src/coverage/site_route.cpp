@@ -77,7 +77,9 @@ GroundPoint directionFor(std::span<const GroundPoint> places)
     return best;
 }
 
-void addStrips(std::vector<Strip> &strips, std::span<const GroundPoint> places, double cellM, double stripM)
+// False if there would be more strips than allowed.
+bool addStrips(std::vector<Strip> &strips, std::span<const GroundPoint> places, double cellM, double stripM,
+               std::size_t maxStrips)
 {
     const GroundPoint along = directionFor(places);
     std::vector<Turned> cells;
@@ -87,13 +89,22 @@ void addStrips(std::vector<Strip> &strips, std::span<const GroundPoint> places, 
     const auto [first, last] = std::ranges::minmax(cells, {}, &Turned::acrossM);
     const double firstM = first.acrossM - cellM / 2;
     const double widthM = last.acrossM - first.acrossM + cellM;
-    const int count = std::max(1, int(std::ceil(widthM / stripM - 1e-6)));
+    const double neededCount = std::max(1.0, std::ceil(widthM / stripM - 1e-6));
+    if (neededCount > double(maxStrips))
+        return false;
+    const int count = int(neededCount);
+
+    // Several strips go over one cell when they are narrower than it.
+    const double cellAcrossM = cellM * (std::abs(along.eastM) + std::abs(along.northM));
+    const int reach = int(std::ceil(std::max(0.0, cellAcrossM * count / widthM - 1) / 2));
+    const double breakM = std::max(stripM, 1.5 * cellM);
 
     std::vector<std::vector<double>> alongs;
     alongs.resize(std::size_t(count));
     for (const Turned &cell : cells) {
         const int strip = std::clamp(int((cell.acrossM - firstM) * count / widthM), 0, count - 1);
-        alongs[std::size_t(strip)].push_back(cell.alongM);
+        for (int i = std::max(0, strip - reach); i <= std::min(count - 1, strip + reach); ++i)
+            alongs[std::size_t(i)].push_back(cell.alongM);
     }
     for (int strip = 0; strip < count; ++strip) {
         std::vector<double> &line = alongs[std::size_t(strip)];
@@ -101,14 +112,17 @@ void addStrips(std::vector<Strip> &strips, std::span<const GroundPoint> places, 
         const double acrossM = firstM + widthM * (strip + 0.5) / count;
         for (std::size_t i = 0; i < line.size();) {
             const double startM = line[i];
-            while (++i < line.size() && line[i] - line[i - 1] <= stripM) { }
+            while (++i < line.size() && line[i] - line[i - 1] <= breakM) { }
             // Wind and GPS move the drone, so it should not turn right at the edge of a small gap.
             const double middleM = (startM + line[i - 1]) / 2;
             const double halfM = std::max((line[i - 1] - startM + cellM) / 2, stripM / 4);
             strips.push_back({.from = turnedBack({middleM - halfM, acrossM}, along),
                               .to = turnedBack({middleM + halfM, acrossM}, along)});
+            if (strips.size() > maxStrips)
+                return false;
         }
     }
+    return true;
 }
 
 } // namespace
@@ -167,8 +181,8 @@ std::vector<GroundPoint> routeOver(std::span<const GroundPoint> area, double str
     return route;
 }
 
-std::vector<GroundPoint> routeOver(const CoverageGrid &grid, std::span<const CoverageGap> gaps, double stripM,
-                                   const GroundPoint &start)
+std::optional<std::vector<GroundPoint>> routeOver(const CoverageGrid &grid, std::span<const CoverageGap> gaps,
+                                                  double stripM, const GroundPoint &start, std::size_t maxStrips)
 {
     std::vector<GroundPoint> route;
     if (!(stripM > 0))
@@ -185,8 +199,8 @@ std::vector<GroundPoint> routeOver(const CoverageGrid &grid, std::span<const Cov
             if (std::ranges::none_of(strips, [&](const Strip &strip) { return isOver(strip, place, stripM); }))
                 places.push_back(place);
         }
-        if (places.size() >= kMinGapCells)
-            addStrips(strips, places, grid.cellM, stripM);
+        if (places.size() >= kMinGapCells && !addStrips(strips, places, grid.cellM, stripM, maxStrips))
+            return std::nullopt;
     }
 
     GroundPoint position = start;

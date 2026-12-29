@@ -107,18 +107,16 @@ double SiteRoute::lengthM() const
     return PlanLineItem{.path = m_path}.lengthM();
 }
 
-bool SiteRoute::isPossible() const
-{
-    return !m_path.isEmpty() && m_path.size() <= FlightPlan::kMaxPoints;
-}
-
 void SiteRoute::update()
 {
     m_path.clear();
+    m_tooLong = false;
     const double stripM = frameWidthM() * (100 - m_overlapPercent) / 100;
     if (m_onlyGaps) {
-        if (m_coverage)
-            m_path = m_coverage->routeOverGaps(stripM);
+        const auto path = m_coverage ? m_coverage->routeOverGaps(stripM, FlightPlan::kMaxPoints / 2)
+                                     : QList<QGeoCoordinate>();
+        m_tooLong = !path;
+        m_path = path.value_or(QList<QGeoCoordinate>());
     } else if (!m_area.isEmpty() && stripM > 0) {
         const LocalFrame frame({m_area.first().latitude(), m_area.first().longitude()});
         std::vector<GroundPoint> corners;
@@ -128,6 +126,9 @@ void SiteRoute::update()
             const GeoPoint place = frame.toGeo(point);
             m_path.append(QGeoCoordinate(place.latitudeDeg, place.longitudeDeg));
         }
+        m_tooLong = m_path.size() > FlightPlan::kMaxPoints;
+        if (m_tooLong)
+            m_path.clear();
     }
     emit changed();
 }

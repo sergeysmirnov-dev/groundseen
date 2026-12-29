@@ -571,13 +571,16 @@ void CoverageCheck::showGrid()
     emit coverageChanged();
 }
 
-QList<QGeoCoordinate> CoverageCheck::routeOverGaps(double stripM) const
+std::optional<QList<QGeoCoordinate>> CoverageCheck::routeOverGaps(double stripM, std::size_t maxStrips) const
 {
     QList<QGeoCoordinate> route;
     // Without a site the summary has gaps too, but nobody asked to film there.
     if (m_gaps.isEmpty())
         return route;
-    for (const GroundPoint &point : routeOver(m_grid, m_summary.gaps, stripM, {}))
+    const auto points = routeOver(m_grid, m_summary.gaps, stripM, {}, maxStrips);
+    if (!points)
+        return std::nullopt;
+    for (const GroundPoint &point : *points)
         route.append(coordinateOf(localFrame().toGeo(point)));
     return route;
 }

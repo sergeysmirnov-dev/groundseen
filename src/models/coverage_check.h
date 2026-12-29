@@ -128,8 +128,9 @@ public:
     double coarseM2() const { return m_summary.coarseM2; }
     double missedM2() const { return m_summary.missedM2; }
     QList<GapItem> gaps() const { return m_gaps; }
-    // Films only what is missing, beginning with the gap closest to the takeoff point.
-    QList<QGeoCoordinate> routeOverGaps(double stripM) const;
+    // Films only what is missing, beginning with the gap closest to the takeoff point. Nothing if it
+    // would take too many strips.
+    std::optional<QList<QGeoCoordinate>> routeOverGaps(double stripM, std::size_t maxStrips) const;
     double withoutPositionS() const;
     double withoutAngleS() const;
     int photosWithoutAngle() const;

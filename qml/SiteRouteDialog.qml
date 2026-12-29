@@ -81,8 +81,8 @@ Dialog {
         Paragraph {
             objectName: "siteRouteSummary"
             text: route.possible ? qsTr("Strips: %1. Length: %2.").arg(route.stripCount).arg(Theme.distance(route.lengthM))
-                : route.stripCount === 0 ? qsTr("There is nothing left to film.")
-                : qsTr("Too many strips for one route: fly higher or split the site.")
+                : route.tooLong ? qsTr("Too many strips for one route: fly higher or split the site.")
+                : qsTr("There is nothing left to film.")
             color: route.possible ? Theme.text : Theme.warning
         }
         Paragraph {

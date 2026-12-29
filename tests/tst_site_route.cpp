@@ -62,6 +62,12 @@ CoverageGrid gridWithGaps(IsGap isGap)
     return grid;
 }
 
+std::vector<GroundPoint> gapRoute(const CoverageGrid &grid, const std::vector<CoverageGap> &gaps, double stripM,
+                                  const GroundPoint &start)
+{
+    return routeOver(grid, gaps, stripM, start, 250).value_or(std::vector<GroundPoint>());
+}
+
 } // namespace
 
 class TestSiteRoute : public QObject
@@ -79,6 +85,8 @@ private slots:
     void smallGapUnderAStripAddsNothing();
     void frameAroundTheSiteIsNotCrossed();
     void gapsAreClosedByTheirRoute();
+    void stripsMayBeNarrowerThanCells();
+    void tooManyStripsAreNotCalculated();
 };
 
 void TestSiteRoute::stripsGoThereAndBack()
@@ -137,7 +145,7 @@ void TestSiteRoute::narrowGapNeedsOneStrip()
     const CoverageGrid grid = gridWithGaps([](const GroundPoint &place) {
         return std::abs(place.northM - place.eastM / 2 - 50) < 8 && place.eastM > 50 && place.eastM < 150;
     });
-    const std::vector<GroundPoint> route = routeOver(grid, summaryOf(grid, 5).gaps, 30, {0, 0});
+    const std::vector<GroundPoint> route = gapRoute(grid, summaryOf(grid, 5).gaps, 30, {0, 0});
     QCOMPARE(route.size(), 2U);
     QVERIFY(std::abs(lengthM(route[0], route[1]) - 115) < 8);
     QVERIFY(std::abs(route[0].northM - route[0].eastM / 2 - 50) < 8);
@@ -151,7 +159,7 @@ void TestSiteRoute::nearestGapIsNext()
         const bool inRow = place.northM > 90 && place.northM < 110;
         return inRow && (place.eastM < 10 || std::abs(place.eastM - 100) < 25 || place.eastM > 180);
     });
-    const std::vector<GroundPoint> route = routeOver(grid, summaryOf(grid, 5).gaps, 30, {0, 0});
+    const std::vector<GroundPoint> route = gapRoute(grid, summaryOf(grid, 5).gaps, 30, {0, 0});
     QCOMPARE(route.size(), 6U);
     QVERIFY(route[1].eastM < 20);
     QVERIFY(route[2].eastM < route[3].eastM); // flown away from the start
@@ -159,7 +167,7 @@ void TestSiteRoute::nearestGapIsNext()
     QVERIFY(std::abs(route[3].eastM - 125) < 2);
     QVERIFY(route[4].eastM > 170);
 
-    const std::vector<GroundPoint> back = routeOver(grid, summaryOf(grid, 5).gaps, 30, {200, 100});
+    const std::vector<GroundPoint> back = gapRoute(grid, summaryOf(grid, 5).gaps, 30, {200, 100});
     QCOMPARE(back.size(), 6U);
     QVERIFY(back[0].eastM > 170);
     QVERIFY(back[5].eastM < 20);
@@ -174,8 +182,8 @@ void TestSiteRoute::smallGapUnderAStripAddsNothing()
     });
     const CoverageSummary summary = summaryOf(grid, 5);
     QCOMPARE(summary.gaps.size(), 2U);
-    QCOMPARE(routeOver(grid, summary.gaps, 30, {0, 0}).size(), 2U);
-    QCOMPARE(routeOver(grid, summary.gaps, 15, {0, 0}).size(), 4U);
+    QCOMPARE(gapRoute(grid, summary.gaps, 30, {0, 0}).size(), 2U);
+    QCOMPARE(gapRoute(grid, summary.gaps, 15, {0, 0}).size(), 4U);
 }
 
 void TestSiteRoute::frameAroundTheSiteIsNotCrossed()
@@ -186,7 +194,7 @@ void TestSiteRoute::frameAroundTheSiteIsNotCrossed()
     });
     const CoverageSummary summary = summaryOf(grid, 5);
     QCOMPARE(summary.gaps.size(), 1U);
-    const std::vector<GroundPoint> route = routeOver(grid, summary.gaps, 30, {0, 0});
+    const std::vector<GroundPoint> route = gapRoute(grid, summary.gaps, 30, {0, 0});
     double wholeM = 0;
     for (std::size_t i = 1; i < route.size(); ++i)
         wholeM += lengthM(route[i - 1], route[i]);
@@ -207,12 +215,44 @@ void TestSiteRoute::gapsAreClosedByTheirRoute()
     const CoverageSummary missed = summaryOf(before, 2);
     QVERIFY(missed.gaps.size() >= 2);
 
-    const std::vector<GroundPoint> route = routeOver(before, missed.gaps, kFrameM * 0.8, {0, 0});
+    const std::vector<GroundPoint> route = gapRoute(before, missed.gaps, kFrameM * 0.8, {0, 0});
     const std::vector<CameraView> again = flown(route);
     views.insert(views.end(), again.begin(), again.end());
     QCOMPARE(summaryOf(coverageOf(views, area), 2).gaps.size(), 0U);
     // Much shorter than the first flight.
     QVERIFY(again.size() < 0.6 * double(views.size() - again.size()));
+}
+
+void TestSiteRoute::stripsMayBeNarrowerThanCells()
+{
+    CoverageGrid grid = gridWithGaps([](const GroundPoint &place) {
+        return std::abs(place.northM - 100) < 5 && place.eastM > 50 && place.eastM < 150;
+    });
+    // The same cells, but ten metres large: a gap of 1000 x 100 m.
+    grid.cellM = 10;
+    grid.northWest = {0, 2000};
+    for (const double stripM : {3.0, 5.0, 9.0}) {
+        const std::vector<GroundPoint> route = gapRoute(grid, summaryOf(grid, 5).gaps, stripM, {0, 0});
+        QCOMPARE(route.size(), 2 * std::size_t(std::ceil(100 / stripM)));
+        for (std::size_t i = 0; i < route.size(); i += 2)
+            QVERIFY(std::abs(lengthM(route[i], route[i + 1]) - 1000) < 0.01);
+    }
+}
+
+void TestSiteRoute::tooManyStripsAreNotCalculated()
+{
+    const CoverageGrid grid = gridWithGaps([](const GroundPoint &) { return true; });
+    const std::vector<CoverageGap> gaps = summaryOf(grid, 5).gaps;
+    QCOMPARE(routeOver(grid, gaps, 20, {0, 0}, 10)->size(), 20U);
+    QVERIFY(!routeOver(grid, gaps, 20, {0, 0}, 9));
+    QVERIFY(!routeOver(grid, gaps, 1e-12, {0, 0}, 250));
+
+    // Many small gaps, one strip for each.
+    const CoverageGrid spots = gridWithGaps([](const GroundPoint &place) {
+        return std::fmod(place.eastM, 20) < 3 && std::fmod(place.northM, 20) < 3;
+    });
+    QVERIFY(routeOver(spots, summaryOf(spots, 5).gaps, 5, {0, 0}, 100));
+    QVERIFY(!routeOver(spots, summaryOf(spots, 5).gaps, 5, {0, 0}, 99));
 }
 
 QTEST_APPLESS_MAIN(TestSiteRoute)

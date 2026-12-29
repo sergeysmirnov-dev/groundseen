@@ -6,6 +6,8 @@
 #include "core/geo.h"
 #include "coverage/coverage_grid.h"
 
+#include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -16,8 +18,10 @@ namespace groundseen {
 [[nodiscard]] std::vector<GroundPoint> routeOver(std::span<const GroundPoint> area, double stripM);
 
 // The same only over the gaps. Every gap gets strips of its own, and the nearest one is always
-// flown next, beginning from the given point. Two points for each strip.
-[[nodiscard]] std::vector<GroundPoint> routeOver(const CoverageGrid &grid, std::span<const CoverageGap> gaps,
-                                                 double stripM, const GroundPoint &start);
+// flown next, beginning from the given point. Two points for each strip. Nothing if it would take
+// more strips than allowed: on a large site there may be thousands.
+[[nodiscard]] std::optional<std::vector<GroundPoint>> routeOver(const CoverageGrid &grid,
+                                                                std::span<const CoverageGap> gaps, double stripM,
+                                                                const GroundPoint &start, std::size_t maxStrips);
 
 } // namespace groundseen

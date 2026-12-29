@@ -33,7 +33,9 @@ class SiteRoute : public QObject
     Q_PROPERTY(bool detailed READ isDetailed NOTIFY changed)
     Q_PROPERTY(int stripCount READ stripCount NOTIFY changed)
     Q_PROPERTY(double lengthM READ lengthM NOTIFY changed)
-    // False when there is nothing to film or the route would need too many points.
+    // More points than a route may have.
+    Q_PROPERTY(bool tooLong READ isTooLong NOTIFY changed)
+    // False when it is too long or there is nothing to film.
     Q_PROPERTY(bool possible READ isPossible NOTIFY changed)
 
 public:
@@ -60,7 +62,8 @@ public:
     bool isDetailed() const;
     int stripCount() const { return int(m_path.size() / 2); }
     double lengthM() const;
-    bool isPossible() const;
+    bool isTooLong() const { return m_tooLong; }
+    bool isPossible() const { return !m_path.isEmpty(); }
 
 signals:
     void changed();
@@ -76,4 +79,5 @@ private:
     double m_heightM = 40;
     int m_overlapPercent = 20;
     QList<QGeoCoordinate> m_path;
+    bool m_tooLong = false;
 };
