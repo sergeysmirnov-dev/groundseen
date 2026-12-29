@@ -23,6 +23,8 @@ class LiveLink : public QObject
     Q_PROPERTY(bool active READ isActive NOTIFY activeChanged)
     // Why the last start failed, empty when it did not.
     Q_PROPERTY(QString problem READ problem NOTIFY problemChanged)
+    // Listens to programs on this computer and not to the network.
+    Q_PROPERTY(bool localOnly MEMBER m_localOnly NOTIFY localOnlyChanged)
     // Every flight is recorded there.
     Q_PROPERTY(QString logFolder MEMBER m_logFolder NOTIFY logFolderChanged)
 
@@ -54,6 +56,7 @@ signals:
     void portChanged();
     void activeChanged();
     void problemChanged();
+    void localOnlyChanged();
     void logFolderChanged();
 
 private:
@@ -64,6 +67,7 @@ private:
     int m_port = 14'550; // usual for ground stations
     bool m_active = false;
     QString m_problem;
+    bool m_localOnly = false;
     QString m_logFolder;
     QThread m_thread;
     groundseen::UdpLink *m_link = nullptr; // lives in the worker thread

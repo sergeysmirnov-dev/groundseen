@@ -33,10 +33,10 @@ UdpLink::UdpLink(QObject *parent)
     connect(&m_heartbeatTimer, &QTimer::timeout, this, &UdpLink::handleOwnHeartbeat);
 }
 
-void UdpLink::open(std::uint16_t port, const QString &logPath)
+void UdpLink::open(std::uint16_t port, const QString &logPath, const QHostAddress &address)
 {
     close();
-    if (!m_socket.bind(QHostAddress::AnyIPv4, port)) {
+    if (!m_socket.bind(address, port)) {
         emit openFailed(m_socket.errorString());
         return;
     }

@@ -36,8 +36,10 @@ class UdpLink : public QObject
 public:
     explicit UdpLink(QObject *parent = nullptr);
 
-    // Port 0 lets the system choose a free one.
-    void open(std::uint16_t port, const QString &logPath);
+    // Port 0 lets the system choose a free one. With the address of this computer only programs
+    // on it are heard, and a firewall has nothing to ask about.
+    void open(std::uint16_t port, const QString &logPath,
+              const QHostAddress &address = QHostAddress(QHostAddress::AnyIPv4));
     void close();
 
     // From now on the vehicle hears this station once a second and accepts commands from it.

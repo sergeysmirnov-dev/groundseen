@@ -39,7 +39,7 @@ struct Listener {
                              messages.insert(messages.end(), received.begin(), received.end());
                              nowUs = time;
                          });
-        link.open(0, logPath);
+        link.open(0, logPath, QHostAddress(QHostAddress::LocalHost));
     }
 
     void send(const QByteArray &data)
@@ -113,7 +113,8 @@ void TestUdpLink::busyPortIsReported()
     Listener first(folder.filePath(QStringLiteral("first.tlog")));
     UdpLink second;
     QSignalSpy failed(&second, &UdpLink::openFailed);
-    second.open(first.port, folder.filePath(QStringLiteral("second.tlog")));
+    second.open(first.port, folder.filePath(QStringLiteral("second.tlog")),
+                QHostAddress(QHostAddress::LocalHost));
     QCOMPARE(failed.count(), 1);
     QVERIFY(!QFileInfo::exists(folder.filePath(QStringLiteral("second.tlog"))));
 }

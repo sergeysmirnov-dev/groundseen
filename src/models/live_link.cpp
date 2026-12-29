@@ -62,8 +62,9 @@ void LiveLink::start()
     setProblem({});
     const QString name = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss'.tlog'"));
     const QString path = m_logFolder + QLatin1Char('/') + name;
-    QMetaObject::invokeMethod(m_link, [link = m_link, port = std::uint16_t(m_port), path] {
-        link->open(port, path);
+    const QHostAddress address(m_localOnly ? QHostAddress::LocalHost : QHostAddress::AnyIPv4);
+    QMetaObject::invokeMethod(m_link, [link = m_link, port = std::uint16_t(m_port), path, address] {
+        link->open(port, path, address);
     });
 }
 

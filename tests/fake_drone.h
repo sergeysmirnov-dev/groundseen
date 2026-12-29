@@ -21,7 +21,7 @@ namespace groundseen {
 inline quint16 freePort()
 {
     QUdpSocket socket;
-    socket.bind(QHostAddress::AnyIPv4, 0);
+    socket.bind(QHostAddress::LocalHost, 0);
     return socket.localPort();
 }
 
@@ -149,6 +149,7 @@ struct Station {
         link.setFlight(&flight);
         link.setPort(freePort());
         link.setProperty("logFolder", folder.path());
+        link.setProperty("localOnly", true);
         commands.setLink(&link);
         drone.stationPort = quint16(link.port());
         link.start();

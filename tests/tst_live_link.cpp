@@ -18,7 +18,7 @@ const QString kSurveyFlight = QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_f
 quint16 freePort()
 {
     QUdpSocket socket;
-    socket.bind(QHostAddress::AnyIPv4, 0);
+    socket.bind(QHostAddress::LocalHost, 0);
     return socket.localPort();
 }
 
@@ -33,6 +33,7 @@ struct Station {
         link.setProperty("flight", QVariant::fromValue(&flight));
         link.setPort(freePort());
         link.setProperty("logFolder", folder.path());
+        link.setProperty("localOnly", true);
     }
 
     bool connectToDrone()
@@ -113,7 +114,7 @@ void TestLiveLink::busyPortIsExplained()
 {
     Station station;
     QUdpSocket other;
-    QVERIFY(other.bind(QHostAddress::AnyIPv4, 0));
+    QVERIFY(other.bind(QHostAddress::LocalHost, 0));
     station.link.setPort(other.localPort());
     station.link.start();
     QTRY_VERIFY(!station.link.problem().isEmpty());
