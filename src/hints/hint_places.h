@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "core/time_range.h"
+#include "coverage/camera_view.h"
+#include "hints/picture_tiles.h"
+
+#include <cstdint>
+#include <vector>
+
+namespace groundseen {
+
+// One finding in one picture and the place on the ground where it stands.
+struct Sighting {
+    std::int64_t timestampUs = 0;
+    Finding finding;
+    GroundPoint place;
+};
+
+// A place where there may be a person. The operator looks at one place, not at every picture of it.
+struct HintPlace {
+    TimeRange range;
+    int sightingCount = 0;
+    Sighting best; // the surest one
+};
+
+// Puts together the sightings of one person, who may walk. Two findings in the same picture are
+// always two places. The sightings must be sorted by time. The surest places come first.
+[[nodiscard]] std::vector<HintPlace> placesOf(const std::vector<Sighting> &sightings);
+
+// How long a standing person is in the picture. From above only the shoulders are seen. When this
+// is less than the model needs, no hint does not mean anything.
+[[nodiscard]] double personLengthPx(const GroundLook &look);
+
+} // namespace groundseen
