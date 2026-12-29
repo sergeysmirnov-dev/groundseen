@@ -30,6 +30,8 @@ public:
 
     [[nodiscard]] QString errorText() const; // empty on success
     [[nodiscard]] const VideoIndex &index() const;
+    // For a file that is still being written.
+    void setIndex(std::shared_ptr<const VideoIndex> index);
 
     // The picture on the screen at this moment: the last one that has begun. The first and the last
     // one stand for everything before and after them. Empty when nothing can be decoded.

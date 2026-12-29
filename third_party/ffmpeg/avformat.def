@@ -3,7 +3,9 @@ EXPORTS
     av_interleaved_write_frame
     av_read_frame
     av_seek_frame
+    av_write_frame
     av_write_trailer
+    avformat_alloc_context
     avformat_alloc_output_context2
     avformat_close_input
     avformat_find_stream_info

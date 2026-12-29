@@ -9,6 +9,7 @@ extern "C" {
 }
 
 #include <QString>
+#include <QVideoFrame>
 
 #include <memory>
 
@@ -32,5 +33,18 @@ struct OpenedFile {
 };
 
 [[nodiscard]] OpenedFile openFile(const QString &path);
+
+enum class DecoderUse {
+    File,
+    Live, // the picture on the screen must not wait for the next ones
+};
+
+// Leaves the error empty on success.
+[[nodiscard]] CodecPtr openDecoder(const AVStream &stream, DecoderUse use, QString &errorText);
+
+// Whether Qt can show pictures of this kind.
+[[nodiscard]] bool isShowable(const AVFrame &frame);
+// Uses the memory of the decoded picture, without a copy.
+[[nodiscard]] QVideoFrame pictureOf(const AVFrame &frame);
 
 } // namespace video

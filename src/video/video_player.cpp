@@ -84,8 +84,32 @@ void VideoPlayer::open(const QUrl &source, std::shared_ptr<const VideoIndex> ind
     emit stateChanged();
 }
 
+void VideoPlayer::setIndex(std::shared_ptr<const VideoIndex> index)
+{
+    if (!m_index || !index)
+        return;
+    m_index = index;
+    QMetaObject::invokeMethod(m_worker, [this, index = std::move(index), request = m_request.load()] {
+        if (m_request == request && m_worker->file)
+            m_worker->file->setIndex(index);
+    });
+    emit stateChanged();
+}
+
+void VideoPlayer::show(const QVideoFrame &picture, double timeS)
+{
+    m_shownFromOutside = true;
+    m_timeMoved = false;
+    if (m_timeS != timeS) {
+        m_timeS = timeS;
+        emit timeChanged();
+    }
+    takePicture(picture, timeS);
+}
+
 void VideoPlayer::close()
 {
+    m_shownFromOutside = false;
     m_index.reset();
     m_errorText.clear();
     m_asked = false;
@@ -97,7 +121,7 @@ void VideoPlayer::close()
 
 void VideoPlayer::setTimeS(double timeS)
 {
-    if (m_timeS == timeS || !std::isfinite(timeS))
+    if ((m_timeS == timeS && !m_shownFromOutside) || !std::isfinite(timeS))
         return;
     m_timeS = timeS;
     emit timeChanged();
@@ -129,18 +153,19 @@ void VideoPlayer::askForPicture()
         return;
     m_asked = true;
     const std::int64_t timeUs = std::llround(m_timeS * 1e6);
-    QMetaObject::invokeMethod(m_worker, [this, timeUs, request = m_request.load()] {
+    const bool replaced = std::exchange(m_shownFromOutside, false);
+    QMetaObject::invokeMethod(m_worker, [this, timeUs, replaced, request = m_request.load()] {
         if (m_stopped || m_request != request || !m_worker->file)
             return;
         std::optional<Picture> picture = m_worker->file->pictureAt(timeUs);
-        const bool isNew = picture && picture->timeUs != m_worker->shownUs;
+        const bool isNew = picture && (replaced || picture->timeUs != m_worker->shownUs);
         if (isNew)
             m_worker->shownUs = picture->timeUs;
         QMetaObject::invokeMethod(this, [this, request, isNew, picture = std::move(picture)] {
             if (m_request != request)
                 return;
             m_asked = false;
-            if (isNew)
+            if (isNew && !m_shownFromOutside)
                 takePicture(picture->frame, double(picture->timeUs) / 1e6);
             if (m_timeMoved)
                 askForPicture();

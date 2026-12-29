@@ -1,4 +1,5 @@
 EXPORTS
+    av_dict_free
     av_dict_get
     av_dict_set
     av_frame_alloc
@@ -8,3 +9,4 @@ EXPORTS
     av_frame_make_writable
     av_opt_set
     av_rescale_q
+    av_strerror

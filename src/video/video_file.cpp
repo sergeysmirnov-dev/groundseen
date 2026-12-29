@@ -5,90 +5,10 @@
 
 #include "video/ffmpeg.h"
 
-#include <QAbstractVideoBuffer>
-#include <QCoreApplication>
-#include <QVideoFrameFormat>
-
 #include <algorithm>
-#include <array>
 #include <utility>
 
 namespace video {
-
-namespace {
-
-QVideoFrameFormat::PixelFormat pixelFormatOf(int format)
-{
-    switch (format) {
-    case AV_PIX_FMT_YUV420P:
-    case AV_PIX_FMT_YUVJ420P:
-        return QVideoFrameFormat::Format_YUV420P;
-    case AV_PIX_FMT_YUV422P:
-    case AV_PIX_FMT_YUVJ422P:
-        return QVideoFrameFormat::Format_YUV422P;
-    case AV_PIX_FMT_YUV420P10LE:
-        return QVideoFrameFormat::Format_YUV420P10;
-    case AV_PIX_FMT_NV12:
-        return QVideoFrameFormat::Format_NV12;
-    case AV_PIX_FMT_P010LE:
-        return QVideoFrameFormat::Format_P010;
-    default:
-        return QVideoFrameFormat::Format_Invalid;
-    }
-}
-
-QVideoFrameFormat::ColorSpace colorSpaceOf(const AVFrame &frame)
-{
-    switch (frame.colorspace) {
-    case AVCOL_SPC_BT709:
-        return QVideoFrameFormat::ColorSpace_BT709;
-    case AVCOL_SPC_BT470BG:
-    case AVCOL_SPC_SMPTE170M:
-        return QVideoFrameFormat::ColorSpace_BT601;
-    case AVCOL_SPC_BT2020_NCL:
-    case AVCOL_SPC_BT2020_CL:
-        return QVideoFrameFormat::ColorSpace_BT2020;
-    default:
-        return QVideoFrameFormat::ColorSpace_Undefined; // Qt decides by the size, as players do
-    }
-}
-
-// Lets Qt read the decoded picture where it is, without a copy.
-class PictureBuffer : public QAbstractVideoBuffer
-{
-public:
-    explicit PictureBuffer(const AVFrame &frame) : m_frame(av_frame_clone(&frame)) {}
-
-    QVideoFrameFormat format() const override
-    {
-        QVideoFrameFormat format({m_frame->width, m_frame->height}, pixelFormatOf(m_frame->format));
-        format.setColorSpace(colorSpaceOf(*m_frame));
-        const bool full = m_frame->color_range == AVCOL_RANGE_JPEG || m_frame->format == AV_PIX_FMT_YUVJ420P
-            || m_frame->format == AV_PIX_FMT_YUVJ422P;
-        format.setColorRange(full ? QVideoFrameFormat::ColorRange_Full : QVideoFrameFormat::ColorRange_Video);
-        return format;
-    }
-
-    MapData map(QVideoFrame::MapMode) override
-    {
-        const bool twoPlanes = m_frame->format == AV_PIX_FMT_NV12 || m_frame->format == AV_PIX_FMT_P010LE;
-        const bool fullHeight = m_frame->format == AV_PIX_FMT_YUV422P || m_frame->format == AV_PIX_FMT_YUVJ422P;
-        MapData data;
-        data.planeCount = twoPlanes ? 2 : 3;
-        for (int plane = 0; plane < data.planeCount; ++plane) {
-            const int rows = plane == 0 || fullHeight ? m_frame->height : (m_frame->height + 1) / 2;
-            data.bytesPerLine[plane] = m_frame->linesize[plane];
-            data.data[plane] = m_frame->data[plane];
-            data.dataSize[plane] = m_frame->linesize[plane] * rows;
-        }
-        return data;
-    }
-
-private:
-    FramePtr m_frame;
-};
-
-} // namespace
 
 struct VideoFile::Decoder {
     std::shared_ptr<const VideoIndex> index;
@@ -120,16 +40,7 @@ void VideoFile::Decoder::open(const QString &path)
             file.format->streams[i]->discard = AVDISCARD_ALL;
     }
 
-    const AVCodec *decoder = avcodec_find_decoder(file.video->codecpar->codec_id);
-    codec.reset(avcodec_alloc_context3(decoder));
-    codec->thread_count = 0; // as many as there are processor cores
-    if (!decoder || avcodec_parameters_to_context(codec.get(), file.video->codecpar) < 0
-        || avcodec_open2(codec.get(), decoder, nullptr) < 0) {
-        errorText = QCoreApplication::translate("VideoFile", "This kind of video compression is not supported: %1")
-                        .arg(QString::fromLatin1(avcodec_get_name(file.video->codecpar->codec_id)));
-    } else if (pixelFormatOf(codec->pix_fmt) == QVideoFrameFormat::Format_Invalid) {
-        errorText = QCoreApplication::translate("VideoFile", "The colors of this video are stored in a way that is not supported.");
-    }
+    codec = openDecoder(*file.video, DecoderUse::File, errorText);
 }
 
 FramePtr VideoFile::Decoder::decodeNext()
@@ -140,7 +51,7 @@ FramePtr VideoFile::Decoder::decodeNext()
         if (result == 0) {
             // A damaged stream may change its format in the middle.
             if (frame->best_effort_timestamp != AV_NOPTS_VALUE
-                && pixelFormatOf(frame->format) != QVideoFrameFormat::Format_Invalid)
+                && isShowable(*frame))
                 return frame;
             continue;
         }
@@ -190,6 +101,14 @@ const VideoIndex &VideoFile::index() const
     return *m_decoder->index;
 }
 
+void VideoFile::setIndex(std::shared_ptr<const VideoIndex> index)
+{
+    m_decoder->index = std::move(index);
+    // What was the end of the file is not the end any more. The next picture is looked for anew.
+    if (m_decoder->atEnd)
+        m_decoder->current.reset();
+}
+
 std::optional<Picture> VideoFile::pictureAt(std::int64_t timeUs)
 {
     Decoder &decoder = *m_decoder;
@@ -221,7 +140,7 @@ std::optional<Picture> VideoFile::pictureAt(std::int64_t timeUs)
         return std::nullopt;
     return Picture{
         .timeUs = av_rescale_q(startOf(decoder.current) - index.startTimestamp, unit, AV_TIME_BASE_Q),
-        .frame = QVideoFrame(std::make_unique<PictureBuffer>(*decoder.current))};
+        .frame = pictureOf(*decoder.current)};
 }
 
 } // namespace video

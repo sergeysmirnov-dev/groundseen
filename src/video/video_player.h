@@ -46,6 +46,11 @@ public:
 
     // The same as setting the source, but does not read the whole file again.
     void open(const QUrl &source, std::shared_ptr<const video::VideoIndex> index);
+    // The file has grown since it was opened.
+    void setIndex(std::shared_ptr<const video::VideoIndex> index);
+    // Shows a picture of this file that came from somewhere else, such as from the camera that is
+    // still recording it.
+    void show(const QVideoFrame &picture, double timeS);
 
     QUrl source() const { return m_source; }
     void setSource(const QUrl &source);
@@ -95,6 +100,7 @@ private:
     std::shared_ptr<const video::VideoIndex> m_index;
     bool m_asked = false;       // the worker is looking for a picture
     bool m_timeMoved = false;   // and the time has changed since then
+    bool m_shownFromOutside = false;
     QVideoFrame m_picture;
     double m_pictureTimeS = 0;
 };

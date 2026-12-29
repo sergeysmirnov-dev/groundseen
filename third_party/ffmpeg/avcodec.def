@@ -2,6 +2,7 @@ EXPORTS
     av_new_packet
     av_packet_alloc
     av_packet_free
+    av_packet_ref
     av_packet_rescale_ts
     av_packet_unref
     avcodec_alloc_context3
@@ -11,6 +12,7 @@ EXPORTS
     avcodec_free_context
     avcodec_get_name
     avcodec_open2
+    avcodec_parameters_copy
     avcodec_parameters_from_context
     avcodec_parameters_to_context
     avcodec_receive_frame

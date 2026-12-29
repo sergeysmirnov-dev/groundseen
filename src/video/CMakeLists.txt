@@ -8,6 +8,12 @@ qt_add_qml_module(groundseen_video
     URI GroundSeen.Video
     OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml_modules/GroundSeen/Video
     SOURCES
+        ffmpeg.cpp
+        ffmpeg.h
+        live_video.cpp
+        live_video.h
+        stream_recorder.cpp
+        stream_recorder.h
         video_file.cpp
         video_file.h
         video_index.cpp
