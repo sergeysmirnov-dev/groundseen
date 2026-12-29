@@ -6,6 +6,8 @@
 #include "video/ffmpeg.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
+#include <QTimeZone>
 
 #include <algorithm>
 #include <cstring>
@@ -41,6 +43,19 @@ bool hasKlv(const AVFormatContext &format)
     return std::any_of(format.streams, format.streams + format.nb_streams, [](const AVStream *stream) {
         return stream->codecpar->codec_id == AV_CODEC_ID_SMPTE_KLV;
     });
+}
+
+std::optional<std::int64_t> creationTimeOf(const AVFormatContext &format)
+{
+    const AVDictionaryEntry *entry = av_dict_get(format.metadata, "creation_time", nullptr, 0);
+    if (!entry)
+        return std::nullopt;
+    QDateTime time = QDateTime::fromString(QString::fromLatin1(entry->value).left(19), Qt::ISODate);
+    time.setTimeZone(QTimeZone::UTC);
+    // A camera without a clock writes zero.
+    if (!time.isValid() || time.toSecsSinceEpoch() <= 0)
+        return std::nullopt;
+    return time.toMSecsSinceEpoch() * 1000;
 }
 
 // The file has its own table of contents.
@@ -135,6 +150,7 @@ std::shared_ptr<const VideoIndex> readVideoIndex(const QString &path, const Inde
         return index;
 
     index->seekByPosition = std::strcmp(file.format->iformat->name, "mpegts") == 0;
+    index->createdUs = creationTimeOf(*file.format);
     if (isMp4(*file.format) && !hasKlv(*file.format))
         takeTableOf(*file.video, *index);
     else

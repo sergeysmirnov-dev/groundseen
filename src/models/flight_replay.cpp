@@ -157,28 +157,45 @@ double percentOf(const BatterySample &sample)
 
 } // namespace
 
-FlightReplay::FlightReplay(QObject *parent) : QObject(parent) {}
+FlightReplay::FlightReplay(QObject *parent) : QObject(parent)
+{
+    connect(&m_watcher, &QFutureWatcherBase::finished, this, &FlightReplay::finishLoading);
+    connect(&m_watcher, &QFutureWatcherBase::progressValueChanged, this, &FlightReplay::loadingPartChanged);
+}
+
+FlightReplay::~FlightReplay()
+{
+    stopLoading();
+}
 
 void FlightReplay::open(const QUrl &file)
 {
     if (m_live)
         return;
-    const int request = ++m_lastRequest;
+    stopLoading();
     m_loading = true;
+    m_loadingName = file.fileName();
     m_errorText.clear();
     emit loadingChanged();
 
     auto promise = std::make_shared<QPromise<LoadedFlight>>();
-    promise->future().then(this, [this, request, logName = file.fileName()](QFuture<LoadedFlight> result) {
-        // The user may have opened another file in the meantime.
-        if (request == m_lastRequest)
-            finishLoading(result.takeResult(), logName);
-    });
+    m_watcher.setFuture(promise->future());
     QThreadPool::globalInstance()->start([promise, path = file.toLocalFile()] {
         promise->start();
-        promise->addResult(loadFlight(path));
+        promise->setProgressRange(0, 100);
+        promise->addResult(loadFlight(path, [&promise](double part) {
+            promise->setProgressValue(int(part * 100));
+            return !promise->isCanceled();
+        }));
         promise->finish();
     });
+}
+
+// The user has opened something else, or closes the program.
+void FlightReplay::stopLoading()
+{
+    m_loading = false;
+    m_watcher.cancel();
 }
 
 void FlightReplay::clearError()
@@ -192,14 +209,17 @@ void FlightReplay::showError(const QString &text)
     emit loadingChanged();
 }
 
-void FlightReplay::finishLoading(LoadedFlight flight, const QString &logName)
+void FlightReplay::finishLoading()
 {
+    if (!m_loading || m_watcher.isCanceled())
+        return;
+    LoadedFlight flight = m_watcher.future().takeResult();
     m_loading = false;
     m_errorText = flight.error;
     if (flight.error.isEmpty()) {
         setPlaying(false);
         m_flight = std::move(flight);
-        m_logName = logName;
+        m_logName = m_loadingName;
         m_vehicle = m_flight.store.mainVehicle();
         showFlight();
     }
@@ -253,8 +273,7 @@ void FlightReplay::startLive()
 {
     if (m_live)
         return;
-    ++m_lastRequest; // a file that is still being read is not needed any more
-    m_loading = false;
+    stopLoading();
     m_errorText.clear();
     emit loadingChanged();
     setPlaying(false);

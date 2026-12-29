@@ -11,6 +11,7 @@
 #include "sources/udp_link.h"
 
 #include <QDateTime>
+#include <QFutureWatcher>
 #include <QGeoCoordinate>
 #include <QObject>
 #include <QUrl>
@@ -27,6 +28,7 @@ class FlightReplay : public QObject
     QML_ELEMENT
 
     Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
+    Q_PROPERTY(double loadingPart READ loadingPart NOTIFY loadingPartChanged) // from 0 to 1, for large videos
     Q_PROPERTY(QString errorText READ errorText NOTIFY loadingChanged)
 
     Q_PROPERTY(bool loaded READ isLoaded NOTIFY flightChanged)
@@ -73,6 +75,7 @@ class FlightReplay : public QObject
 
 public:
     explicit FlightReplay(QObject *parent = nullptr);
+    ~FlightReplay() override;
 
     // Reads the file in the background. A flight that is already open stays until
     // the new one has been read successfully. Does nothing during a live flight.
@@ -111,6 +114,8 @@ public:
     const groundseen::VehicleData *vehicle() const { return m_vehicle; }
     // The route that a station sent to the drone or read from it, if the recording has one.
     const std::optional<groundseen::ReadRoute> &recordedRoute() const { return m_flight.route; }
+    // The video that the flight was read from, if it was one.
+    const LoadedVideo &ownVideo() const { return m_flight.video; }
     // Tells one recording from another.
     QString flightId() const { return m_vehicle ? m_flight.id : QString(); }
     bool isLive() const { return m_live; }
@@ -120,6 +125,7 @@ public:
     double secondsAt(std::int64_t timestampUs) const;
 
     bool isLoading() const { return m_loading; }
+    double loadingPart() const { return m_watcher.progressValue() / 100.0; }
     QString errorText() const { return m_errorText; }
 
     bool isLoaded() const { return m_vehicle != nullptr; }
@@ -165,6 +171,7 @@ public:
 
 signals:
     void loadingChanged();
+    void loadingPartChanged();
     void flightChanged(); // another flight, or none
     void flightIdChanged(); // a new recording gets its id a little later
     void dataChanged(); // together with flightChanged and about once a second while live
@@ -179,7 +186,8 @@ signals:
     void positionChanged();
 
 private:
-    void finishLoading(LoadedFlight flight, const QString &logName);
+    void finishLoading();
+    void stopLoading();
     void showFlight();
     void showData();
     void makeTexts();
@@ -217,5 +225,6 @@ private:
 
     bool m_loading = false;
     QString m_errorText;
-    int m_lastRequest = 0;
+    QString m_loadingName;
+    QFutureWatcher<LoadedFlight> m_watcher;
 };

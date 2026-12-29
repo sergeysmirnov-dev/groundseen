@@ -1,4 +1,6 @@
 EXPORTS
+    av_dict_get
+    av_dict_set
     av_frame_alloc
     av_frame_clone
     av_frame_free

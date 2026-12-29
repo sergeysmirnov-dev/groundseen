@@ -25,6 +25,7 @@ public:
         QString encoder = QStringLiteral("mpeg2video");
         int bitsPerSecond = 2'000'000;
         bool withKlv = false;
+        QByteArray creationTime; // ISO 8601, for the header of an MP4 file
     };
 
     VideoWriter(const QString &path, const Settings &settings);

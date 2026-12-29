@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace video {
@@ -31,6 +32,7 @@ struct VideoIndex {
     std::vector<KeyFrame> keyFrames; // sorted, never empty
     std::int64_t startTimestamp = 0;
     std::int64_t durationUs = 0;
+    std::optional<std::int64_t> createdUs; // Unix time that the camera wrote into the file
     std::vector<DataPacket> klvPackets;
     bool seekByPosition = false;
     QString errorText; // empty on success

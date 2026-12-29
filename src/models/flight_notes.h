@@ -14,6 +14,8 @@
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
+#include <limits>
+
 // What the user added to a flight. It is saved after every change in the data folder of the
 // program and comes back when the same recording is opened again, even under another name.
 class FlightNotes : public QObject
@@ -58,6 +60,12 @@ public:
     };
     static Camera savedCamera(const QString &flightId);
 
+    // The video that belongs to the flight, see FlightVideo.
+    struct Video {
+        QString path;
+        double startS = std::numeric_limits<double>::quiet_NaN(); // only when it was set by hand
+    };
+
     explicit FlightNotes(QObject *parent = nullptr);
 
     Q_INVOKABLE void addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
@@ -80,6 +88,9 @@ public:
     QStringList addedFlights() const { return m_addedFlights; }
     void setAddedFlights(const QStringList &paths);
 
+    Video video() const { return m_video; }
+    void setVideo(const Video &video);
+
     QList<MarkerItem> markers() const { return m_markers; } // sorted by time
 
     QString errorText() const { return m_errorText; }
@@ -92,6 +103,7 @@ signals:
     void cameraDirectionChanged();
     void filmingChanged();
     void addedFlightsChanged();
+    void videoChanged();
     void markersChanged();
     void errorTextChanged();
 
@@ -108,6 +120,7 @@ private:
     CameraDirection m_cameraDirection = NotConfirmed;
     Filming m_filming = NotChosen;
     QStringList m_addedFlights;
+    Video m_video;
     QList<MarkerItem> m_markers;
     QString m_errorText;
 };

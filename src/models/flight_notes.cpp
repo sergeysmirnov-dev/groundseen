@@ -100,6 +100,13 @@ void FlightNotes::setAddedFlights(const QStringList &paths)
     save();
 }
 
+void FlightNotes::setVideo(const Video &video)
+{
+    m_video = video;
+    emit videoChanged();
+    save();
+}
+
 void FlightNotes::addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
                             const QString &note)
 {
@@ -155,7 +162,7 @@ void FlightNotes::followFlight()
 {
     // The first notes of a live flight may be older than the id of its recording.
     const bool hasNotes = !m_site.isEmpty() || m_cameraDirection != NotConfirmed || m_filming != NotChosen
-        || !m_addedFlights.isEmpty() || !m_markers.isEmpty();
+        || !m_addedFlights.isEmpty() || !m_video.path.isEmpty() || !m_markers.isEmpty();
     if (m_flight->isLive() && !m_flight->flightId().isEmpty() && hasNotes)
         save();
     else
@@ -168,6 +175,7 @@ void FlightNotes::load()
     m_cameraDirection = NotConfirmed;
     m_filming = NotChosen;
     m_addedFlights.clear();
+    m_video = {};
     m_markers.clear();
     setErrorText({});
 
@@ -184,6 +192,9 @@ void FlightNotes::load()
             if (!path.toString().isEmpty())
                 m_addedFlights.append(path.toString());
         }
+        const QJsonValue video = notes[QLatin1String("video")];
+        m_video = {.path = video[QLatin1String("path")].toString(),
+                   .startS = video[QLatin1String("startS")].toDouble(qQNaN())};
 
         for (const QJsonValue marker : notes[QLatin1String("markers")].toArray()) {
             const QGeoCoordinate coordinate = coordinateFrom(marker[QLatin1String("place")]);
@@ -201,6 +212,7 @@ void FlightNotes::load()
     emit cameraDirectionChanged();
     emit filmingChanged();
     emit addedFlightsChanged();
+    emit videoChanged();
     emit markersChanged();
     emit reloaded();
 }
@@ -218,12 +230,16 @@ void FlightNotes::save()
                                    {QStringLiteral("name"), marker.name},
                                    {QStringLiteral("note"), marker.note}});
     }
+    QJsonObject video{{QStringLiteral("path"), m_video.path}};
+    if (std::isfinite(m_video.startS))
+        video.insert(QStringLiteral("startS"), m_video.startS);
     const QJsonObject notes{
         {QStringLiteral("version"), 1},
         {QStringLiteral("site"), jsonOf(m_site)},
         {QStringLiteral("cameraDirection"), nameOf(m_cameraDirection)},
         {QStringLiteral("filming"), nameOf(m_filming)},
         {QStringLiteral("addedFlights"), QJsonArray::fromStringList(m_addedFlights)},
+        {QStringLiteral("video"), video},
         {QStringLiteral("markers"), markers},
     };
 

@@ -64,6 +64,9 @@ bool VideoWriter::Encoder::open(const QString &path, const Settings &settings)
         klv->time_base = codec->time_base;
     }
 
+    if (!settings.creationTime.isEmpty())
+        av_dict_set(&format->metadata, "creation_time", settings.creationTime.constData(), 0);
+
     frame->format = codec->pix_fmt;
     frame->width = codec->width;
     frame->height = codec->height;

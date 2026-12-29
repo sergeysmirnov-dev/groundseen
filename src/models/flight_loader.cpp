@@ -6,15 +6,54 @@
 #include "core/link_quality.h"
 #include "mavlink/message_decoder.h"
 #include "mavlink/recorded_routes.h"
+#include "models/video_telemetry.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
+#include <QFileInfo>
+#include <QStringList>
 
 #include <algorithm>
 #include <span>
 
 using namespace groundseen;
+
+namespace {
+
+bool isVideo(const QString &path)
+{
+    static const QStringList endings{QStringLiteral("ts"),  QStringLiteral("m2ts"), QStringLiteral("mts"),
+                                     QStringLiteral("mpg"), QStringLiteral("mpeg"), QStringLiteral("mp4"),
+                                     QStringLiteral("mov"), QStringLiteral("mkv"),  QStringLiteral("avi")};
+    return endings.contains(QFileInfo(path).suffix(), Qt::CaseInsensitive);
+}
+
+LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress)
+{
+    LoadedFlight flight;
+    flight.video = {.path = path, .index = video::readVideoIndex(path, progress)};
+    flight.error = flight.video.index->errorText;
+    if (!flight.error.isEmpty())
+        return flight;
+    if (std::optional<VehicleData> vehicle = vehicleIn(*flight.video.index)) {
+        flight.store.vehicle(1) = std::move(*vehicle);
+        // The first bytes of two videos of one camera are often the same, their telemetry is not.
+        QByteArray start;
+        for (const video::DataPacket &data : flight.video.index->klvPackets) {
+            start += data.bytes;
+            if (start.size() >= kFlightIdBytes)
+                break;
+        }
+        flight.id = flightIdOf(start);
+    } else {
+        flight.error = QCoreApplication::translate(
+            "FlightLoader", "This video has no telemetry inside. Open the log of the flight first and then add the video to it.");
+    }
+    return flight;
+}
+
+} // namespace
 
 QString flightIdOf(QByteArrayView recording)
 {
@@ -23,8 +62,11 @@ QString flightIdOf(QByteArrayView recording)
     return QString::fromLatin1(hash.first(16).toHex());
 }
 
-LoadedFlight loadFlight(const QString &path)
+LoadedFlight loadFlight(const QString &path, const video::IndexProgress &progress)
 {
+    if (isVideo(path))
+        return loadVideo(path, progress);
+
     LoadedFlight flight;
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
