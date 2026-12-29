@@ -42,7 +42,8 @@ double homeAboveSeaM(const VehicleData &vehicle)
     if (vehicle.motion.samples().empty())
         return 0;
     const MotionSample &motion = vehicle.motion.samples().front();
-    return motion.altitudeAboveSeaM - motion.altitudeAboveHomeM;
+    const double heightM = motion.altitudeAboveSeaM - motion.altitudeAboveHomeM;
+    return std::isfinite(heightM) ? heightM : 0;
 }
 
 bool isNear(const VehicleData &flight, const VehicleData &other)

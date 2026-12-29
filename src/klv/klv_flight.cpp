@@ -63,20 +63,6 @@ std::optional<double> groundHeightOf(const KlvTelemetry &telemetry)
     return *telemetry.heightM + *telemetry.slantRangeM * std::sin(angle->pitchDeg / kDegreesPerRadian);
 }
 
-// Not every camera writes the speed, but it follows from the way flown in about a second.
-double speedAt(const TimeSeries<PositionSample> &positions, std::int64_t timestampUs)
-{
-    constexpr std::int64_t halfPeriodUs = 500'000;
-    if (positions.samples().empty())
-        return 0;
-    const PositionSample *before = positions.latestAt(timestampUs - halfPeriodUs);
-    const PositionSample *after = positions.nextAfter(timestampUs + halfPeriodUs);
-    const PositionSample &from = before ? *before : positions.samples().front();
-    const PositionSample &to = after ? *after : positions.samples().back();
-    const double periodS = double(to.timestampUs - from.timestampUs) / 1e6;
-    return periodS > 0 ? distanceM(from, to) / periodS : 0;
-}
-
 } // namespace
 
 std::optional<CameraAngleSample> cameraAngleOf(const KlvTelemetry &telemetry)
@@ -139,7 +125,7 @@ VehicleData vehicleOf(std::span<const KlvTelemetry> telemetry)
         vehicle.motion.append({.timestampUs = *packet.timestampUs,
                                .altitudeAboveHomeM = *packet.heightM - *groundHeightM,
                                .altitudeAboveSeaM = *packet.heightM,
-                               .groundSpeedMps = speedAt(vehicle.positions, *packet.timestampUs)});
+                               .groundSpeedMps = courseAt(vehicle.positions, *packet.timestampUs).speedMps});
     }
     return vehicle;
 }

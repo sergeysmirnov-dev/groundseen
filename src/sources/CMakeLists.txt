@@ -4,6 +4,8 @@
 add_library(groundseen_sources STATIC
     packet_reader.cpp
     packet_reader.h
+    srt_reader.cpp
+    srt_reader.h
     tlog_reader.cpp
     tlog_reader.h
     udp_link.cpp

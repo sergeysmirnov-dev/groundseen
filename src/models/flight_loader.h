@@ -11,6 +11,7 @@
 #include <QByteArrayView>
 #include <QString>
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 
@@ -18,6 +19,8 @@
 struct LoadedVideo {
     QString path; // empty when there is none
     std::shared_ptr<const video::VideoIndex> index;
+    // When the first picture was taken, by the clock of the flight.
+    std::int64_t startUs = 0;
 };
 
 struct LoadedFlight {
@@ -35,6 +38,6 @@ struct LoadedFlight {
 inline constexpr qsizetype kFlightIdBytes = 4096;
 [[nodiscard]] QString flightIdOf(QByteArrayView recording);
 
-// Reads a telemetry log or a video with telemetry inside. Slow for long flights, so call it from
-// a worker thread.
+// Reads a telemetry log, a video with telemetry inside or a video with an .srt file next to it.
+// Slow for long flights, so call it from a worker thread.
 [[nodiscard]] LoadedFlight loadFlight(const QString &path, const video::IndexProgress &progress = {});

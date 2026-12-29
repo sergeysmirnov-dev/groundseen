@@ -22,7 +22,7 @@ struct PositionSample {
 struct MotionSample {
     std::int64_t timestampUs = 0;
     double altitudeAboveHomeM = 0;
-    double altitudeAboveSeaM = 0;
+    double altitudeAboveSeaM = 0; // NaN when unknown
     double groundSpeedMps = 0;
     double climbMps = 0;
 };
@@ -109,6 +109,8 @@ struct VehicleData {
     TimeSeries<HeartbeatSample> heartbeats;
     TimeSeries<MessageSample> messages;
     TimeSeries<PacketSample> packets;
+    // The recording had no heading, so it is the direction of flight.
+    bool headingIsCourse = false;
     // The station was still listening at this moment. Makes silence at the end visible.
     std::int64_t listenedUntilUs = 0;
 

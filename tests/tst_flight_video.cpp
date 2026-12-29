@@ -67,6 +67,7 @@ private slots:
     void anotherFlightHasNoVideo();
     void videoWithoutTelemetryIsNotAFlight();
     void readingIsStoppedByAnotherFile();
+    void subtitlesNextToTheVideo();
 
 private:
     QUrl file(const QString &name) const { return QUrl::fromLocalFile(m_folder.filePath(name)); }
@@ -233,6 +234,38 @@ void TestFlightVideo::readingIsStoppedByAnotherFile()
     QCOMPARE(screen.flight.logName(), "survey_flight.tlog");
     QTest::qWait(100);
     QCOMPARE(screen.flight.logName(), "survey_flight.tlog");
+}
+
+void TestFlightVideo::subtitlesNextToTheVideo()
+{
+    QVERIFY(QFile::copy(path("silent.mp4"), path("drone.mp4")));
+    QFile file(path("drone.SRT"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    for (int tenth = 0; tenth < kVideoS * 10; ++tenth) {
+        // 1 m to the north in a tenth of a second.
+        file.write(QString("%1\n00:00:0%2,%3 --> 00:00:0%2,%4\n2026-05-12 13:30:0%2.%3\n"
+                           "[latitude: %5] [longitude: 20.5] [rel_alt: 40.0 abs_alt: 157.0]\n\n")
+                       .arg(tenth + 1)
+                       .arg(tenth / 10)
+                       .arg(tenth % 10 * 100, 3, 10, QChar('0'))
+                       .arg(tenth % 10 * 100 + 99, 3, 10, QChar('0'))
+                       .arg(44.8 + tenth / 111'195.0, 0, 'f', 7)
+                       .toUtf8());
+    }
+    file.close();
+
+    Screen screen;
+    QVERIFY(screen.open(this->file("drone.mp4")));
+    QCOMPARE(screen.flight.startTime(), QDateTime(QDate(2026, 5, 12), QTime(13, 30)));
+    QTRY_VERIFY(screen.player.isLoaded());
+    QCOMPARE(screen.video.alignment(), FlightVideo::FromTelemetry);
+    QVERIFY(isNear(screen.video.startS(), 0, 0.001));
+    screen.flight.seek(4);
+    QTRY_COMPARE(screen.shownNumber(), 100);
+    QVERIFY(isNear(screen.flight.altitudeM(), 40));
+    QVERIFY(isNear(screen.flight.speedMps(), 10, 0.2));
+    QVERIFY(isNear(screen.flight.headingDeg(), 0, 0.5) || isNear(screen.flight.headingDeg(), 360, 0.5));
+    QVERIFY(screen.flight.vehicle()->headingIsCourse);
 }
 
 QTEST_GUILESS_MAIN(TestFlightVideo)

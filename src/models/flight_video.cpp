@@ -77,6 +77,12 @@ double FlightVideo::endS() const
     return m_startS + (m_player ? m_player->durationS() : 0);
 }
 
+bool FlightVideo::isOwn() const
+{
+    return flight() && m_player && !flight()->ownVideo().path.isEmpty()
+        && m_player->source() == QUrl::fromLocalFile(flight()->ownVideo().path);
+}
+
 void FlightVideo::follow()
 {
     if (!m_player || !flight())
@@ -107,7 +113,9 @@ void FlightVideo::align()
         if (std::isfinite(byHandS)) {
             m_startS = byHandS;
             m_alignment = ByHand;
-        } else if (fits(firstPictureUs(*m_player->index()))) {
+        } else if (isOwn() || fits(firstPictureUs(*m_player->index()))) {
+            if (isOwn())
+                m_startS = flight()->secondsAt(flight()->ownVideo().startUs);
             m_alignment = FromTelemetry;
         } else if (fits(m_player->index()->createdUs)) {
             m_alignment = FromFile;

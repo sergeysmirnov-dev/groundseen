@@ -7,9 +7,12 @@
 #include "mavlink/message_decoder.h"
 #include "mavlink/recorded_routes.h"
 #include "models/video_telemetry.h"
+#include "sources/srt_reader.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QStringList>
@@ -29,6 +32,35 @@ bool isVideo(const QString &path)
     return endings.contains(QFileInfo(path).suffix(), Qt::CaseInsensitive);
 }
 
+std::int64_t videoStartOf(const SrtContent &subtitles, const LoadedVideo &video)
+{
+    // The clock of the drone shows the local time of the place where it flew.
+    const QDateTime clock = QDateTime::fromString(QString::fromStdString(subtitles.clockText), Qt::ISODateWithMs);
+    if (clock.isValid())
+        return clock.toMSecsSinceEpoch() * 1000 - subtitles.clockVideoTimeUs;
+    return video.index->createdUs.value_or(0);
+}
+
+// DJI drones write the telemetry into a file with the same name.
+bool readSubtitles(const QString &videoPath, LoadedFlight &flight)
+{
+    const QFileInfo video(videoPath);
+    for (const QString &ending : {QStringLiteral("srt"), QStringLiteral("SRT")}) {
+        QFile file(video.dir().filePath(video.completeBaseName() + QLatin1Char('.') + ending));
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const QByteArray text = file.readAll();
+        const SrtContent subtitles = readSrt({text.constData(), std::size_t(text.size())});
+        if (subtitles.entries.empty())
+            return false;
+        flight.video.startUs = videoStartOf(subtitles, flight.video);
+        flight.store.vehicle(1) = vehicleOf(subtitles.entries, flight.video.startUs);
+        flight.id = flightIdOf(text);
+        return true;
+    }
+    return false;
+}
+
 LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress)
 {
     LoadedFlight flight;
@@ -38,6 +70,7 @@ LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress
         return flight;
     if (std::optional<VehicleData> vehicle = vehicleIn(*flight.video.index)) {
         flight.store.vehicle(1) = std::move(*vehicle);
+        flight.video.startUs = firstPictureUs(*flight.video.index).value_or(0);
         // The first bytes of two videos of one camera are often the same, their telemetry is not.
         QByteArray start;
         for (const video::DataPacket &data : flight.video.index->klvPackets) {
@@ -46,7 +79,7 @@ LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress
                 break;
         }
         flight.id = flightIdOf(start);
-    } else {
+    } else if (!readSubtitles(path, flight)) {
         flight.error = QCoreApplication::translate(
             "FlightLoader", "This video has no telemetry inside. Open the log of the flight first and then add the video to it.");
     }

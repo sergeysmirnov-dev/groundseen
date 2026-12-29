@@ -10,6 +10,13 @@ namespace groundseen {
 // Distance over the ground between two positions.
 [[nodiscard]] double distanceM(const PositionSample &a, const PositionSample &b);
 
+// How the drone moved over the ground in about a second around the moment. Some recordings have only positions.
+struct Course {
+    double speedMps = 0;
+    double directionDeg = 0; // from the north, means nothing without speed
+};
+[[nodiscard]] Course courseAt(const TimeSeries<PositionSample> &positions, std::int64_t timestampUs);
+
 struct GeoPoint {
     double latitudeDeg = 0;
     double longitudeDeg = 0;

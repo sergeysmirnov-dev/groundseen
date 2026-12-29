@@ -19,7 +19,6 @@ constexpr double kMetersPerDegreeNorth = kEarthRadiusM * kRadiansPerDegree;
 
 double distanceM(const PositionSample &a, const PositionSample &b)
 {
-
     // Haversine formula: stays exact for points close to each other.
     const double lat1 = a.latitudeDeg * kRadiansPerDegree;
     const double lat2 = b.latitudeDeg * kRadiansPerDegree;
@@ -27,6 +26,24 @@ double distanceM(const PositionSample &a, const PositionSample &b)
     const double sinLon = std::sin((b.longitudeDeg - a.longitudeDeg) * kRadiansPerDegree / 2);
     const double h = sinLat * sinLat + std::cos(lat1) * std::cos(lat2) * sinLon * sinLon;
     return 2 * kEarthRadiusM * std::asin(std::sqrt(std::min(h, 1.0)));
+}
+
+Course courseAt(const TimeSeries<PositionSample> &positions, std::int64_t timestampUs)
+{
+    constexpr std::int64_t halfPeriodUs = 500'000;
+    if (positions.samples().empty())
+        return {};
+    const PositionSample *before = positions.latestAt(timestampUs - halfPeriodUs);
+    const PositionSample *after = positions.nextAfter(timestampUs + halfPeriodUs);
+    const PositionSample &from = before ? *before : positions.samples().front();
+    const PositionSample &to = after ? *after : positions.samples().back();
+    const double periodS = double(to.timestampUs - from.timestampUs) / 1e6;
+    if (periodS <= 0)
+        return {};
+    const GroundPoint way = LocalFrame({from.latitudeDeg, from.longitudeDeg}).toGround({to.latitudeDeg, to.longitudeDeg});
+    const double directionDeg = std::atan2(way.eastM, way.northM) / kRadiansPerDegree;
+    return {.speedMps = std::hypot(way.eastM, way.northM) / periodS,
+            .directionDeg = directionDeg < 0 ? directionDeg + 360 : directionDeg};
 }
 
 LocalFrame::LocalFrame(const GeoPoint &origin)

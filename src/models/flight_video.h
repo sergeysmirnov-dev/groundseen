@@ -58,6 +58,7 @@ public:
     double startS() const { return m_startS; }
     void setStartS(double startS);
     double endS() const;
+    bool isOwn() const;
     Alignment alignment() const { return m_alignment; }
     bool isAtCursor() const { return m_atCursor; }
 
