@@ -62,10 +62,15 @@ FocusScope {
     }
 
     function showMoment(timeS: real, coordinate) {
-        mapFollows = false
-        flight.seek(timeS)
+        seekOnly(timeS)
         if (coordinate.isValid)
             map.showCoordinate(coordinate)
+    }
+
+    // For a click on the map: what was clicked must stay under the mouse.
+    function seekOnly(timeS: real) {
+        mapFollows = false
+        flight.seek(timeS)
     }
 
     function showPlan() {
@@ -521,8 +526,12 @@ FocusScope {
                         tileUrl: root.mapOptions.tileUrl || defaultTileUrl
                         maximumTileZoom: root.mapOptions.maximumZoom
                         attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
-                        onMarkerClicked: index => root.showEvent(index)
-                        onPlaceMarkerClicked: index => root.showMarker(index)
+                        onMarkerClicked: index => root.seekOnly(root.flight.events[index].timeS)
+                        onPlaceMarkerClicked: index => {
+                            const marker = root.coverage.notes.markers[index]
+                            root.seekOnly(marker.timeS)
+                            root.coverage.selectPlace(marker.coordinate)
+                        }
                         routePath: root.plan.routePath
                         fence: root.plan.fence
                         lines: root.plan.lines

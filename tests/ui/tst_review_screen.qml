@@ -685,8 +685,13 @@ Item {
             tryVerify(() => !nameField.visible)
             tryVerify(() => findChild(screen, "placeSign") !== null)
             waitUntilArranged(findChild(screen, "placeSign"))
+            // Whoever clicks the map already sees the place, so the map stays.
+            const map = findChild(screen, "flightMap")
+            const center = copyOf(map.map.center)
             clickMap(0, -100)
             fuzzyCompare(replay.positionS, 193, 1)
+            wait(300)
+            compare(map.map.center, center)
             replay.seek(0)
             clickItem("markersTab")
             const list = findChild(screen, "markerList")
