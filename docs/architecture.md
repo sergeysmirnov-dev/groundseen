@@ -344,15 +344,20 @@ The program marks places in a video where there may be a person. It never says t
 
 - **The movement of the camera decides how often to look.** From the telemetry the program knows how far the ground moves in
   the picture, and it looks again before that is a third of the picture: a place that goes through is seen at least three
-  times. A picture that stands still is searched once a second, a fast one up to five times. The thorough search takes a
-  sixth instead of a third and looks only at pictures where nothing was found before. Without the camera angle the pace
+  times. A picture that stands still is searched once a second, a fast one up to five times. Without the camera angle the pace
   is constant.
 - **Tiles.** From the air a person is some tens of pixels long, and the model takes only 384 x 384 pixels. So the picture is
-  made half as large and cut into squares that overlap by more than a person. The full size takes four times longer and found
-  only 2% more people in a drone video.
+  made half as large and cut into squares that overlap by more than a person. The model likes to put a thin strip along the
+  edge of a square; such strips are dropped. A person cut by the edge is not a thin strip and stays.
+- **Two sizes in the thorough search.** The full size finds small people and loses some large ones, which no longer look like
+  a person in one square. So the thorough search looks at the same pictures in both sizes and joins what it finds. It takes
+  about five times as long.
 - **A place, not a picture.** Findings are put on the ground with the camera angle, and those that a walking person can
-  connect become one hint. Two findings in one picture are always two hints. Without the camera angle every finding stays
-  alone. Between two searched pictures the frame on the screen follows the ground, not the picture.
+  connect become one hint. Two findings in one picture are always two hints. Between two searched pictures the frame on the
+  screen follows the ground, not the picture.
+- **Without telemetry** there is no ground to put a finding on. The program compares small grey copies of the searched pictures
+  and learns how far the picture moved between them, so a person gets one hint while the camera follows. Turning and
+  zooming are not measured: after a sharp turn the same person can get a second hint. Such hints have no coordinates.
 - **The operator decides.** A person or a clue becomes a marker with its own sign, so it gets into the report and the
   exported files.
   The model has classes for bags too, but it did not find real rucksacks from above, so clues are marked only by hand.

@@ -19,6 +19,7 @@ What changed for the user in each version. The latest version is at the top.
   list of moments of a place those with a video are marked.
 - Click the picture to find the place on the map. A selected place is marked in the picture.
 - A flight can be opened from its video alone: with telemetry inside the video or with the `.srt` file of a DJI drone.
+- A video without any telemetry can be opened too, to look for people in it. Nothing is shown on the map then.
 - Hints for a search, experimental: places in a video where there may be a person, on the map, on the time line, in the
   picture and in a list to check. Works on this computer without internet.
 - People and clues that were found in a video have their own signs on the map.

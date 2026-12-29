@@ -82,15 +82,19 @@ The search for people is experimental: it was measured on open pictures, but not
 - Only people are looked for. Nobody is recognized or identified.
 - Measured with `tools/measure_hints.cpp` on two open sets of pictures from drones, at the usual setting of 30%:
 
-  | Pictures | People found | Wrong hints in a picture |
-  |---|---|---|
-  | [SARD](https://zenodo.org/records/24034563), 61 frames of a drone video, 1920 x 1080 | 77% | 0.07 |
-  | HERIDAL, 34 photos of wild terrain, up to 4000 x 3000 | 84% | 1.3 |
+  | Pictures | Search | People found | Wrong hints in a picture |
+  |---|---|---|---|
+  | [SARD](https://zenodo.org/records/24034563), 61 frames of a drone video, 1920 x 1080 | usual | 77% | 0.07 |
+  | the same | thorough | 86% | 0.10 |
+  | HERIDAL, 34 photos of wild terrain, up to 4000 x 3000 | usual | 84% | 1.3 |
+  | the same | thorough | 90% | 1.7 |
 
 - A person has to be at least about 20 pixels long in the picture. The program tells how much of the video is too coarse.
 - It looks at a place that goes through the picture at least three times, and more often than once a second only when the
-  picture moves fast. A thorough search looks about twice as often. With four processor threads a Full HD picture needs
-  less than a second.
+  picture moves fast. With four processor threads a Full HD picture needs less than a second. A thorough search looks at the
+  same pictures in full size too: it finds smaller people and takes about five times as long.
+- A video without telemetry can be searched as well. The hints have no place on the map then, and after a sharp turn of the
+  camera one person can get two hints.
 - The model is made for ordinary cameras, not for thermal ones.
 
 ## Download
