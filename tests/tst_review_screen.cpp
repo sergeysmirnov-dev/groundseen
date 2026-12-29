@@ -4,9 +4,11 @@
 #include "fake_drone.h"
 #include "live_flight.h"
 #include "log_copy.h"
+#include "video_fixture.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QObject>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -50,6 +52,15 @@ public slots:
         copyLog(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog"), path,
                 [](std::vector<groundseen::ReceivedMessage> &messages) { addPhotos(messages, 5); });
         return QUrl::fromLocalFile(path);
+    }
+
+    // Eight seconds of the survey flight, beginning at 5:00.
+    QUrl surveyVideo()
+    {
+        const QString path = m_folder.filePath(QStringLiteral("survey.ts"));
+        // The first message of the log comes a millisecond after the full minute.
+        constexpr std::int64_t startUs = 1'778'581'800'000'000 + 300'002'000;
+        return QFile::exists(path) || writeFlightVideo(path, startUs, 8) ? QUrl::fromLocalFile(path) : QUrl();
     }
 
     // The same flight on the next day.

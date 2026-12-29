@@ -9,6 +9,7 @@ target_link_libraries(groundseen PRIVATE
     groundseen_mapplugin
     groundseen_modelsplugin
     groundseen_uiplugin
+    groundseen_videoplugin
     groundseen_warnings
 )
 if(WIN32)

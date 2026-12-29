@@ -4,10 +4,12 @@
 #pragma once
 
 #include "models/flight_notes.h"
+#include "models/timeline_items.h"
 #include "video/video_player.h"
 
 #include <QObject>
 #include <QPointer>
+#include <QSize>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
@@ -23,10 +25,16 @@ class FlightVideo : public QObject
     Q_PROPERTY(VideoPlayer *player READ player WRITE setPlayer NOTIFY playerChanged REQUIRED)
 
     // Empty when the flight has no video.
-    Q_PROPERTY(QString name READ name NOTIFY videoChanged)
+    Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     // The time of the first and of the last picture in the flight.
     Q_PROPERTY(double startS READ startS WRITE setStartS NOTIFY videoChanged)
     Q_PROPERTY(double endS READ endS NOTIFY videoChanged)
+    // The same as a row for the time line, without the parts before and after the flight.
+    Q_PROPERTY(QList<TimelineSpan> spans READ spans NOTIFY videoChanged)
+    // Empty until the video has been read.
+    Q_PROPERTY(QSize pictureSize READ pictureSize NOTIFY videoChanged)
+    // The flight was read from this video.
+    Q_PROPERTY(bool own READ isOwn NOTIFY videoChanged)
     Q_PROPERTY(Alignment alignment READ alignment NOTIFY videoChanged)
     // There is a picture for the time cursor.
     Q_PROPERTY(bool atCursor READ isAtCursor NOTIFY cursorChanged)
@@ -58,6 +66,8 @@ public:
     double startS() const { return m_startS; }
     void setStartS(double startS);
     double endS() const;
+    QList<TimelineSpan> spans() const;
+    QSize pictureSize() const;
     bool isOwn() const;
     Alignment alignment() const { return m_alignment; }
     bool isAtCursor() const { return m_atCursor; }
@@ -65,6 +75,7 @@ public:
 signals:
     void notesChanged();
     void playerChanged();
+    void nameChanged();
     void videoChanged();
     void cursorChanged();
 

@@ -150,6 +150,7 @@ std::shared_ptr<const VideoIndex> readVideoIndex(const QString &path, const Inde
         return index;
 
     index->seekByPosition = std::strcmp(file.format->iformat->name, "mpegts") == 0;
+    index->pictureSize = {file.video->codecpar->width, file.video->codecpar->height};
     index->createdUs = creationTimeOf(*file.format);
     if (isMp4(*file.format) && !hasKlv(*file.format))
         takeTableOf(*file.video, *index);

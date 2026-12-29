@@ -25,6 +25,9 @@ QtObject {
     readonly property color fence: "#ffd93d"
     readonly property color line: "#00c2d1"
 
+    // The part of the time line that has a video.
+    readonly property color videoBar: "#2d5580"
+
     readonly property Palette controls: Palette {
         window: root.panel
         windowText: root.text

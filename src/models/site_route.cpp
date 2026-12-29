@@ -94,7 +94,7 @@ double SiteRoute::frameWidthM() const
 
 double SiteRoute::cmPerPixel() const
 {
-    return m_coverage ? frameWidthM() * 100 / m_coverage->imageWidthPx() : 0;
+    return m_coverage ? frameWidthM() * 100 / m_coverage->usedSize().width() : 0;
 }
 
 bool SiteRoute::isDetailed() const

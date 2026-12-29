@@ -42,8 +42,10 @@ qt_add_qml_module(groundseen_ui
         Timeline.qml
         TopBar.qml
         TrackLegend.qml
+        VideoPanel.qml
     DEPENDENCIES
         TARGET groundseen_map
         TARGET groundseen_models
+        TARGET groundseen_video
 )
 target_link_libraries(groundseen_ui PRIVATE Qt6::Quick Qt6::Location Qt6::Positioning)

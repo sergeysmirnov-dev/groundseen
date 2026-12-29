@@ -17,6 +17,7 @@ ScrollView {
 
     readonly property bool hasSite: coverage.notes.site.length > 0
     readonly property bool confirmed: coverage.cameraDirection !== FlightNotes.NotConfirmed
+    readonly property bool videoSizeUsed: coverage.videoSize.width > 0 && !onlyPhotos
     readonly property bool onlyPhotos: coverage.filming === FlightNotes.OnlyPhotos
     readonly property real areaM2: coverage.detailedM2 + coverage.coarseM2 + coverage.missedM2
 
@@ -74,10 +75,10 @@ ScrollView {
             textRole: "text"
             valueRole: "value"
             model: {
-                const choices = [
-                    { text: qsTr("Straight down"), value: FlightNotes.StraightDown },
-                    { text: qsTr("Down, tilting with the drone"), value: FlightNotes.FixedDown },
-                ]
+                const choices = [{ text: qsTr("Straight down"), value: FlightNotes.StraightDown }]
+                // Without a heading the tilt is unknown too.
+                if (!root.coverage.headingIsCourse)
+                    choices.push({ text: qsTr("Down, tilting with the drone"), value: FlightNotes.FixedDown })
                 if (root.coverage.anglesInLog)
                     choices.unshift({ text: qsTr("As recorded in the log"), value: FlightNotes.FromLog })
                 return choices
@@ -98,6 +99,13 @@ ScrollView {
             visible: !root.confirmed
             text: qsTr("The log has no camera angles. Choose only what you know for sure: "
                        + "the filmed area depends on it.")
+        }
+
+        PanelNote {
+            objectName: "courseNote"
+            visible: root.coverage.headingIsCourse
+            text: qsTr("The recording has no heading. The drone is assumed to face the way it flies: if it flew "
+                       + "sideways, the frames on the map are turned.")
         }
 
         PanelHeading {
@@ -149,8 +157,15 @@ ScrollView {
         PanelHeading {
             text: root.onlyPhotos ? qsTr("Photo size, pixels") : qsTr("Video size, pixels")
         }
+        PanelNote {
+            objectName: "videoSizeNote"
+            visible: root.videoSizeUsed
+            text: qsTr("%1 x %2, from the video").arg(root.coverage.usedSize.width).arg(root.coverage.usedSize.height)
+        }
         ComboBox {
             id: sizeBox
+
+            visible: !root.videoSizeUsed
 
             function applyText(text) {
                 const size = text.match(/^\s*(\d{2,5})\D+(\d{2,5})\s*$/)

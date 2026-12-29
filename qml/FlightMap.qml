@@ -53,6 +53,8 @@ BaseMap {
     // The user is drawing: clicks add corners. The editor itself stays inside,
     // because the debug build of Qt 6.12.1 may stop when another file reads its properties.
     readonly property bool outlining: editor.active
+    // The debug build of Qt 6.12.1 may stop at start when another file reads a property of BaseMap.
+    readonly property size creditSize: attributionSize
 
     signal markerClicked(int index)
     signal placeClicked(var coordinate)

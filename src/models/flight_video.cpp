@@ -5,6 +5,7 @@
 
 #include "models/video_telemetry.h"
 
+#include <algorithm>
 #include <cmath>
 #include <optional>
 
@@ -77,6 +78,21 @@ double FlightVideo::endS() const
     return m_startS + (m_player ? m_player->durationS() : 0);
 }
 
+QList<TimelineSpan> FlightVideo::spans() const
+{
+    if (!m_player || !m_player->isLoaded() || !flight())
+        return {};
+    const double startS = std::max(m_startS, 0.0);
+    const double lastS = std::min(endS(), flight()->durationS());
+    return startS < lastS ? QList<TimelineSpan>{{.name = name(), .startS = startS, .endS = lastS}}
+                          : QList<TimelineSpan>();
+}
+
+QSize FlightVideo::pictureSize() const
+{
+    return m_player && m_player->isLoaded() ? m_player->index()->pictureSize : QSize();
+}
+
 bool FlightVideo::isOwn() const
 {
     return flight() && m_player && !flight()->ownVideo().path.isEmpty()
@@ -92,8 +108,10 @@ void FlightVideo::follow()
     const bool isOwn = path.isEmpty() || path == own.path;
     const QString wanted = isOwn ? own.path : path;
     const QUrl source = wanted.isEmpty() ? QUrl() : QUrl::fromLocalFile(wanted);
-    if (m_player->source() != source)
+    if (m_player->source() != source) {
         m_player->open(source, isOwn ? own.index : nullptr);
+        emit nameChanged();
+    }
     align();
 }
 

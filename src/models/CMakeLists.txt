@@ -5,6 +5,7 @@ qt_add_library(groundseen_models STATIC)
 qt_add_qml_module(groundseen_models
     URI GroundSeen.Models
     OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml_modules/GroundSeen/Models
+    DEPENDENCIES GroundSeen.Video
     SOURCES
         added_flights.cpp
         added_flights.h

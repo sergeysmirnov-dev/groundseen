@@ -87,6 +87,7 @@ Item {
         function init() {
             failOnWarning(/QPainterPath|TypeError|ReferenceError|Unable to assign/)
             replay.finishLive() // left by a failed test
+            findChild(screen, "videoPanel").video.close()
             replay.open(Qt.resolvedUrl("../data/survey_flight.tlog"))
             tryCompare(replay, "loading", false)
             verify(replay.loaded)
@@ -771,6 +772,103 @@ Item {
             liveLink.stop()
             tryVerify(() => !liveLink.active)
             drone.land()
+        }
+
+        function addVideo() {
+            const panel = findChild(screen, "videoPanel")
+            panel.video.open(drone.surveyVideo())
+            tryVerify(() => panel.player.loaded)
+            waitUntilArranged(panel)
+            return panel
+        }
+
+        function test_videoNextToTheMap() {
+            const button = findChild(screen, "videoButton")
+            compare(button.text, "Add video…")
+            verify(!findChild(screen, "videoRow").visible)
+            const panel = addVideo()
+            compare(button.text, "Hide video")
+            verify(findChild(screen, "videoRow").visible)
+            const note = findChild(screen, "accuracyNote")
+            const credit = findChild(screen, "attribution").parent
+            verify(note.x + note.width <= credit.x || note.y + note.height <= credit.y)
+            verify(findChild(panel, "alignmentNote").text.includes("telemetry"))
+            verify(findChild(panel, "videoStatus").text.includes("5:00 – 5:08"))
+
+            clickItem("goToVideoButton")
+            fuzzyCompare(replay.positionS, 300, 0.01)
+            tryVerify(() => panel.player.pictureSize.width > 0)
+            verify(findChild(panel, "videoOutput").visible)
+            replay.seek(304)
+            tryVerify(() => Math.abs(panel.player.pictureTimeS - 4) < 0.05)
+
+            clickItem("closeVideoButton")
+            verify(!panel.visible)
+            compare(button.text, "Show video")
+            clickItem("videoButton")
+            verify(panel.visible)
+
+            clickItem("removeVideoButton")
+            verify(!panel.visible)
+            compare(button.text, "Add video…")
+            compare(replay.positionS, 304)
+        }
+
+        function test_placeOnThePicture() {
+            const panel = addVideo()
+            const mark = findChild(panel, "placeMark")
+            const picture = findChild(panel, "pictureArea")
+            replay.seek(302)
+            tryVerify(() => picture.visible && picture.width > 0)
+            verify(!mark.visible)
+
+            mouseClick(picture, picture.width * 0.25, picture.height * 0.5)
+            verify(coverageCheck.place.coordinate.isValid)
+            verify(mark.visible)
+            fuzzyCompare(mark.x, picture.x + picture.width * 0.25, 1)
+            fuzzyCompare(mark.y, picture.y + picture.height * 0.5, 1)
+            // The drone flies on and the place moves down in the picture.
+            const before = mark.y
+            replay.seek(303)
+            verify(mark.y > before + 5)
+
+            // The same from the other side: a place on the map.
+            coverageCheck.selectPlace(replay.coordinate)
+            fuzzyCompare(coverageCheck.picturePlace.x, 0.5, 0.01)
+            // The marker of the drone waits for the next message, up to 0.75 m of 26 m.
+            fuzzyCompare(coverageCheck.picturePlace.y, 0.5, 0.03)
+            replay.seek(600)
+            verify(!mark.visible)
+            panel.video.close()
+        }
+
+        function test_videoIsMovedByHand() {
+            const panel = addVideo()
+            const box = findChild(panel, "videoStartBox")
+            compare(box.displayText, "300.0")
+            box.forceActiveFocus()
+            keyClick(Qt.Key_Up)
+            fuzzyCompare(panel.video.startS, 300.1, 0.01)
+            compare(panel.video.alignment, FlightVideo.ByHand)
+            clickItem("alignAgainButton")
+            fuzzyCompare(panel.video.startS, 300, 0.01)
+            compare(box.displayText, "300.0")
+            panel.video.close()
+        }
+
+        function test_videoIsTheFlight() {
+            replay.open(drone.surveyVideo())
+            tryCompare(replay, "loading", false)
+            verify(replay.loaded)
+            const panel = findChild(screen, "videoPanel")
+            verify(panel.visible)
+            tryVerify(() => panel.player.loaded)
+            verify(!findChild(panel, "removeVideoButton").visible)
+            tryVerify(() => panel.player.pictureSize.width > 0)
+            openCoverageTab()
+            verify(!findChild(screen, "sizeBox").visible)
+            compare(findChild(screen, "videoSizeNote").text, "320 x 180, from the video")
+            compare(coverageCheck.imageWidthPx, 3840) // the own setting is kept
         }
 
         function test_mapPanel() {

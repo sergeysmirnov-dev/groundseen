@@ -14,9 +14,12 @@ Rectangle {
     required property FlightReplay flight
     required property LiveLink link
     required property Language language
+    required property FlightVideo video
+    property bool videoOpen: false
 
     signal openRequested()
     signal connectRequested()
+    signal videoRequested()
     signal limitsRequested()
     signal reportRequested()
     signal aboutRequested()
@@ -90,6 +93,13 @@ Rectangle {
             enabled: !root.link.active
             opacity: enabled ? 1 : 0.5
             onClicked: root.openRequested()
+        }
+        Button {
+            objectName: "videoButton"
+            visible: root.flight.loaded && !root.flight.live
+            focusPolicy: Qt.TabFocus
+            text: root.video.name === "" ? qsTr("Add video…") : root.videoOpen ? qsTr("Hide video") : qsTr("Show video")
+            onClicked: root.videoRequested()
         }
         Button {
             objectName: "linkButton"

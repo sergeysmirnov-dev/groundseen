@@ -21,6 +21,8 @@ MapView {
 
     property string tileUrl: defaultTileUrl
     property string attribution: defaultAttribution
+    // The corner at the bottom right that must stay free.
+    readonly property size attributionSize: Qt.size(notice.width, notice.height)
     property int maximumTileZoom: 19
 
     // From -1 to 1, 0 changes nothing.
@@ -134,6 +136,8 @@ MapView {
 
     // The notice of the map plugin follows only the map it belongs to, which is behind.
     Rectangle {
+        id: notice
+
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         width: attributionText.width + 8

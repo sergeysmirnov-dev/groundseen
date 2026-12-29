@@ -13,9 +13,11 @@
 #include <QColor>
 #include <QGeoCoordinate>
 #include <QList>
-#include <QObject>
 #include <QElapsedTimer>
+#include <QObject>
+#include <QPointF>
 #include <QPointer>
+#include <QSize>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
@@ -35,6 +37,12 @@ class CoverageCheck : public QObject
     Q_PROPERTY(bool fovFromLog READ fovFromLog WRITE setFovFromLog NOTIFY cameraChanged)
     Q_PROPERTY(int imageWidthPx READ imageWidthPx WRITE setImageWidthPx NOTIFY cameraChanged)
     Q_PROPERTY(int imageHeightPx READ imageHeightPx WRITE setImageHeightPx NOTIFY cameraChanged)
+    // Of the video that belongs to the flight. It replaces the entered size, except for photos.
+    Q_PROPERTY(QSize videoSize READ videoSize WRITE setVideoSize NOTIFY cameraChanged)
+    // In degrees: the last one from the log or, without it, the entered one.
+    Q_PROPERTY(double currentFovDeg READ currentFovDeg NOTIFY cameraChanged)
+    // The size that counts now.
+    Q_PROPERTY(QSize usedSize READ usedSize NOTIFY cameraChanged)
     Q_PROPERTY(double requiredCmPerPixel READ requiredCmPerPixel WRITE setRequiredCmPerPixel NOTIFY
                    requiredCmPerPixelChanged)
 
@@ -46,6 +54,8 @@ class CoverageCheck : public QObject
 
     // What the log knows about the camera.
     Q_PROPERTY(bool anglesInLog READ anglesInLog NOTIFY flightChanged)
+    // The recording has no heading, the direction of flight stands for it.
+    Q_PROPERTY(bool headingIsCourse READ isHeadingCourse NOTIFY flightChanged)
     Q_PROPERTY(bool fovInLog READ fovInLog NOTIFY flightChanged)
     // The choice of the user or, without one, the angles from the log.
     Q_PROPERTY(FlightNotes::CameraDirection cameraDirection READ cameraDirection NOTIFY directionChanged)
@@ -73,6 +83,9 @@ class CoverageCheck : public QObject
     // Ground area inside the frame at the time cursor.
     Q_PROPERTY(QList<QGeoCoordinate> frame READ frame NOTIFY frameChanged)
     Q_PROPERTY(PlaceItem place READ place NOTIFY placeChanged)
+    // Where the selected place is in the picture of the video at the time cursor, from 0 to 1.
+    Q_PROPERTY(bool placeInPicture READ isPlaceInPicture NOTIFY picturePlaceChanged)
+    Q_PROPERTY(QPointF picturePlace READ picturePlace NOTIFY picturePlaceChanged)
 
     Q_PROPERTY(QColor detailedColor READ detailedColor CONSTANT)
     Q_PROPERTY(QColor coarseColor READ coarseColor CONSTANT)
@@ -83,6 +96,8 @@ public:
 
     Q_INVOKABLE void selectPlace(const QGeoCoordinate &coordinate);
     Q_INVOKABLE void clearPlace();
+    // What the video shows at this point now. Invalid for the sky and while the camera angle is unknown.
+    Q_INVOKABLE QGeoCoordinate coordinateAt(const QPointF &picturePlace) const;
     // The first of them brings its site, if the open flight has none.
     Q_INVOKABLE void addFlights(const QList<QUrl> &files);
     Q_INVOKABLE void removeFlight(int index);
@@ -100,6 +115,9 @@ public:
     void setImageWidthPx(int widthPx);
     int imageHeightPx() const { return m_camera.imageHeightPx; }
     void setImageHeightPx(int heightPx);
+    QSize videoSize() const { return m_videoSize; }
+    void setVideoSize(const QSize &size);
+    QSize usedSize() const;
     double requiredCmPerPixel() const { return m_requiredCmPerPixel; }
     void setRequiredCmPerPixel(double cmPerPixel);
 
@@ -109,11 +127,11 @@ public:
     QString missingElevationFile() const { return m_missingElevationFile; }
 
     bool anglesInLog() const;
+    bool isHeadingCourse() const;
     bool fovInLog() const;
     FlightNotes::CameraDirection cameraDirection() const;
     int photoCount() const;
     FlightNotes::Filming filming() const;
-    // The last one from the log or, without it, the one the user entered.
     double currentFovDeg() const;
 
     QList<AddedFlightItem> addedFlights() const { return m_addedItems; }
@@ -139,6 +157,8 @@ public:
 
     QList<QGeoCoordinate> frame() const { return m_frame; }
     PlaceItem place() const { return m_place; }
+    bool isPlaceInPicture() const { return m_picturePlace.has_value(); }
+    QPointF picturePlace() const { return m_picturePlace.value_or(QPointF()); }
 
     static QColor detailedColor() { return CoverageColors::detailed; }
     static QColor coarseColor() { return CoverageColors::coarse; }
@@ -158,6 +178,7 @@ signals:
     void coverageChanged();
     void frameChanged();
     void placeChanged();
+    void picturePlaceChanged();
 
 private:
     // A flight that is counted.
@@ -181,11 +202,17 @@ private:
     void update();
     void startWorker();
     void showGrid();
+    // The settings that count now.
+    groundseen::CameraSettings camera() const;
+    groundseen::CameraSettings videoCamera() const;
+    std::optional<groundseen::CameraView> videoView() const;
     void updateFrame();
+    void updatePicturePlace();
     void updatePlace();
 
     QPointer<FlightNotes> m_notes;
-    groundseen::CameraSettings m_camera;
+    groundseen::CameraSettings m_camera; // as entered
+    QSize m_videoSize;
     double m_requiredCmPerPixel = 5;
 
     // Shared with the worker thread, so it is replaced and never changed.
@@ -198,6 +225,7 @@ private:
     QList<GapItem> m_gaps;
     QList<QGeoCoordinate> m_frame;
     PlaceItem m_place;
+    std::optional<QPointF> m_picturePlace;
 
     AddedFlights m_added;
     QList<AddedFlightItem> m_addedItems;

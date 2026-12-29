@@ -7,6 +7,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import GroundSeen.Models
+import GroundSeen.Video
 
 FocusScope {
     id: root
@@ -87,11 +88,39 @@ FocusScope {
         onTriggered: root.flight.advance(frameTime)
     }
 
+    readonly property string videoFiles: "*.ts *.m2ts *.mts *.mpg *.mpeg *.mp4 *.mov *.mkv *.avi"
+
+    VideoPlayer {
+        id: videoPlayer
+    }
+
+    FlightVideo {
+        id: flightVideo
+
+        notes: root.coverage.notes
+        player: videoPlayer
+        onNameChanged: videoPanel.open = name !== ""
+    }
+
+    Binding {
+        target: root.coverage
+        property: "videoSize"
+        value: flightVideo.pictureSize
+    }
+
+    FileDialog {
+        id: videoDialog
+
+        title: qsTr("Choose the video of this flight")
+        nameFilters: [qsTr("Videos (%1)").arg(root.videoFiles), qsTr("All files (*)")]
+        onAccepted: flightVideo.open(selectedFile)
+    }
+
     FileDialog {
         id: openDialog
 
-        title: qsTr("Open flight log")
-        nameFilters: [qsTr("Telemetry logs (*.tlog)"), qsTr("All files (*)")]
+        title: qsTr("Open a flight log or a video with telemetry")
+        nameFilters: [qsTr("Flights (%1)").arg("*.tlog " + root.videoFiles), qsTr("All files (*)")]
         onAccepted: root.flight.open(selectedFile)
     }
 
@@ -326,7 +355,15 @@ FocusScope {
             flight: root.flight
             link: root.link
             language: root.language
+            video: flightVideo
+            videoOpen: videoPanel.open
             Layout.fillWidth: true
+            onVideoRequested: {
+                if (flightVideo.name === "")
+                    videoDialog.open()
+                else
+                    videoPanel.open = !videoPanel.open
+            }
             onMenuClosed: {
                 if (!aboutDialog.visible && !limitsDialog.visible)
                     root.takeFocus()
@@ -416,225 +453,262 @@ FocusScope {
             ColumnLayout {
                 spacing: 1
 
-                FlightMap {
-                    id: map
-
-                    objectName: "flightMap"
-                    markers: root.flight.events
-                    vehicle: root.flight.coordinate
-                    headingDeg: isNaN(root.flight.headingDeg) ? 0 : root.flight.headingDeg
+                SplitView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    coverage: root.coverage.coverage
-                    site: root.coverage.notes.site
-                    cameraFrame: root.coverage.frame
-                    place: root.coverage.place.coordinate
-                    places: root.coverage.notes.markers
-                    trackPieces: trackColors.pieces
-                    trackTail: trackColors.tail
-                    trackEdgeVisible: trackColors.legend.length > 0
-                    trackVisible: root.mapOptions.trackVisible
-                    markersVisible: root.mapOptions.eventsVisible
-                    placesVisible: root.mapOptions.markersVisible
-                    coverageVisible: root.mapOptions.coverageVisible
-                    cameraFrameVisible: root.mapOptions.cameraFrameVisible
-                    backgroundBrightness: root.mapOptions.brightness
-                    backgroundContrast: root.mapOptions.contrast
-                    backgroundSaturation: root.mapOptions.saturation
-                    tileUrl: root.mapOptions.tileUrl || defaultTileUrl
-                    maximumTileZoom: root.mapOptions.maximumZoom
-                    attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
-                    onMarkerClicked: index => root.showEvent(index)
-                    onPlaceMarkerClicked: index => root.showMarker(index)
-                    routePath: root.plan.routePath
-                    fence: root.plan.fence
-                    lines: root.plan.lines
-                    planVisible: root.mapOptions.planVisible
-                    onRoutePointMoved: (index, coordinate) => root.plan.movePoint(index, coordinate)
-                    onOutlineFinished: (drawing, corners) => {
-                        if (drawing === FlightMap.Route)
-                            root.plan.routePath = corners
-                        else if (drawing === FlightMap.Fence)
-                            root.plan.fence = corners
-                        else if (drawing === FlightMap.Line)
-                            root.plan.addLine(corners)
-                        else
-                            root.coverage.notes.site = corners
-                    }
-                    onClicked: root.takeFocus()
-                    onDragged: root.mapFollows = false
-                    onPlaceClicked: coordinate => {
-                        if (root.flight.loaded)
-                            root.coverage.selectPlace(coordinate)
+
+                    handle: Rectangle {
+                        implicitWidth: 5
+                        color: SplitHandle.pressed || SplitHandle.hovered ? Theme.accent : Theme.border
                     }
 
-                    Button {
-                        id: mapButton
+                    FlightMap {
+                        id: map
 
-                        objectName: "mapButton"
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.margins: Theme.spacing
-                        visible: !map.outlining // in a narrow window the hint needs this place
-                        focusPolicy: Qt.TabFocus
-                        text: qsTr("Map…")
-                        onClicked: mapPanel.visible ? mapPanel.close() : mapPanel.open()
+                        objectName: "flightMap"
+                        markers: root.flight.events
+                        vehicle: root.flight.coordinate
+                        headingDeg: isNaN(root.flight.headingDeg) ? 0 : root.flight.headingDeg
+                        SplitView.fillWidth: true
+                        SplitView.minimumWidth: 300
+                        coverage: root.coverage.coverage
+                        site: root.coverage.notes.site
+                        cameraFrame: root.coverage.frame
+                        place: root.coverage.place.coordinate
+                        places: root.coverage.notes.markers
+                        trackPieces: trackColors.pieces
+                        trackTail: trackColors.tail
+                        trackEdgeVisible: trackColors.legend.length > 0
+                        trackVisible: root.mapOptions.trackVisible
+                        markersVisible: root.mapOptions.eventsVisible
+                        placesVisible: root.mapOptions.markersVisible
+                        coverageVisible: root.mapOptions.coverageVisible
+                        cameraFrameVisible: root.mapOptions.cameraFrameVisible
+                        backgroundBrightness: root.mapOptions.brightness
+                        backgroundContrast: root.mapOptions.contrast
+                        backgroundSaturation: root.mapOptions.saturation
+                        tileUrl: root.mapOptions.tileUrl || defaultTileUrl
+                        maximumTileZoom: root.mapOptions.maximumZoom
+                        attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
+                        onMarkerClicked: index => root.showEvent(index)
+                        onPlaceMarkerClicked: index => root.showMarker(index)
+                        routePath: root.plan.routePath
+                        fence: root.plan.fence
+                        lines: root.plan.lines
+                        planVisible: root.mapOptions.planVisible
+                        onRoutePointMoved: (index, coordinate) => root.plan.movePoint(index, coordinate)
+                        onOutlineFinished: (drawing, corners) => {
+                            if (drawing === FlightMap.Route)
+                                root.plan.routePath = corners
+                            else if (drawing === FlightMap.Fence)
+                                root.plan.fence = corners
+                            else if (drawing === FlightMap.Line)
+                                root.plan.addLine(corners)
+                            else
+                                root.coverage.notes.site = corners
+                        }
+                        onClicked: root.takeFocus()
+                        onDragged: root.mapFollows = false
+                        onPlaceClicked: coordinate => {
+                            if (root.flight.loaded)
+                                root.coverage.selectPlace(coordinate)
+                        }
 
-                        MapOptionsPanel {
-                            id: mapPanel
+                        Button {
+                            id: mapButton
 
-                            y: mapButton.height + 4
-                            options: root.mapOptions
-                            onClosed: root.takeFocus()
-                            onServerRequested: {
-                                close()
-                                serverDialog.open()
+                            objectName: "mapButton"
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.margins: Theme.spacing
+                            visible: !map.outlining // in a narrow window the hint needs this place
+                            focusPolicy: Qt.TabFocus
+                            text: qsTr("Map…")
+                            onClicked: mapPanel.visible ? mapPanel.close() : mapPanel.open()
+
+                            MapOptionsPanel {
+                                id: mapPanel
+
+                                y: mapButton.height + 4
+                                options: root.mapOptions
+                                onClosed: root.takeFocus()
+                                onServerRequested: {
+                                    close()
+                                    serverDialog.open()
+                                }
+                                onElevationRequested: {
+                                    close()
+                                    elevationDialog.open()
+                                }
                             }
-                            onElevationRequested: {
-                                close()
-                                elevationDialog.open()
+                        }
+
+                        CommandPanel {
+                            anchors.left: mapButton.left
+                            anchors.top: mapButton.bottom
+                            anchors.topMargin: Theme.spacing / 2
+                            visible: root.link.active && droneCommands.supported
+                            commands: droneCommands
+                            onEnableRequested: enableDialog.open()
+                            onTakeOffRequested: flyDialog.takeOff()
+                            onCameraClosed: root.takeFocus()
+                            onSteeringRequested: steeringPanel.open = !steeringPanel.open
+                        }
+                        SteeringPanel {
+                            id: steeringPanel
+
+                            property bool open: false
+
+                            objectName: "steeringPanel"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: Theme.spacing * 2
+                            z: 1
+                            visible: open && droneCommands.enabled
+                            commands: droneCommands
+                            onCloseRequested: {
+                                open = false
+                                root.takeFocus()
+                            }
+                        }
+                        Button {
+                            objectName: "followButton"
+                            anchors.left: mapButton.right
+                            anchors.top: mapButton.top
+                            anchors.leftMargin: Theme.spacing / 2
+                            visible: mapButton.visible && root.flight.live && !root.mapFollows
+                            focusPolicy: Qt.TabFocus
+                            text: qsTr("Follow the drone")
+                            onClicked: root.mapFollows = true
+                        }
+
+                        PlaceCard {
+                            coverage: root.coverage
+                            visible: root.coverage.place.coordinate.isValid
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Theme.spacing
+                            maximumHeight: parent.height - 4 * Theme.spacing
+                            canFly: droneCommands.canFly
+                            canAim: droneCommands.canAim
+                            onWatchRequested: droneCommands.watchPlace(root.coverage.place.coordinate)
+                            onFlyRequested: flyDialog.flyTo(root.coverage.place.coordinate, root.flight.latestCoordinate())
+                            onMomentSelected: timeS => root.flight.seek(timeS)
+                            onMarkerRequested: {
+                                const place = root.coverage.place
+                                // A place that this flight never filmed gets the moment on the screen.
+                                const moment = place.moments.find(moment => moment.flightName === "")
+                                markerDialog.add(place.coordinate, moment ? moment.bestS : root.flight.positionS)
+                            }
+                        }
+
+                        TrackLegend {
+                            objectName: "trackLegend"
+                            anchors.left: parent.left
+                            anchors.bottom: accuracyNote.visible ? accuracyNote.top : parent.bottom
+                            anchors.margins: Theme.spacing / 2
+                            visible: trackColors.legend.length > 0 && root.mapOptions.trackVisible
+                            legend: trackColors.legend
+                            title: trackColors.colorBy === TrackColors.Altitude ? qsTr("Height above takeoff point")
+                                 : trackColors.colorBy === TrackColors.Speed ? qsTr("Speed")
+                                 : qsTr("GPS error, estimated by the receiver")
+                        }
+
+                        Label {
+                            id: accuracyNote
+
+                            objectName: "accuracyNote"
+                            anchors.left: parent.left
+                            anchors.bottom: parent.bottom
+                            // Never over the credit line of the map.
+                            anchors.bottomMargin: implicitWidth > map.width - map.creditSize.width
+                                                  ? map.creditSize.height : 0
+                            width: Math.min(implicitWidth, map.width)
+                            wrapMode: Text.Wrap
+                            visible: root.coverage.available
+                            padding: 4
+                            text: root.coverage.groundKnown ? qsTr("Ground heights from files, usually exact to several metres")
+                                : root.coverage.missingElevationFile !== ""
+                                  ? qsTr("Flat ground assumed: the folder has no file %1").arg(root.coverage.missingElevationFile)
+                                : qsTr("Flat ground assumed: on slopes the error can be large")
+                            font.pixelSize: Theme.fontSmall
+                            background: Rectangle {
+                                color: Theme.panel
+                                opacity: 0.85
+                            }
+                        }
+
+                        Pane {
+                            anchors.centerIn: parent
+                            visible: root.flight.loading || root.flight.errorText !== ""
+                                || (!root.flight.loaded && (root.flight.live || !sidePanel.planOpen))
+                            padding: Theme.spacing * 2
+                            z: 1
+
+                            ColumnLayout {
+                                spacing: Theme.spacing
+
+                                Label {
+                                    objectName: "statusText"
+                                    text: root.flight.loading
+                                            ? (root.flight.loadingPart > 0
+                                               ? qsTr("Reading the video, %1%").arg(Math.floor(root.flight.loadingPart * 100))
+                                               : qsTr("Reading the log…"))
+                                        : root.flight.errorText !== "" ? root.flight.errorText
+                                        : root.flight.live ? qsTr("Waiting for data from a drone on port %1…").arg(root.link.port)
+                                        : qsTr("Open a flight log or connect to a drone")
+                                    font.pixelSize: Theme.fontNormal
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
+                                    Layout.maximumWidth: 360
+                                    Layout.alignment: Qt.AlignHCenter
+                                }
+                                RowLayout {
+                                    visible: !root.flight.loading
+                                    spacing: Theme.spacing
+                                    Layout.alignment: Qt.AlignHCenter
+
+                                    Button {
+                                        focusPolicy: Qt.TabFocus
+                                        text: qsTr("Open log…")
+                                        visible: !root.link.active
+                                        onClicked: openDialog.open()
+                                    }
+                                    Button {
+                                        focusPolicy: Qt.TabFocus
+                                        text: qsTr("Connect…")
+                                        visible: !root.link.active && root.flight.errorText === ""
+                                        onClicked: connectDialog.open()
+                                    }
+                                    Button {
+                                        objectName: "closeErrorButton"
+                                        focusPolicy: Qt.TabFocus
+                                        text: qsTr("Close")
+                                        visible: root.flight.errorText !== "" && (root.flight.loaded || root.flight.live)
+                                        onClicked: root.flight.clearError()
+                                    }
+                                }
                             }
                         }
                     }
-
-                    CommandPanel {
-                        anchors.left: mapButton.left
-                        anchors.top: mapButton.bottom
-                        anchors.topMargin: Theme.spacing / 2
-                        visible: root.link.active && droneCommands.supported
-                        commands: droneCommands
-                        onEnableRequested: enableDialog.open()
-                        onTakeOffRequested: flyDialog.takeOff()
-                        onCameraClosed: root.takeFocus()
-                        onSteeringRequested: steeringPanel.open = !steeringPanel.open
-                    }
-                    SteeringPanel {
-                        id: steeringPanel
+                    VideoPanel {
+                        id: videoPanel
 
                         property bool open: false
 
-                        objectName: "steeringPanel"
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: Theme.spacing * 2
-                        z: 1
-                        visible: open && droneCommands.enabled
-                        commands: droneCommands
+                        objectName: "videoPanel"
+                        visible: open && flightVideo.name !== ""
+                        flight: root.flight
+                        video: flightVideo
+                        coverage: root.coverage
+                        SplitView.preferredWidth: parent.width * 0.45
+                        SplitView.minimumWidth: 280
                         onCloseRequested: {
                             open = false
                             root.takeFocus()
                         }
-                    }
-                    Button {
-                        objectName: "followButton"
-                        anchors.left: mapButton.right
-                        anchors.top: mapButton.top
-                        anchors.leftMargin: Theme.spacing / 2
-                        visible: mapButton.visible && root.flight.live && !root.mapFollows
-                        focusPolicy: Qt.TabFocus
-                        text: qsTr("Follow the drone")
-                        onClicked: root.mapFollows = true
-                    }
-
-                    PlaceCard {
-                        coverage: root.coverage
-                        visible: root.coverage.place.coordinate.isValid
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: Theme.spacing
-                        maximumHeight: parent.height - 4 * Theme.spacing
-                        canFly: droneCommands.canFly
-                        canAim: droneCommands.canAim
-                        onWatchRequested: droneCommands.watchPlace(root.coverage.place.coordinate)
-                        onFlyRequested: flyDialog.flyTo(root.coverage.place.coordinate, root.flight.latestCoordinate())
-                        onMomentSelected: timeS => root.flight.seek(timeS)
-                        onMarkerRequested: {
-                            const place = root.coverage.place
-                            // A place that this flight never filmed gets the moment on the screen.
-                            const moment = place.moments.find(moment => moment.flightName === "")
-                            markerDialog.add(place.coordinate, moment ? moment.bestS : root.flight.positionS)
-                        }
-                    }
-
-                    TrackLegend {
-                        objectName: "trackLegend"
-                        anchors.left: parent.left
-                        anchors.bottom: accuracyNote.visible ? accuracyNote.top : parent.bottom
-                        anchors.margins: Theme.spacing / 2
-                        visible: trackColors.legend.length > 0 && root.mapOptions.trackVisible
-                        legend: trackColors.legend
-                        title: trackColors.colorBy === TrackColors.Altitude ? qsTr("Height above takeoff point")
-                             : trackColors.colorBy === TrackColors.Speed ? qsTr("Speed")
-                             : qsTr("GPS error, estimated by the receiver")
-                    }
-
-                    Label {
-                        id: accuracyNote
-
-                        objectName: "accuracyNote"
-                        anchors.left: parent.left
-                        anchors.bottom: parent.bottom
-                        visible: root.coverage.available
-                        padding: 4
-                        text: root.coverage.groundKnown ? qsTr("Ground heights from files, usually exact to several metres")
-                            : root.coverage.missingElevationFile !== ""
-                              ? qsTr("Flat ground assumed: the folder has no file %1").arg(root.coverage.missingElevationFile)
-                            : qsTr("Flat ground assumed: on slopes the error can be large")
-                        font.pixelSize: Theme.fontSmall
-                        background: Rectangle {
-                            color: Theme.panel
-                            opacity: 0.85
-                        }
-                    }
-
-                    Pane {
-                        anchors.centerIn: parent
-                        visible: root.flight.loading || root.flight.errorText !== ""
-                            || (!root.flight.loaded && (root.flight.live || !sidePanel.planOpen))
-                        padding: Theme.spacing * 2
-                        z: 1
-
-                        ColumnLayout {
-                            spacing: Theme.spacing
-
-                            Label {
-                                objectName: "statusText"
-                                text: root.flight.loading ? qsTr("Reading the log…")
-                                    : root.flight.errorText !== "" ? root.flight.errorText
-                                    : root.flight.live ? qsTr("Waiting for data from a drone on port %1…").arg(root.link.port)
-                                    : qsTr("Open a flight log or connect to a drone")
-                                font.pixelSize: Theme.fontNormal
-                                horizontalAlignment: Text.AlignHCenter
-                                wrapMode: Text.Wrap
-                                Layout.maximumWidth: 360
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            RowLayout {
-                                visible: !root.flight.loading
-                                spacing: Theme.spacing
-                                Layout.alignment: Qt.AlignHCenter
-
-                                Button {
-                                    focusPolicy: Qt.TabFocus
-                                    text: qsTr("Open log…")
-                                    visible: !root.link.active
-                                    onClicked: openDialog.open()
-                                }
-                                Button {
-                                    focusPolicy: Qt.TabFocus
-                                    text: qsTr("Connect…")
-                                    visible: !root.link.active && root.flight.errorText === ""
-                                    onClicked: connectDialog.open()
-                                }
-                                Button {
-                                    objectName: "closeErrorButton"
-                                    focusPolicy: Qt.TabFocus
-                                    text: qsTr("Close")
-                                    visible: root.flight.errorText !== "" && (root.flight.loaded || root.flight.live)
-                                    onClicked: root.flight.clearError()
-                                }
-                            }
-                        }
+                        onOtherVideoRequested: videoDialog.open()
+                        onEditingFinished: root.takeFocus()
                     }
                 }
                 AlertStrip {
@@ -651,6 +725,7 @@ FocusScope {
         }
         Timeline {
             flight: root.flight
+            videoSpans: flightVideo.spans
             Layout.fillWidth: true
         }
     }

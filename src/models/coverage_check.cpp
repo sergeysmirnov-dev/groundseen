@@ -100,6 +100,9 @@ CoverageCheck::CoverageCheck(QObject *parent)
     : QObject(parent), m_tracks(std::make_shared<const std::vector<CameraTrack>>(1)), m_counted(1),
       m_ground(std::make_shared<const Ground>())
 {
+    // Photos have their own size.
+    connect(this, &CoverageCheck::filmingChanged, this, &CoverageCheck::cameraChanged);
+    connect(this, &CoverageCheck::flightChanged, this, &CoverageCheck::cameraChanged);
     connect(&m_added, &AddedFlights::changed, this, &CoverageCheck::followAdded);
     connect(&m_groundReader, &GroundReader::finished, this, &CoverageCheck::takeGround);
 }
@@ -232,6 +235,11 @@ bool CoverageCheck::anglesInLog() const
     return vehicle() && !vehicle()->cameraAngles.samples().empty();
 }
 
+bool CoverageCheck::isHeadingCourse() const
+{
+    return vehicle() && vehicle()->headingIsCourse;
+}
+
 bool CoverageCheck::fovInLog() const
 {
     return vehicle() && !vehicle()->cameraFovs.samples().empty();
@@ -297,8 +305,7 @@ QString CoverageCheck::cameraText() const
     const QString angle = m_camera.fovFromLog && fovInLog()
         ? tr("horizontal view angle from the log")
         : tr("horizontal view angle %1°").arg(numberText(m_camera.horizontalFovDeg));
-    const QString size =
-        tr("%1 x %2").arg(QString::number(m_camera.imageWidthPx), QString::number(m_camera.imageHeightPx));
+    const QString size = tr("%1 x %2").arg(QString::number(usedSize().width()), QString::number(usedSize().height()));
     QStringList text;
     if (filming() == FlightNotes::WholeFlight) {
         text += tr("Video %1, %2, %3.").arg(size, angle, direction);
@@ -307,6 +314,8 @@ QString CoverageCheck::cameraText() const
         text += tr("Only the photos count: %1. Photo %2, %3, %4.")
                     .arg(QString::number(photoCount()), size, angle, direction);
     }
+    if (isHeadingCourse())
+        text += tr("The recording has no heading, the direction of flight is used instead.");
     if (photosWithoutAngle() > 0)
         text += tr("Photos without a camera angle, not counted: %1.").arg(photosWithoutAngle());
     QStringList added;
@@ -357,6 +366,33 @@ void CoverageCheck::setImageHeightPx(int heightPx)
     m_camera.imageHeightPx = heightPx;
     emit cameraChanged();
     requestUpdate();
+}
+
+void CoverageCheck::setVideoSize(const QSize &size)
+{
+    if (m_videoSize == size)
+        return;
+    m_videoSize = size;
+    emit cameraChanged();
+    requestUpdate();
+}
+
+CameraSettings CoverageCheck::camera() const
+{
+    CameraSettings camera = m_camera;
+    camera.mount = mountOf(cameraDirection());
+    camera.onlyPhotos = filming() == FlightNotes::OnlyPhotos;
+    if (!m_videoSize.isEmpty() && !camera.onlyPhotos) {
+        camera.imageWidthPx = m_videoSize.width();
+        camera.imageHeightPx = m_videoSize.height();
+    }
+    return camera;
+}
+
+QSize CoverageCheck::usedSize() const
+{
+    const CameraSettings used = camera();
+    return {used.imageWidthPx, used.imageHeightPx};
 }
 
 void CoverageCheck::setRequiredCmPerPixel(double cmPerPixel)
@@ -447,10 +483,8 @@ void CoverageCheck::update()
         return;
     std::vector<CameraTrack> tracks(1);
     m_counted.assign(1, {});
-    m_camera.mount = mountOf(cameraDirection());
-    m_camera.onlyPhotos = filming() == FlightNotes::OnlyPhotos;
     if (vehicle() && cameraDirection() != FlightNotes::NotConfirmed)
-        tracks.front() = cameraTrackOf(*vehicle(), m_camera, *m_ground);
+        tracks.front() = cameraTrackOf(*vehicle(), camera(), *m_ground);
     addTracks(tracks);
     m_tracks = std::make_shared<const std::vector<CameraTrack>>(std::move(tracks));
     showAdded();
@@ -493,7 +527,7 @@ void CoverageCheck::addTracks(std::vector<CameraTrack> &tracks)
         if (flight.state != AddedFlights::Counted || !positionKnown || openDirection == FlightNotes::NotConfirmed)
             continue;
 
-        CameraSettings camera = m_camera;
+        CameraSettings camera = this->camera();
         camera.mount = mountOf(direction);
         camera.onlyPhotos = !data.photos.samples().empty() && flight.camera.filming != FlightNotes::WholeFlight;
         TrackOrigin origin{.frame = tracks.front().frame};
@@ -591,22 +625,63 @@ void CoverageCheck::updateFrame()
     QList<QGeoCoordinate> corners;
     if (vehicle() && cameraDirection() != FlightNotes::NotConfirmed) {
         const FlightReplay &flight = *m_notes->flight();
-        const auto view = viewAt(*vehicle(), m_camera, localFrame(), flight.timestampAt(flight.positionS()),
+        const auto view = viewAt(*vehicle(), camera(), localFrame(), flight.timestampAt(flight.positionS()),
                                  *m_ground);
         if (view) {
             for (const GroundPoint &corner : footprintOf(*view, *m_ground))
                 corners.append(coordinateOf(localFrame().toGeo(corner)));
         }
     }
+    updatePicturePlace();
     if (corners.isEmpty() && m_frame.isEmpty())
         return;
     m_frame = corners;
     emit frameChanged();
 }
 
+CameraSettings CoverageCheck::videoCamera() const
+{
+    CameraSettings video = camera();
+    video.imageWidthPx = m_videoSize.width();
+    video.imageHeightPx = m_videoSize.height();
+    return video;
+}
+
+std::optional<CameraView> CoverageCheck::videoView() const
+{
+    if (!vehicle() || m_videoSize.isEmpty() || cameraDirection() == FlightNotes::NotConfirmed)
+        return std::nullopt;
+    const FlightReplay &flight = *m_notes->flight();
+    return viewAt(*vehicle(), videoCamera(), localFrame(), flight.timestampAt(flight.positionS()), *m_ground);
+}
+
+QGeoCoordinate CoverageCheck::coordinateAt(const QPointF &picturePlace) const
+{
+    const auto view = videoView();
+    const auto place = view ? groundOf(*view, {picturePlace.x(), picturePlace.y()}, *m_ground) : std::nullopt;
+    return place ? coordinateOf(localFrame().toGeo(*place)) : QGeoCoordinate();
+}
+
+void CoverageCheck::updatePicturePlace()
+{
+    std::optional<QPointF> point;
+    if (m_place.coordinate.isValid()) {
+        const auto view = videoView();
+        const auto seen =
+            view ? pictureOf(*view, groundPointOf(localFrame(), m_place.coordinate), *m_ground) : std::nullopt;
+        if (seen)
+            point = QPointF(seen->right, seen->down);
+    }
+    if (m_picturePlace == point)
+        return;
+    m_picturePlace = point;
+    emit picturePlaceChanged();
+}
+
 void CoverageCheck::selectPlace(const QGeoCoordinate &coordinate)
 {
     m_place = {.coordinate = coordinate};
+    updatePicturePlace();
     if (coordinate.isValid())
         updatePlace();
     else

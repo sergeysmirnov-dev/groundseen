@@ -95,7 +95,7 @@ Dialog {
         Paragraph {
             text: qsTr("For a camera that looks straight down, with its wide side across the flight: %1°, %2 pixels wide. "
                        + "Change it in the Coverage tab.")
-                      .arg(Theme.number(route.viewAngleDeg, 0)).arg(root.coverage.imageWidthPx)
+                      .arg(Theme.number(route.viewAngleDeg, 0)).arg(root.coverage.usedSize.width)
             color: Theme.textMuted
             font.pixelSize: Theme.fontSmall
         }

@@ -12,6 +12,8 @@ Rectangle {
     id: root
 
     required property FlightReplay flight
+    // Rows of the video that belongs to the flight.
+    property list<timelineSpan> videoSpans
     property bool allCharts: false
 
     color: Theme.panel
@@ -71,6 +73,7 @@ Rectangle {
         id: spanRow
 
         required property list<timelineSpan> spans
+        property color barColor: Theme.panelRaised
 
         Layout.fillWidth: true
         Layout.preferredHeight: 22
@@ -87,7 +90,7 @@ Rectangle {
                 width: Math.max(1, plot.xAt(modelData.endS) - x - 2)
                 height: spanRow.height
                 radius: 3
-                color: Theme.panelRaised
+                color: spanRow.barColor
 
                 Label {
                     anchors.centerIn: parent
@@ -183,6 +186,12 @@ Rectangle {
                 SpanRow {
                     spans: root.flight.modes
                     visible: root.allCharts
+                }
+                SpanRow {
+                    objectName: "videoRow"
+                    spans: root.videoSpans
+                    barColor: Theme.videoBar
+                    visible: spans.length > 0
                 }
                 Chart {
                     name: qsTr("Altitude, m")

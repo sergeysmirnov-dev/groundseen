@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QSize>
 #include <QString>
 
 #include <cstdint>
@@ -32,6 +33,7 @@ struct VideoIndex {
     std::vector<KeyFrame> keyFrames; // sorted, never empty
     std::int64_t startTimestamp = 0;
     std::int64_t durationUs = 0;
+    QSize pictureSize;
     std::optional<std::int64_t> createdUs; // Unix time that the camera wrote into the file
     std::vector<DataPacket> klvPackets;
     bool seekByPosition = false;
