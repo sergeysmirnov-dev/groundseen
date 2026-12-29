@@ -31,8 +31,8 @@ namespace {
 
 // The frame of a finding stays on its place for this long before and after the picture.
 constexpr std::int64_t kMarkUs = 1'000'000;
-// Where the camera looked is unknown, so the frame cannot follow the ground.
-constexpr std::int64_t kStillMarkUs = 500'000;
+// Without telemetry the ground is followed only roughly.
+constexpr std::int64_t kRoughMarkUs = 500'000;
 // Between two pictures of one person this close the frame moves evenly.
 constexpr std::int64_t kMarkPauseUs = 3'000'000;
 // Between two pictures that show different places. Nobody walks that far.
@@ -48,6 +48,11 @@ PicturePlace centerOf(const PictureBox &box)
 PicturePlace feetOf(const PictureBox &box)
 {
     return {(box.left + box.right) / 2, box.bottom};
+}
+
+PictureBox moved(const PictureBox &box, double right, double down)
+{
+    return {box.left + right, box.top + down, box.right + right, box.bottom + down};
 }
 
 PictureBox between(const PictureBox &a, const PictureBox &b, double part)
@@ -412,8 +417,16 @@ void HintSearch::addPicture(Searched &searched, const SearchedPicture &picture)
 
 HintSearch::Look HintSearch::lookAt(const Searched &searched, std::int64_t timeUs)
 {
-    const auto look = std::ranges::lower_bound(searched.looks, timeUs, {}, &Look::timeUs);
-    return look != searched.looks.end() ? *look : Look{};
+    const auto next = std::ranges::lower_bound(searched.looks, timeUs, {}, &Look::timeUs);
+    if (next == searched.looks.end())
+        return searched.looks.empty() ? Look{} : searched.looks.back();
+    if (next->timeUs == timeUs || next == searched.looks.begin())
+        return *next;
+    const Look &last = *std::prev(next);
+    const double part = double(timeUs - last.timeUs) / double(next->timeUs - last.timeUs);
+    if (std::abs(next->right - last.right) >= kOtherPlace)
+        return part < 0.5 ? last : *next;
+    return {timeUs, std::lerp(last.right, next->right, part), std::lerp(last.down, next->down, part)};
 }
 
 void HintSearch::takeSteps(int begin, int end)
@@ -650,6 +663,13 @@ void HintSearch::updateMarks()
                 continue;
             const std::int64_t nowUs = std::llround((flight()->positionS() - video.startS) * 1e6);
             const auto now = m_coverage->videoViewAt(videoStartUs(video) + nowUs);
+            // Without telemetry the frame lies on the strip of pictures and stays there while the camera moves.
+            const double heightPart = double(video.index->pictureSize.height()) / std::max(video.index->pictureSize.width(), 1);
+            const Look cameraNow = lookAt(*searched, nowUs);
+            const auto boxNow = [&](const Seen &seen) {
+                const Look look = lookAt(*searched, seen.timeUs);
+                return moved(seen.found->box, look.right - cameraNow.right, (look.down - cameraNow.down) / heightPart);
+            };
             for (const Track &track : m_tracks) {
                 // The pictures of this video around this moment.
                 const Seen *before = nullptr;
@@ -676,17 +696,18 @@ void HintSearch::updateMarks()
                         continue; // out of the picture
                     if (awayUs > 0) {
                         const PicturePlace old = feetOf(found);
-                        found.left += feet->right - old.right;
-                        found.right += feet->right - old.right;
-                        found.top += feet->down - old.down;
-                        found.bottom += feet->down - old.down;
+                        found = moved(found, feet->right - old.right, feet->down - old.down);
                     }
                 } else if (before && after && after->timeUs - before->timeUs <= kMarkPauseUs) {
-                    found = between(before->found->box, after->found->box,
+                    found = between(boxNow(*before), boxNow(*after),
                                     double(nowUs - before->timeUs) / double(after->timeUs - before->timeUs));
-                } else if (awayUs > kStillMarkUs) {
+                } else if (awayUs > kRoughMarkUs) {
                     continue;
+                } else {
+                    found = boxNow(*closest);
                 }
+                if (found.right <= 0 || found.left >= 1 || found.bottom <= 0 || found.top >= 1)
+                    continue;
                 const QRectF box(QPointF(found.left, found.top), QPointF(found.right, found.bottom));
                 marks.append({.box = box, .percent = closest->found->percent(), .verdict = track.verdict});
             }

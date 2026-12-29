@@ -28,9 +28,11 @@ struct RedSquare {
     double untilS = 0;
     int row = 0;
     int sidePx = kSquarePx;
+    int column = 2;
 };
 
-bool writeVideo(const QString &path, const QList<RedSquare> &squares, bool withTelemetry = true)
+// Without telemetry the ground has spots, and the camera may pass one column of them in a second.
+bool writeVideo(const QString &path, const QList<RedSquare> &squares, bool withTelemetry = true, bool moves = false)
 {
     const VideoWriter::Settings settings{.withKlv = withTelemetry};
     VideoWriter writer(path, settings);
@@ -40,9 +42,14 @@ bool writeVideo(const QString &path, const QList<RedSquare> &squares, bool withT
             return false;
         QImage picture(settings.size, QImage::Format_RGB32);
         picture.fill(QColor(90, 120, 70));
+        const int flownPx = moves ? int(std::lround(timeS * kSquarePx)) : 0;
+        for (int spot = 0; !withTelemetry && spot < 200; ++spot) {
+            const QColor color(60 + spot * 37 % 90, 90 + spot * 53 % 90, 50 + spot * 29 % 60);
+            QPainter(&picture).fillRect(spot * 311 % 2300 - flownPx, spot * 173 % 700, 90, 60, color);
+        }
         for (const RedSquare &square : squares) {
             if (timeS >= square.fromS && timeS < square.untilS)
-                QPainter(&picture).fillRect(2 * kSquarePx, square.row * kSquarePx, square.sidePx, square.sidePx, Qt::red);
+                QPainter(&picture).fillRect(square.column * kSquarePx - flownPx, square.row * kSquarePx, square.sidePx, square.sidePx, Qt::red);
         }
         if (!writer.addPicture(picture))
             return false;
@@ -105,6 +112,8 @@ private slots:
     void hidesUnsureHints();
     void worksWithoutTheCameraDirection();
     void worksWithoutTelemetry();
+    void frameStaysOnTheGroundWithoutTelemetry();
+    void frameDoesNotSlideToAnotherThing();
     void explainsABadModel();
     void forgetsAnotherFlight();
 
@@ -362,6 +371,40 @@ void TestHintSearch::worksWithoutTelemetry()
     QVERIFY(again.open(path));
     QTRY_COMPARE(again.search.checkedCount(), 1);
     QCOMPARE(again.search.hints().size(), 1);
+}
+
+void TestHintSearch::frameStaysOnTheGroundWithoutTelemetry()
+{
+    const QString path = m_folder->filePath("moving.mp4");
+    QVERIFY(writeVideo(path, {{.fromS = 2, .untilS = 4.9, .row = 1, .column = 7}}, false, true));
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.hints().size(), 1);
+    QCOMPARE(screen.search.hints()[0].pictureCount, 3);
+    // Between two searched pictures and after the last one.
+    for (const double timeS : {2.0, 2.5, 3.2, 4.4}) {
+        screen.flight.seek(timeS);
+        QCOMPARE(screen.search.marks().size(), 1);
+        const double leftPx = screen.search.marks()[0].box.left() * screen.video.pictureSize().width();
+        QVERIFY2(std::abs(leftPx - (7 - timeS) * kSquarePx) < 8, qPrintable(QString("%1 s: %2").arg(timeS).arg(leftPx)));
+    }
+}
+
+void TestHintSearch::frameDoesNotSlideToAnotherThing()
+{
+    const QString path = m_folder->filePath("two.mp4");
+    // The first one is gone before the second one, four sizes away, is seen.
+    QVERIFY(writeVideo(path, {{.fromS = 2, .untilS = 3.5, .column = 0}, {.fromS = 3.5, .untilS = 5.5, .column = 4}}, false));
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QVERIFY(screen.searchAll());
+    QCOMPARE(screen.search.hints().size(), 2);
+    for (const auto &[timeS, column] : {std::pair{3.3, 0}, {3.7, 4}}) {
+        screen.flight.seek(timeS);
+        QCOMPARE(screen.search.marks().size(), 1);
+        QVERIFY(std::abs(screen.search.marks()[0].box.left() * screen.video.pictureSize().width() - column * kSquarePx) < 8);
+    }
 }
 
 void TestHintSearch::explainsABadModel()

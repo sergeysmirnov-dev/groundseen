@@ -188,6 +188,7 @@ private:
     void load();
     void save();
     static void addPicture(Searched &searched, const SearchedPicture &picture);
+    // Between two searched pictures the camera moves evenly.
     static Look lookAt(const Searched &searched, std::int64_t timeUs);
     void searchNext();
     void takeSteps(int begin, int end);

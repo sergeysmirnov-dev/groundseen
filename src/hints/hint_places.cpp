@@ -92,10 +92,10 @@ std::vector<HintPlace> placesOf(const std::vector<Sighting> &sightings)
 
 std::vector<std::vector<std::size_t>> peopleOnStrip(const std::vector<StripSighting> &sightings)
 {
-    // Pictures are laid on each other not quite exactly, and a turn of the camera moves the edges more.
-    constexpr double placeError = 0.03;
-    constexpr double sizesPerS = 1.5;
-    constexpr double longestWay = 0.2;
+    // Measured in open videos: farther than two sizes away there was always something else, however much
+    // time had passed.
+    constexpr double farthestSizes = 1.5;
+    constexpr double placeError = 0.01;
     constexpr double longestPauseS = 10;
     return joined(sightings, &StripSighting::timeUs,
                   [](const StripSighting &last, const StripSighting &next) -> std::optional<double> {
@@ -103,7 +103,7 @@ std::vector<std::vector<std::size_t>> peopleOnStrip(const std::vector<StripSight
                       const double way = std::hypot(next.box.left + next.box.right - last.box.left - last.box.right,
                                                     next.box.top + next.box.bottom - last.box.top - last.box.bottom) / 2;
                       const double size = std::max(sizeOf(last.box), sizeOf(next.box));
-                      const double reach = std::min(std::max(placeError, size) + sizesPerS * size * passedS, longestWay);
+                      const double reach = std::max(placeError, farthestSizes * size);
                       return passedS <= longestPauseS && way <= reach ? std::optional(way) : std::nullopt;
                   });
 }

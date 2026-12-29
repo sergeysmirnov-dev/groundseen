@@ -41,8 +41,8 @@ struct StripSighting {
     PictureBox box;
 };
 
-// The same for the strip: numbers of the sightings of one person, in the order of time. The size of a
-// person tells how far it can walk. The sightings must be sorted by time.
+// The same for the strip: numbers of the sightings of one person, in the order of time. The next
+// sighting has to be next to the last one, measured by the size of the person. The sightings must be sorted by time.
 [[nodiscard]] std::vector<std::vector<std::size_t>> peopleOnStrip(const std::vector<StripSighting> &sightings);
 
 // How long a standing person is in the picture. From above only the shoulders are seen. When this

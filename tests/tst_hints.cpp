@@ -237,7 +237,8 @@ void TestHints::keepsPeopleOnTheStripApart()
     const auto people = peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(0, 0.33, 0.4), onStrip(1, 0.33, 0.4), onStrip(1, 0.3, 0.4)});
     QCOMPARE(people, (std::vector<std::vector<std::size_t>>{{0, 3}, {1, 2}}));
     // Too far away, and too long ago.
-    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(1, 0.45, 0.4)}).size(), 2u);
+    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(1, 0.35, 0.4)}).size(), 2u);
+    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(6, 0.35, 0.4)}).size(), 2u);
     QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(60, 0.3, 0.4)}).size(), 2u);
 }
 
