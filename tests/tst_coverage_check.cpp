@@ -241,6 +241,15 @@ void TestCoverageCheck::onlyVideoCountsWhenTheUserSaysSo()
     const CoverageImage zone = check.coverage.videoZone();
     QVERIFY(zone.northWest.isValid());
     QVERIFY(zone.longitudeSpanDeg < check.coverage.coverage().longitudeSpanDeg);
+    // The filmed ground is darker, but still readable.
+    int insideCount = 0;
+    for (int row = 0; row < zone.image.height(); ++row) {
+        for (int column = 0; column < zone.image.width(); ++column) {
+            const int alpha = qAlpha(zone.image.pixel(column, row));
+            insideCount += alpha > 0 && alpha < 128 ? 1 : 0;
+        }
+    }
+    QVERIFY(insideCount > zone.image.width() * zone.image.height() / 4);
 
     check.notes.setFilming(FlightNotes::OnlyVideo);
     QVERIFY(check.wait());

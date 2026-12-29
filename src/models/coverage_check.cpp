@@ -95,12 +95,13 @@ QImage imageOf(const CoverageGrid &grid, double requiredCmPerPixel, bool showMis
     return image;
 }
 
-// A border like the edge of a film. It has no color of its own: every color already means something
-// on the map, and the inside must stay readable.
+// Darker than the map around it and with a white edge, readable on a light map and on photos. It has no
+// color of its own: every color already means something on the map.
 QImage zoneImageOf(const CoverageGrid &grid)
 {
     constexpr int borderCells = 2;
-    const QRgb border[] = {translucent(Qt::white, 255), translucent(QColor(0x14, 0x18, 0x1d), 255)};
+    const QRgb border = translucent(Qt::white, 255);
+    const QRgb inside = translucent(QColor(0x14, 0x18, 0x1d), 80);
     const auto isFilmed = [&grid](int column, int row) {
         return column >= 0 && row >= 0 && column < grid.columns && row < grid.rows
             && std::isfinite(grid.cmPerPixel[std::size_t(row) * grid.columns + column]);
@@ -118,8 +119,8 @@ QImage zoneImageOf(const CoverageGrid &grid)
     for (int row = 0; row < grid.rows; ++row) {
         auto *line = reinterpret_cast<QRgb *>(image.scanLine(row));
         for (int column = 0; column < grid.columns; ++column) {
-            if (isFilmed(column, row) && isBorder(column, row))
-                line[column] = border[(row + column) / 4 % 2];
+            if (isFilmed(column, row))
+                line[column] = isBorder(column, row) ? border : inside;
         }
     }
     return image;
