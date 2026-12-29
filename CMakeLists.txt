@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Gui LinguistTools Location Multimedia Network
+find_package(Qt6 6.12 REQUIRED COMPONENTS Gui LinguistTools Location Multimedia Network
     Positioning Qml Quick QuickTest Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -25,11 +25,12 @@ add_subdirectory(third_party)
 add_subdirectory(src/core)
 add_subdirectory(src/analysis)
 add_subdirectory(src/coverage)
+add_subdirectory(src/klv)
 add_subdirectory(src/mavlink)
 add_subdirectory(src/sources)
-add_subdirectory(src/models)
 add_subdirectory(src/map)
 add_subdirectory(src/video)
+add_subdirectory(src/models)
 add_subdirectory(qml)
 add_subdirectory(src/app)
 
