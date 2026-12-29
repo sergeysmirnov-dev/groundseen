@@ -252,6 +252,23 @@ What the buttons allow depends on the newest data, not on the moment under the t
   metre or two.
 - If the drone does not send its position, attitude, battery, GPS or camera angles, the program asks for them.
 
+### Manual control
+
+The sticks on the screen send speeds and not positions of sticks of a remote control (`SET_POSITION_TARGET_LOCAL_NED`
+instead of `MANUAL_CONTROL`). Speeds are in metres per second, so the limit chosen by the user means the same for every
+copter, and a real remote control keeps its channels.
+
+The drone has to stop when anything goes wrong:
+
+- The speeds are repeated ten times a second. ArduPilot stops by itself when they stop coming, by default after three
+  seconds. They are sent from the thread of the screen on purpose: if the screen freezes, the drone hears nothing more.
+- A stick ends its work when it is released, when the window loses the focus and when the panel closes. Then the
+  program sends zero speeds several times, because one packet may be lost.
+- The sticks work only in the Guided mode. If the drone is in another mode, the user takes it over with a separate
+  button. When the pilot changes the mode with the remote control, the sticks let go and have to be pressed again.
+- Any other command ends the steering without a zero speed, which would cancel the new command.
+- The sticks do not lower the drone below 3 m above the takeoff point and do not raise it above the height limit.
+
 Only copters with ArduPilot are supported: the numbers of the modes differ between vehicles. Commands are not signed
 (MAVLink 2 signing), so anyone in the same network could send them too.
 

@@ -25,6 +25,8 @@ It also plans the next flight and compares it with the one that was flown. Video
 - **Warnings** of a live flight stay on the screen until you close them.
 - **Simple commands** for copters with ArduPilot: take off, fly to a place, stop, return, turn the camera. They are off
   by default and show the answer of the autopilot. Tried only with a simple simulator so far.
+- **Manual control** with two sticks on the screen, for a mouse or a touch screen. The drone stops when you release
+  them.
 - **Route and fence.** Draw them on the map, send them to the copter and start the flight. A site needs no drawing point
   by point: the program covers it with strips for your camera and tells the detail you will get.
 - **Plan against flight.** Which points were reached, how far the drone was from its route, when it left the fence.

@@ -11,6 +11,7 @@ What changed for the user in each version. The latest version is at the top.
 - Warnings of a live flight stay until they are closed.
 - Commands for copters with ArduPilot: take off, fly to a place, stop, return. Off by default.
 - Camera control: angles, straight down, keep looking at a place.
+- Manual control with two sticks on the screen. The drone stops when they are released or the window loses the focus.
 - Map from a folder with tiles, for work without internet.
 - Route: draw it on the map, send it to a copter, read it back and start it. The plan is checked against the fence
   and the height limit.
