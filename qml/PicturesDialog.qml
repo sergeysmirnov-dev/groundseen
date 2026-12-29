@@ -67,7 +67,7 @@ Dialog {
             visible: root.coverage.notes.site.length > 0
             enabled: !root.pictures.running
             focusPolicy: Qt.TabFocus
-            text: qsTr("Only pictures that show the site")
+            text: qsTr("Only pictures that show the survey area")
             checked: root.pictures.onlySite
             onToggled: root.pictures.onlySite = checked
         }

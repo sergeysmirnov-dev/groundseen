@@ -391,7 +391,7 @@ private:
         if (coverage.site.isEmpty())
             return;
         const double height = mm(75);
-        drawSectionTitle(tr("Coverage of the site"), height + mm(30));
+        drawSectionTitle(tr("Coverage of the survey area"), height + mm(30));
         const QRectF frame(0, m_y, pageWidth(), height);
         const PageMap map(coverage.site, frame);
         const QPointF corner = map.toPage(coverage.image.northWest);

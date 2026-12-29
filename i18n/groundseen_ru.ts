@@ -194,10 +194,6 @@
         <translation>%1%</translation>
     </message>
     <message>
-        <source>The camera looked</source>
-        <translation>Куда смотрела камера</translation>
-    </message>
-    <message>
         <source>Straight down</source>
         <translation>Строго вниз</translation>
     </message>
@@ -238,10 +234,6 @@
         <translation>Только то, что есть на видео</translation>
     </message>
     <message>
-        <source>The colors and the percentages count the whole flight. The blue outline on the map is what the added video shows.</source>
-        <translation>Цвета и проценты считаются за весь полёт. Синий контур на карте показывает, что снято на добавленном видео.</translation>
-    </message>
-    <message>
         <source>Horizontal view angle of a photo, °</source>
         <translation>Горизонтальный угол обзора снимка, °</translation>
     </message>
@@ -278,20 +270,8 @@
         <translation>Обвести заново</translation>
     </message>
     <message>
-        <source>Outline the site</source>
-        <translation>Обвести участок</translation>
-    </message>
-    <message>
         <source>Clear</source>
         <translation>Убрать</translation>
-    </message>
-    <message>
-        <source>Make a route over the site…</source>
-        <translation>Построить маршрут по участку…</translation>
-    </message>
-    <message>
-        <source>Count together with</source>
-        <translation>Считать вместе с</translation>
     </message>
     <message>
         <source>Reading the log…</source>
@@ -326,18 +306,6 @@
         <translation>Добавить полёт…</translation>
     </message>
     <message>
-        <source>For example, the first flight over the same site, when this one closes its gaps.</source>
-        <translation>Например, первый полёт над тем же участком, если этот закрывает его пропуски.</translation>
-    </message>
-    <message>
-        <source>Calculating…</source>
-        <translation>Идёт расчёт…</translation>
-    </message>
-    <message>
-        <source>Site, %1</source>
-        <translation>Участок, %1</translation>
-    </message>
-    <message>
         <source>Filmed area</source>
         <translation>Снятая область</translation>
     </message>
@@ -354,12 +322,12 @@
         <translation>Не попало в кадр</translation>
     </message>
     <message>
-        <source>Outline the site to see what was missed.</source>
-        <translation>Обведите участок, чтобы увидеть, что пропущено.</translation>
-    </message>
-    <message>
         <source>Film the gaps…</source>
         <translation>Доснять пропуски…</translation>
+    </message>
+    <message>
+        <source>Route over the whole area…</source>
+        <translation>Маршрут по всему участку…</translation>
     </message>
     <message>
         <source>Gaps, the largest first</source>
@@ -372,6 +340,58 @@
     <message>
         <source>%1 s without coordinates are not counted.</source>
         <translation>Без координат: %1 с, они не учтены.</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Камера</translation>
+    </message>
+    <message>
+        <source>view angle from the log</source>
+        <translation>угол обзора из записи</translation>
+    </message>
+    <message>
+        <source>%1°</source>
+        <translation>%1°</translation>
+    </message>
+    <message>
+        <source>Where it looked</source>
+        <translation>Куда смотрела</translation>
+    </message>
+    <message>
+        <source>Survey area, %1</source>
+        <translation>Участок съёмки, %1</translation>
+    </message>
+    <message>
+        <source>Survey area</source>
+        <translation>Участок съёмки</translation>
+    </message>
+    <message>
+        <source>The ground that has to be filmed. The percentages and the gaps are counted inside it.</source>
+        <translation>Место, которое нужно снять. Проценты и пропуски считаются внутри него.</translation>
+    </message>
+    <message>
+        <source>Outline the area</source>
+        <translation>Обвести участок</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Результат</translation>
+    </message>
+    <message>
+        <source>Result, calculating…</source>
+        <translation>Результат, идёт расчёт…</translation>
+    </message>
+    <message>
+        <source>Choose where the camera looked: without it nothing can be counted.</source>
+        <translation>Выберите, куда смотрела камера: без этого ничего не посчитать.</translation>
+    </message>
+    <message>
+        <source>The colors and the percentages count the whole flight. The striped outline on the map is what the added video shows.</source>
+        <translation>Цвета и проценты считаются по всему полёту. Полосатый контур на карте показывает, что снято на добавленное видео.</translation>
+    </message>
+    <message>
+        <source>Outline the survey area to see what was missed.</source>
+        <translation>Обведите участок съёмки, чтобы увидеть, что пропущено.</translation>
     </message>
     <message>
         <source>%1 s without a camera angle are not counted.</source>
@@ -388,6 +408,18 @@
     <message>
         <source>The camera is considered on for the whole flight. Trees, shadows and blur are not known from telemetry.</source>
         <translation>Считается, что камера снимала весь полёт. Деревья, тени и смаз по телеметрии не видны.</translation>
+    </message>
+    <message>
+        <source>Next flight</source>
+        <translation>Следующий вылет</translation>
+    </message>
+    <message>
+        <source>Count together with other flights</source>
+        <translation>Сложить с другими полётами</translation>
+    </message>
+    <message>
+        <source>For example, the first flight over the same area, when this one closes its gaps.</source>
+        <translation>Например, с первым полётом над тем же участком, если этот закрывает его пропуски.</translation>
     </message>
 </context>
 <context>
@@ -418,7 +450,7 @@
     </message>
     <message>
         <source>Fence</source>
-        <translation>Граница</translation>
+        <translation>Граница полёта</translation>
     </message>
     <message>
         <source>Camera</source>
@@ -793,7 +825,7 @@
         <translation>Ничего необычного не найдено.</translation>
     </message>
     <message>
-        <source>Coverage of the site</source>
+        <source>Coverage of the survey area</source>
         <translation>Съёмка участка</translation>
     </message>
     <message>
@@ -964,8 +996,8 @@
         <translation>Метки</translation>
     </message>
     <message>
-        <source>Site and coverage</source>
-        <translation>Съёмка</translation>
+        <source>Survey area and coverage</source>
+        <translation>Участок и съёмка</translation>
     </message>
     <message>
         <source>Filmed on video</source>
@@ -1103,6 +1135,25 @@
     </message>
 </context>
 <context>
+    <name>NameDialog</name>
+    <message>
+        <source>Rename</source>
+        <translation>Переименовать</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Название</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
     <name>ObjectsPanel</name>
     <message>
         <source>Draw on the map</source>
@@ -1137,8 +1188,24 @@
         <translation>Метки относятся к полёту. Сначала откройте запись.</translation>
     </message>
     <message>
-        <source>Edit</source>
-        <translation>Изменить</translation>
+        <source>Name and note…</source>
+        <translation>Название и заметка…</translation>
+    </message>
+    <message>
+        <source>Area, %1</source>
+        <translation>Зона, %1</translation>
+    </message>
+    <message>
+        <source>Line, %1</source>
+        <translation>Линия, %1</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Переименовать…</translation>
+    </message>
+    <message>
+        <source>Use as the survey area</source>
+        <translation>Сделать участком съёмки</translation>
     </message>
     <message>
         <source>Lines and areas</source>
@@ -1153,10 +1220,6 @@
         <translation>Ещё</translation>
     </message>
     <message>
-        <source>Show on the map</source>
-        <translation>Показать на карте</translation>
-    </message>
-    <message>
         <source>Make a route along the line…</source>
         <translation>Маршрут вдоль линии…</translation>
     </message>
@@ -1167,10 +1230,6 @@
     <message>
         <source>Use as the fence</source>
         <translation>Сделать границей</translation>
-    </message>
-    <message>
-        <source>Use as the site to check</source>
-        <translation>Проверить съёмку здесь</translation>
     </message>
     <message>
         <source>Turn into an area</source>
@@ -1266,8 +1325,8 @@
         <translation>Один кадр каждые, м</translation>
     </message>
     <message>
-        <source>Only pictures that show the site</source>
-        <translation>Только кадры, где виден участок</translation>
+        <source>Only pictures that show the survey area</source>
+        <translation>Только кадры, где виден участок съёмки</translation>
     </message>
     <message>
         <source>Pictures: %1</source>
@@ -1523,11 +1582,11 @@
     </message>
     <message>
         <source>Fence</source>
-        <translation>Граница</translation>
+        <translation>Граница полёта</translation>
     </message>
     <message>
-        <source>Site</source>
-        <translation>Участок</translation>
+        <source>Survey area</source>
+        <translation>Участок съёмки</translation>
     </message>
     <message>
         <source>There is nothing to save yet.</source>
@@ -1629,16 +1688,16 @@
         <translation>В конце вернуться домой</translation>
     </message>
     <message>
-        <source>Fence: the drone must not leave this area</source>
-        <translation>Граница: за неё вылетать нельзя</translation>
-    </message>
-    <message>
         <source>Outline again</source>
         <translation>Обвести заново</translation>
     </message>
     <message>
         <source>Outline the fence</source>
         <translation>Обвести границу</translation>
+    </message>
+    <message>
+        <source>Check of the plan</source>
+        <translation>Проверка плана</translation>
     </message>
     <message>
         <source>The height above the ground is not checked: the folder has no file %1.</source>
@@ -1681,8 +1740,28 @@
         <translation>Начать маршрут…</translation>
     </message>
     <message>
+        <source>Files for other programs: GeoJSON, KML</source>
+        <translation>Файлы для других программ: GeoJSON, KML</translation>
+    </message>
+    <message>
         <source>Heights are counted from the takeoff point. The program knows nothing about trees and buildings.</source>
         <translation>Высота считается от точки взлёта. О деревьях и зданиях программа не знает.</translation>
+    </message>
+    <message>
+        <source>Points of the route</source>
+        <translation>Точки маршрута</translation>
+    </message>
+    <message>
+        <source>%1, each has its own height</source>
+        <translation>%1, у каждой своя высота</translation>
+    </message>
+    <message>
+        <source>Fence</source>
+        <translation>Граница полёта</translation>
+    </message>
+    <message>
+        <source>The drone must not leave this area.</source>
+        <translation>За неё дрон вылетать не должен.</translation>
     </message>
     <message>
         <source>The open flight against the plan</source>
@@ -1709,20 +1788,12 @@
         <translation>Дрон не выходил за границу.</translation>
     </message>
     <message>
-        <source>Exchange with other programs: GeoJSON, KML</source>
-        <translation>Обмен с другими программами: GeoJSON, KML</translation>
-    </message>
-    <message>
         <source>Open a file…</source>
         <translation>Открыть файл…</translation>
     </message>
     <message>
         <source>Save as…</source>
         <translation>Сохранить как…</translation>
-    </message>
-    <message>
-        <source>Points and their height</source>
-        <translation>Точки и их высота</translation>
     </message>
     <message>
         <source>Show point %1</source>
@@ -1854,10 +1925,6 @@
         <translation>Полёты (%1)</translation>
     </message>
     <message>
-        <source>Add flights over the same site</source>
-        <translation>Добавить полёты над тем же участком</translation>
-    </message>
-    <message>
         <source>Save report</source>
         <translation>Сохранить отчёт</translation>
     </message>
@@ -1878,8 +1945,12 @@
         <translation>Объекты (*.geojson *.json *.kml)</translation>
     </message>
     <message>
-        <source>Save the plan, the site and the markers</source>
-        <translation>Сохранить план, участок и метки</translation>
+        <source>Add flights over the same area</source>
+        <translation>Добавить полёты над тем же участком</translation>
+    </message>
+    <message>
+        <source>Save the plan, the survey area and the markers</source>
+        <translation>Сохранить план, участок съёмки и метки</translation>
     </message>
     <message>
         <source>Map…</source>
@@ -1991,16 +2062,16 @@
 <context>
     <name>SiteRouteDialog</name>
     <message>
-        <source>Route over the site</source>
-        <translation>Маршрут по участку</translation>
-    </message>
-    <message>
         <source>Route over the gaps</source>
         <translation>Маршрут по пропускам</translation>
     </message>
     <message>
         <source>Route along the line</source>
         <translation>Маршрут вдоль линии</translation>
+    </message>
+    <message>
+        <source>Route over an area</source>
+        <translation>Маршрут по площади</translation>
     </message>
     <message>
         <source>Height above takeoff point, m</source>
@@ -2019,12 +2090,12 @@
         <translation>Полос: %1. Длина: %2.</translation>
     </message>
     <message>
-        <source>There is nothing left to film.</source>
-        <translation>Доснимать больше нечего.</translation>
+        <source>Too many strips for one route: fly higher or split the area.</source>
+        <translation>Слишком много полос для одного маршрута: поднимитесь выше или разделите участок.</translation>
     </message>
     <message>
-        <source>Too many strips for one route: fly higher or split the site.</source>
-        <translation>Слишком много полос для одного маршрута: поднимитесь выше или разделите участок.</translation>
+        <source>There is nothing left to film.</source>
+        <translation>Доснимать больше нечего.</translation>
     </message>
     <message>
         <source>Detail: %1 cm per pixel, you asked for %2.</source>

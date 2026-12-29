@@ -69,7 +69,7 @@ Popup {
             }
             Layer {
                 objectName: "coverageLayerBox"
-                text: qsTr("Site and coverage")
+                text: qsTr("Survey area and coverage")
                 checked: root.options.coverageVisible
                 onToggled: root.options.coverageVisible = checked
             }

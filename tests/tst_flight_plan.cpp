@@ -285,6 +285,9 @@ void TestFlightPlan::namesStandInTheMiddle()
     // The centre of a horseshoe is outside, its name stands in one of the sides.
     QVERIFY(name({at(0, 0), at(100, 0), at(100, 100), at(70, 100), at(70, 10), at(20, 10), at(20, 100), at(0, 100)}, true)
                 .distanceTo(at(85, 43)) < 5);
+    const PlanLineItem field{.path = {at(0, 0), at(80, 0), at(80, 40), at(0, 40)}, .closed = true};
+    QVERIFY(std::abs(field.areaM2() - 3200) < 10);
+    QCOMPARE((PlanLineItem{.path = field.path}.areaM2()), 0.0);
     // Nothing to divide by.
     QCOMPARE(name({at(0, 0), at(50, 0), at(100, 0)}, true), at(0, 0));
     QCOMPARE(name({at(5, 5), at(5, 5)}, false), at(5, 5));

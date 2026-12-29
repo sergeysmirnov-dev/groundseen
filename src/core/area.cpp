@@ -52,6 +52,14 @@ bool containsLine(std::span<const GroundPoint> area, const GroundPoint &from, co
     return true;
 }
 
+double sizeM2Of(std::span<const GroundPoint> area)
+{
+    double doubleArea = 0;
+    for (std::size_t i = 2; i < area.size(); ++i)
+        doubleArea += sideOf(area[0], area[i - 1], area[i]);
+    return std::abs(doubleArea) / 2;
+}
+
 GroundPoint namePlaceOf(std::span<const GroundPoint> area)
 {
     // Counted from the first corner, so that large coordinates do not spoil the result.

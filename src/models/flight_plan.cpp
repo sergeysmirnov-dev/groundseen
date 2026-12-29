@@ -43,6 +43,19 @@ double lengthOf(const QList<QGeoCoordinate> &path)
     return lengthM;
 }
 
+LocalFrame frameAt(const QGeoCoordinate &origin)
+{
+    return LocalFrame({origin.latitude(), origin.longitude()});
+}
+
+std::vector<GroundPoint> cornersOf(const QList<QGeoCoordinate> &path, const LocalFrame &frame)
+{
+    std::vector<GroundPoint> corners;
+    for (const QGeoCoordinate &corner : path)
+        corners.push_back(frame.toGround({corner.latitude(), corner.longitude()}));
+    return corners;
+}
+
 QList<QGeoCoordinate> wayBetween(const QGeoCoordinate &from, const QGeoCoordinate &to)
 {
     // The open flight may be from another town than the plan.
@@ -67,16 +80,18 @@ double PlanLineItem::lengthM() const
     return lengthOf(path) + (closed && !path.isEmpty() ? path.last().distanceTo(path.first()) : 0);
 }
 
+double PlanLineItem::areaM2() const
+{
+    return closed && path.size() > 2 ? sizeM2Of(cornersOf(path, frameAt(path.first()))) : 0;
+}
+
 QGeoCoordinate PlanLineItem::namePlace() const
 {
     if (path.isEmpty())
         return {};
     if (closed && path.size() > 2) {
-        const LocalFrame frame({path.first().latitude(), path.first().longitude()});
-        std::vector<GroundPoint> corners;
-        for (const QGeoCoordinate &corner : path)
-            corners.push_back(frame.toGround({corner.latitude(), corner.longitude()}));
-        const GeoPoint place = frame.toGeo(namePlaceOf(corners));
+        const LocalFrame frame = frameAt(path.first());
+        const GeoPoint place = frame.toGeo(namePlaceOf(cornersOf(path, frame)));
         return QGeoCoordinate(place.latitudeDeg, place.longitudeDeg);
     }
     double restM = lengthOf(path) / 2;

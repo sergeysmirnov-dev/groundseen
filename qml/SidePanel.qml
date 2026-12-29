@@ -54,7 +54,8 @@ Rectangle {
         tabs.currentIndex = 3
     }
 
-    color: Theme.panel
+    // The groups of a tab lie on it.
+    color: Theme.background
     implicitWidth: 320
 
     component PanelTab: TabButton {
@@ -71,7 +72,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
         }
         background: Rectangle {
-            color: tab.checked ? Theme.panel : Theme.background
+            color: tab.checked ? Theme.background : Theme.panel
         }
     }
 

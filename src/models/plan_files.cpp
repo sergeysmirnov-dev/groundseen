@@ -51,7 +51,7 @@ QList<GeoShape> PlanFiles::shapes() const
         shapes.append({.type = line.closed ? GeoShape::Area : GeoShape::Line, .name = line.name, .path = line.path});
     if (hasFlight()) {
         if (!m_notes->site().isEmpty())
-            shapes.append({.type = GeoShape::Area, .name = tr("Site"), .role = kSite, .path = m_notes->site()});
+            shapes.append({.type = GeoShape::Area, .name = tr("Survey area"), .role = kSite, .path = m_notes->site()});
         for (const MarkerItem &marker : m_notes->markers())
             shapes.append({.type = GeoShape::Point, .name = marker.name, .note = marker.note, .path = {marker.coordinate}});
     }

@@ -4,6 +4,11 @@ What changed for the user in each version. The latest version is at the top.
 
 ## Unreleased
 
+### Changed
+
+- The panels are divided into groups, from what is set up first to what comes next. The camera settings are folded when
+  the log has them.
+
 ### Added
 
 - Live flight over UDP: the same screen, map and charts grow with the flight, every flight is recorded.

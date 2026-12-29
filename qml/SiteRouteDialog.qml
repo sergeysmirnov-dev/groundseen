@@ -39,7 +39,7 @@ Dialog {
         route.line = []
     }
 
-    title: alongLine ? qsTr("Route along the line") : route.onlyGaps ? qsTr("Route over the gaps") : qsTr("Route over the site")
+    title: alongLine ? qsTr("Route along the line") : route.onlyGaps ? qsTr("Route over the gaps") : qsTr("Route over an area")
     modal: true
     width: 460
     onAccepted: route.apply()
@@ -97,7 +97,7 @@ Dialog {
                     ? qsTr("Length: %1. The picture covers %2 m on each side of the line.")
                           .arg(Theme.distance(route.lengthM)).arg(Theme.number(route.frameWidthM / 2, 0))
                 : route.possible ? qsTr("Strips: %1. Length: %2.").arg(route.stripCount).arg(Theme.distance(route.lengthM))
-                : route.tooLong ? qsTr("Too many strips for one route: fly higher or split the site.")
+                : route.tooLong ? qsTr("Too many strips for one route: fly higher or split the area.")
                 : qsTr("There is nothing left to film.")
             color: route.possible ? Theme.text : Theme.warning
         }

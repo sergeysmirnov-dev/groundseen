@@ -186,7 +186,7 @@ FocusScope {
     FileDialog {
         id: addFlightDialog
 
-        title: qsTr("Add flights over the same site")
+        title: qsTr("Add flights over the same area")
         fileMode: FileDialog.OpenFiles
         nameFilters: openDialog.nameFilters
         onAccepted: root.coverage.addFlights(selectedFiles)
@@ -237,7 +237,7 @@ FocusScope {
     FileDialog {
         id: savePlanDialog
 
-        title: qsTr("Save the plan, the site and the markers")
+        title: qsTr("Save the plan, the survey area and the markers")
         fileMode: FileDialog.SaveFile
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         defaultSuffix: selectedNameFilter.extensions[0] ?? "geojson"

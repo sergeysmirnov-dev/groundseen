@@ -419,6 +419,29 @@ Item {
             mouseClick(findChild(overlay, name))
         }
 
+        // Chooses from the menu of a marker or a line.
+        function openActions(row: Item, name: string) {
+            const button = findChild(row, "actionsButton")
+            waitUntilArranged(button)
+            scrollTo(button)
+            mouseClick(button)
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, name)?.width > 0)
+            waitUntilArranged(findChild(overlay, name))
+            mouseClick(findChild(overlay, name))
+        }
+
+        function unfold(name: string) {
+            const group = findChild(screen, name)
+            if (group.open)
+                return
+            const button = findChild(group, "foldButton")
+            waitUntilArranged(button)
+            scrollTo(button)
+            mouseClick(button)
+            verify(group.open)
+        }
+
         function openCoverageTab() {
             clickItem("coverageTab")
             tryVerify(() => findChild(screen, "outlineButton").visible)
@@ -494,6 +517,7 @@ Item {
             wait(300) // the map would still slide
             compare(map.map.center, center)
 
+            unfold("pointsGroup")
             clickItem("removePointButton")
             compare(flightPlan.route.length, 2)
             flightPlan.setPointHeight(1, 60)
@@ -531,6 +555,8 @@ Item {
         function test_routeOverTheSite() {
             flightNotes.site = [mapPlace(-200, -90), mapPlace(200, -90), mapPlace(200, 80), mapPlace(-200, 80)]
             openCoverageTab()
+            // The first result opens new rows above the button.
+            tryCompare(coverageCheck, "busy", false)
             clickItem("siteRouteButton")
             const overlay = screen.Overlay.overlay
             const make = findChild(overlay, "makeSiteRouteButton")
@@ -576,9 +602,10 @@ Item {
             compare(flightPlan.lines[0].name, "Line 1")
             verify(!flightPlan.lines[0].closed)
 
-            const nameField = findChild(screen, "lineNameField")
-            mouseDoubleClickSequence(nameField, 20, nameField.height / 2)
-            keyClick(Qt.Key_A, Qt.ControlModifier)
+            const list = findChild(screen, "lineList")
+            openActions(list.itemAt(0), "renameLineItem")
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, "lineNameField")?.activeFocus ?? false)
             for (const key of "Road")
                 keyClick(key)
             keyClick(Qt.Key_Return)
@@ -589,7 +616,7 @@ Item {
             // The rows show their own lines after another one is gone.
             flightPlan.addLine(flightPlan.lines[0].path, "Pipe")
             flightPlan.removeLine(0)
-            compare(findChild(screen, "lineNameField").text, "Pipe")
+            compare(list.itemAt(0).text, "Pipe")
         }
 
         function test_lineBecomesAnArea() {
@@ -617,7 +644,7 @@ Item {
         function test_routeAlongALine() {
             flightPlan.addLine([mapPlace(-100, 0), mapPlace(0, 40), mapPlace(100, 0)], "Road")
             clickItem("objectsTab")
-            clickItem("lineMenuButton")
+            mouseClick(findChild(findChild(screen, "lineList").itemAt(0), "actionsButton"))
             const overlay = screen.Overlay.overlay
             tryVerify(() => findChild(overlay, "routeAlongItem") !== null)
             const along = findChild(overlay, "routeAlongItem")
@@ -754,7 +781,7 @@ Item {
             mouseClick(list.itemAt(0), 40, 20)
             fuzzyCompare(replay.positionS, 193, 1)
 
-            clickItem("editMarkerButton")
+            openActions(list.itemAt(0), "editMarkerItem")
             tryVerify(() => nameField.activeFocus)
             compare(nameField.text, "Roof")
             const remove = findChild(overlay, "deleteMarkerButton")
@@ -993,6 +1020,7 @@ Item {
             verify(!findChild(panel, "removeVideoButton").visible)
             tryVerify(() => panel.player.pictureSize.width > 0)
             openCoverageTab()
+            unfold("cameraGroup")
             verify(!findChild(screen, "sizeBox").visible)
             compare(findChild(screen, "videoSizeNote").text, "320 x 180, from the video")
             compare(coverageCheck.imageWidthPx, 3840) // the own setting is kept
@@ -1048,6 +1076,9 @@ Item {
 
         function test_cameraIsEntered() {
             openCoverageTab()
+            // The log says where the camera looked, so there is nothing to ask at first.
+            verify(!findChild(screen, "cameraGroup").open)
+            unfold("cameraGroup")
             const size = findChild(screen, "sizeBox")
             waitUntilArranged(size)
             mouseClick(size, 20, size.height / 2)
