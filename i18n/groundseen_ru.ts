@@ -2529,6 +2529,30 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>%1%</translation>
     </message>
     <message>
+        <source>Hide marks</source>
+        <translation>Скрыть рамки</translation>
+    </message>
+    <message>
+        <source>Show marks</source>
+        <translation>Показать рамки</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Уменьшить</translation>
+    </message>
+    <message>
+        <source>Show the whole picture</source>
+        <translation>Показать кадр целиком</translation>
+    </message>
+    <message>
+        <source>Larger</source>
+        <translation>Увеличить</translation>
+    </message>
+    <message>
+        <source>The wheel enlarges the picture under the mouse, dragging moves it</source>
+        <translation>Колесо увеличивает место под мышью, перетаскивание двигает кадр</translation>
+    </message>
+    <message>
         <source>Reading the video, %1%</source>
         <translation>Чтение видео, %1%</translation>
     </message>

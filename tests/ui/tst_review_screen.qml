@@ -970,6 +970,51 @@ Item {
             compare(replay.positionS, 304)
         }
 
+        function test_enlargedPicture() {
+            const panel = addVideo()
+            const screen = findChild(panel, "videoScreen")
+            const picture = findChild(panel, "pictureArea")
+            const mark = findChild(panel, "placeMark")
+            replay.seek(302)
+            tryVerify(() => picture.visible && picture.width > 0)
+            waitUntilArranged(picture)
+            const whole = screen.picture
+            fuzzyCompare(whole.width / whole.height, 16 / 9, 0.01)
+
+            // The place under the mouse stays there.
+            const x = whole.x + whole.width * 0.3
+            const y = whole.y + whole.height * 0.4
+            mouseWheel(screen, x, y, 0, 360)
+            verify(screen.zoom > 1.9)
+            fuzzyCompare(screen.picture.x + screen.picture.width * 0.3, x, 1)
+            mouseClick(screen, x, y)
+            verify(mark.visible)
+            fuzzyCompare(mark.x, x, 1)
+            fuzzyCompare(mark.y, y, 1)
+
+            // A drag moves the picture and selects nothing.
+            const place = coverageCheck.place.coordinate
+            const before = screen.picture.x
+            mouseDrag(screen, x, y, 40, 0, Qt.LeftButton, Qt.NoModifier, 30)
+            fuzzyCompare(screen.picture.x, Math.min(0, before + 40), 1)
+            compare(coverageCheck.place.coordinate, place)
+            // Not further than to its edge.
+            mouseDrag(screen, 5, y, screen.width - 10, 0, Qt.LeftButton, Qt.NoModifier, 30)
+            fuzzyCompare(screen.picture.x, 0, 0.01)
+
+            clickItem("marksButton")
+            verify(!mark.visible)
+            clickItem("marksButton")
+            clickItem("wholePictureButton")
+            compare(screen.zoom, 1)
+            compare(screen.picture, whole)
+            verify(!findChild(panel, "wholePictureButton").visible)
+            clickItem("zoomInButton")
+            compare(screen.zoom, 1.5)
+            clickItem("zoomOutButton")
+            compare(screen.zoom, 1)
+        }
+
         function test_placeOnThePicture() {
             const panel = addVideo()
             const mark = findChild(panel, "placeMark")

@@ -21,6 +21,9 @@ Rectangle {
     readonly property VideoPlayer player: video.player
     readonly property bool showsPicture: player.loaded && video.atCursor
 
+    // Frames and signs over the picture hide a little of it.
+    property bool marksVisible: true
+
     signal closeRequested()
     signal addVideoRequested()
     signal savePictureRequested()
@@ -28,7 +31,20 @@ Rectangle {
     signal searchRequested()
     signal editingFinished()
 
+    // An enlarged picture moves to this place, each side of the picture is 1.
+    function lookAt(place: point) {
+        screen.middle = place
+    }
+
     color: Theme.panel
+
+    component PictureButton: Button {
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: 28
+        padding: 8
+        focusPolicy: Qt.TabFocus
+        font.pixelSize: Theme.fontSmall
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -67,7 +83,35 @@ Rectangle {
         Rectangle {
             id: screen
 
+            // 1 shows the whole picture.
+            property real zoom: 1
+            // The place of the picture that should be in the middle of the screen.
+            property point middle: Qt.point(0.5, 0.5)
+            readonly property real fit: output.sourceRect.width > 0
+                ? Math.min(width / output.sourceRect.width, height / output.sourceRect.height) : 0
+            readonly property rect picture: {
+                const w = output.sourceRect.width * fit * zoom
+                const h = output.sourceRect.height * fit * zoom
+                return Qt.rect(width / 2 - inside(middle.x, width / w) * w,
+                               height / 2 - inside(middle.y, height / h) * h, w, h)
+            }
+
+            // There is no empty place next to an enlarged picture.
+            function inside(middle: real, visiblePart: real): real {
+                return visiblePart >= 1 ? 0.5 : Math.max(visiblePart / 2, Math.min(1 - visiblePart / 2, middle))
+            }
+
+            // The place under the mouse stays where it is.
+            function zoomBy(factor: real, x: real, y: real) {
+                const before = picture
+                const place = Qt.point((x - before.x) / before.width, (y - before.y) / before.height)
+                zoom = Math.max(1, Math.min(10, zoom * factor))
+                middle = Qt.point(place.x + (width / 2 - x) / picture.width, place.y + (height / 2 - y) / picture.height)
+            }
+
+            objectName: "videoScreen"
             color: "black"
+            clip: true
             Layout.fillWidth: true
             Layout.fillHeight: true
 
@@ -75,7 +119,10 @@ Rectangle {
                 id: output
 
                 objectName: "videoOutput"
-                anchors.fill: parent
+                x: screen.picture.x
+                y: screen.picture.y
+                width: screen.picture.width
+                height: screen.picture.height
                 visible: root.showsPicture
                 Component.onCompleted: root.player.videoSink = videoSink
             }
@@ -83,9 +130,9 @@ Rectangle {
             // The selected place. Outside the picture there is nothing to mark.
             Item {
                 objectName: "placeMark"
-                visible: root.showsPicture && root.coverage.placeInPicture
-                x: output.contentRect.x + root.coverage.picturePlace.x * output.contentRect.width
-                y: output.contentRect.y + root.coverage.picturePlace.y * output.contentRect.height
+                visible: root.showsPicture && root.marksVisible && root.coverage.placeInPicture
+                x: screen.picture.x + root.coverage.picturePlace.x * screen.picture.width
+                y: screen.picture.y + root.coverage.picturePlace.y * screen.picture.height
 
                 Rectangle {
                     anchors.centerIn: parent
@@ -118,11 +165,11 @@ Rectangle {
                     required property hintMarkItem modelData
 
                     // A little larger than the finding, which has to stay visible.
-                    x: output.contentRect.x + modelData.box.x * output.contentRect.width - 4
-                    y: output.contentRect.y + modelData.box.y * output.contentRect.height - 4
-                    width: modelData.box.width * output.contentRect.width + 8
-                    height: modelData.box.height * output.contentRect.height + 8
-                    visible: root.showsPicture
+                    x: screen.picture.x + modelData.box.x * screen.picture.width - 4
+                    y: screen.picture.y + modelData.box.y * screen.picture.height - 4
+                    width: modelData.box.width * screen.picture.width + 8
+                    height: modelData.box.height * screen.picture.height + 8
+                    visible: root.showsPicture && root.marksVisible
                     color: "transparent"
                     border.width: 2
                     border.color: Theme.hint
@@ -143,17 +190,93 @@ Rectangle {
 
             MouseArea {
                 objectName: "pictureArea"
-                x: output.contentRect.x
-                y: output.contentRect.y
-                width: output.contentRect.width
-                height: output.contentRect.height
+                x: screen.picture.x
+                y: screen.picture.y
+                width: screen.picture.width
+                height: screen.picture.height
                 visible: root.showsPicture
-                cursorShape: Qt.CrossCursor
+                cursorShape: dragged ? Qt.ClosedHandCursor : Qt.CrossCursor
+
+                property point start
+                property point startMiddle
+                property bool dragged: false
+
+                onPressed: mouse => {
+                    dragged = false
+                    start = mapToItem(screen, mouse.x, mouse.y)
+                    // Where it really is: the wanted place may be too close to the edge.
+                    startMiddle = Qt.point((screen.width / 2 - x) / width, (screen.height / 2 - y) / height)
+                }
+                onPositionChanged: mouse => {
+                    const now = mapToItem(screen, mouse.x, mouse.y)
+                    if (screen.zoom > 1 && Math.hypot(now.x - start.x, now.y - start.y) > 6)
+                        dragged = true
+                    if (dragged)
+                        screen.middle = Qt.point(startMiddle.x - (now.x - start.x) / width,
+                                                 startMiddle.y - (now.y - start.y) / height)
+                }
+                onReleased: Qt.callLater(() => { dragged = false })
+                onWheel: wheel => {
+                    const point = mapToItem(screen, wheel.x, wheel.y)
+                    screen.zoomBy(Math.pow(1.25, wheel.angleDelta.y / 120), point.x, point.y)
+                }
                 onClicked: mouse => {
+                    if (dragged)
+                        return
                     root.editingFinished()
                     const place = root.coverage.coordinateAt(Qt.point(mouse.x / width, mouse.y / height))
                     if (place.isValid)
                         root.coverage.selectPlace(place)
+                }
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 6
+                visible: root.showsPicture
+                spacing: 4
+
+                PictureButton {
+                    objectName: "marksButton"
+                    text: root.marksVisible ? qsTr("Hide marks") : qsTr("Show marks")
+                    onClicked: root.marksVisible = !root.marksVisible
+                }
+                PictureButton {
+                    objectName: "zoomOutButton"
+                    enabled: screen.zoom > 1
+                    opacity: enabled ? 1 : 0.5
+                    text: "−"
+                    Accessible.name: qsTr("Smaller")
+                    onClicked: screen.zoomBy(1 / 1.5, screen.width / 2, screen.height / 2)
+                }
+                PictureButton {
+                    id: wholePictureButton
+
+                    objectName: "wholePictureButton"
+                    visible: screen.zoom > 1
+                    text: qsTr("%1%").arg(Math.round(screen.zoom * 100))
+                    onClicked: screen.zoom = 1
+
+                    HoverHandler {
+                        id: wholePictureHover
+                    }
+                    ToolTip.visible: wholePictureHover.hovered
+                    ToolTip.text: qsTr("Show the whole picture")
+                }
+                PictureButton {
+                    id: zoomInButton
+
+                    objectName: "zoomInButton"
+                    text: "+"
+                    Accessible.name: qsTr("Larger")
+                    onClicked: screen.zoomBy(1.5, screen.width / 2, screen.height / 2)
+
+                    HoverHandler {
+                        id: zoomInHover
+                    }
+                    ToolTip.visible: zoomInHover.hovered
+                    ToolTip.text: qsTr("The wheel enlarges the picture under the mouse, dragging moves it")
                 }
             }
 

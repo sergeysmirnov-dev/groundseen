@@ -95,8 +95,11 @@ FocusScope {
         const hint = hintSearch.hints[index]
         videoPanel.open = true
         showMoment(hint.timeS, hint.coordinate)
-        if (hint.coordinate.isValid)
-            coverage.selectPlace(hint.coordinate)
+        if (!hint.coordinate.isValid)
+            return
+        coverage.selectPlace(hint.coordinate)
+        if (coverage.placeInPicture)
+            videoPanel.lookAt(coverage.picturePlace)
     }
 
     function addMarkerHere() {
