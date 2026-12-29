@@ -29,6 +29,13 @@ struct Finding {
 // smaller than a square gives one tile that reaches over its edge.
 [[nodiscard]] std::vector<PictureBox> tilesOf(int widthPx, int heightPx, int tilePx, int overlapPx);
 
+// A person cut by the edge of a tile sometimes gives a long thin strip along this edge. It says
+// nothing about the place, and the neighbour sees the person whole.
+[[nodiscard]] bool isStripAtSeam(const PictureBox &box, const PictureBox &tile, int widthPx, int heightPx);
+
+// The edge of a tile may cut a person, so a part inside a larger box is the same thing as well.
+[[nodiscard]] bool isSameThing(const PictureBox &a, const PictureBox &b);
+
 // Leaves one finding where tiles overlap or the model has found the same thing twice. The surest
 // come first.
 [[nodiscard]] std::vector<Finding> withoutRepeats(std::vector<Finding> findings);

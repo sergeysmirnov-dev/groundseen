@@ -19,7 +19,7 @@ PersonFinder::PersonFinder(const std::filesystem::path &, int) : m_errorText("bu
 
 PersonFinder::~PersonFinder() = default;
 
-std::vector<Finding> PersonFinder::find(const PictureData &)
+std::vector<Finding> PersonFinder::find(const PictureData &, PictureSize)
 {
     return {};
 }

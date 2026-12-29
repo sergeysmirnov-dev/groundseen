@@ -49,6 +49,7 @@ private slots:
     void findsWhereItIs();
     void reportsOneInTwoTilesOnce();
     void keepsTheFindingInsideThePicture();
+    void findsTheSameInFullSize();
     void surestComesFirst();
     void explainsABadFile();
 };
@@ -103,6 +104,19 @@ void TestPersonFinder::keepsTheFindingInsideThePicture()
     const std::vector<Finding> findings = findIn(finder, picture);
     QCOMPARE(findings.size(), 1u);
     QCOMPARE(findings.front().box.bottom, double(picture.height()));
+}
+
+void TestPersonFinder::findsTheSameInFullSize()
+{
+    PersonFinder finder(kRedFinder, 1);
+    QImage picture = meadow(700, 500);
+    // The test model knows squares of 24 pixels of its input.
+    QPainter(&picture).fillRect(5 * 24, 3 * 24, 24, 24, Qt::red);
+    const PictureData data{.rgb = picture.constBits(), .widthPx = 700, .heightPx = 500, .bytesPerLine = picture.bytesPerLine()};
+    const std::vector<Finding> findings = finder.find(data, PersonFinder::PictureSize::Full);
+    QCOMPARE(findings.size(), 1u);
+    QCOMPARE(qRound(findings.front().box.left), 5 * 24);
+    QCOMPARE(qRound(findings.front().box.bottom), 4 * 24);
 }
 
 void TestPersonFinder::surestComesFirst()

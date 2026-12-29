@@ -19,10 +19,7 @@ namespace groundseen {
 namespace {
 
 constexpr int kInputPx = 384;
-// Half the size takes a quarter of the time and finds almost as many people.
-constexpr int kShrink = 2;
-constexpr int kTilePx = kInputPx * kShrink;
-constexpr int kOverlapPx = 128; // more than a person from the air
+constexpr int kOverlapPx = 64; // of the input, more than most people from the air
 constexpr std::size_t kPersonClass = 1;
 
 constexpr const char *kInputs[]{"pixel_values"};
@@ -55,7 +52,7 @@ Ort::SessionOptions optionsFor(int threadCount)
 }
 
 // Red, green and blue planes, one after another. Everything outside the picture is black.
-void fillInput(const PictureData &picture, const PictureBox &tile, std::vector<float> &input)
+void fillInput(const PictureData &picture, const PictureBox &tile, int shrink, std::vector<float> &input)
 {
     const int left = int(tile.left);
     const int top = int(tile.top);
@@ -64,13 +61,13 @@ void fillInput(const PictureData &picture, const PictureBox &tile, std::vector<f
         for (int y = 0; y < kInputPx; ++y) {
             for (int x = 0; x < kInputPx; ++x) {
                 int sum = 0;
-                for (int fromY = top + y * kShrink; fromY < top + (y + 1) * kShrink; ++fromY) {
-                    for (int fromX = left + x * kShrink; fromX < left + (x + 1) * kShrink; ++fromX) {
+                for (int fromY = top + y * shrink; fromY < top + (y + 1) * shrink; ++fromY) {
+                    for (int fromX = left + x * shrink; fromX < left + (x + 1) * shrink; ++fromX) {
                         if (fromX < picture.widthPx && fromY < picture.heightPx)
                             sum += picture.rgb[fromY * picture.bytesPerLine + fromX * 3 + std::ptrdiff_t(color)];
                     }
                 }
-                const float value = float(sum) / (kShrink * kShrink * 255);
+                const float value = float(sum) / float(shrink * shrink * 255);
                 input[to++] = (value - kMean[color]) / kDeviation[color];
             }
         }
@@ -111,17 +108,19 @@ PersonFinder::PersonFinder(const std::filesystem::path &model, int threadCount)
 
 PersonFinder::~PersonFinder() = default;
 
-std::vector<Finding> PersonFinder::find(const PictureData &picture)
+std::vector<Finding> PersonFinder::find(const PictureData &picture, PictureSize size)
 {
     std::vector<Finding> findings;
     if (!m_model)
         return findings;
+    const int shrink = size == PictureSize::Half ? 2 : 1;
+    const int tilePx = kInputPx * shrink;
     const std::array<std::int64_t, 4> inputShape{1, 3, kInputPx, kInputPx};
     std::vector<float> input(3 * kInputPx * kInputPx);
     const auto memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
     try {
-        for (const PictureBox &tile : tilesOf(picture.widthPx, picture.heightPx, kTilePx, kOverlapPx)) {
-            fillInput(picture, tile, input);
+        for (const PictureBox &tile : tilesOf(picture.widthPx, picture.heightPx, tilePx, kOverlapPx * shrink)) {
+            fillInput(picture, tile, shrink, input);
             const Ort::Value value = Ort::Value::CreateTensor<float>(memory, input.data(), input.size(),
                                                                      inputShape.data(), inputShape.size());
             const std::vector<Ort::Value> results =
@@ -140,14 +139,15 @@ std::vector<Finding> PersonFinder::find(const PictureData &picture)
                 if (!(confidence >= leastConfidence))
                     continue;
                 const std::span<const float, 4> box(boxes + i * 4, 4);
-                const double centerX = tile.left + double(box[0]) * kTilePx;
-                const double centerY = tile.top + double(box[1]) * kTilePx;
-                const double halfWidth = double(box[2]) * kTilePx / 2;
-                const double halfHeight = double(box[3]) * kTilePx / 2;
-                findings.push_back({.box = {std::max(centerX - halfWidth, 0.0), std::max(centerY - halfHeight, 0.0),
-                                            std::min(centerX + halfWidth, double(picture.widthPx)),
-                                            std::min(centerY + halfHeight, double(picture.heightPx))},
-                                    .confidence = confidence});
+                const double centerX = tile.left + double(box[0]) * tilePx;
+                const double centerY = tile.top + double(box[1]) * tilePx;
+                const double halfWidth = double(box[2]) * tilePx / 2;
+                const double halfHeight = double(box[3]) * tilePx / 2;
+                const PictureBox place{std::max(centerX - halfWidth, 0.0), std::max(centerY - halfHeight, 0.0),
+                                       std::min(centerX + halfWidth, double(picture.widthPx)),
+                                       std::min(centerY + halfHeight, double(picture.heightPx))};
+                if (!isStripAtSeam(place, tile, picture.widthPx, picture.heightPx))
+                    findings.push_back({.box = place, .confidence = confidence});
             }
         }
     } catch (const std::exception &error) {

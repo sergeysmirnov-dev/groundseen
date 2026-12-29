@@ -4,7 +4,7 @@
 // Counts how many people a model finds in pictures with known people, and how often it is wrong. Next
 // to each picture there has to be an XML file with boxes, as in the open sets HERIDAL and SARD.
 //
-// measure_hints <model.onnx> <folder> [use every n-th picture]
+// measure_hints <model.onnx> <folder> [use every n-th picture] [thorough]
 
 #include "hints/person_finder.h"
 
@@ -88,12 +88,13 @@ int main(int argc, char *argv[])
     QTextStream out(stdout);
     const QStringList arguments = QCoreApplication::arguments();
     if (arguments.size() < 3) {
-        out << "measure_hints <model.onnx> <folder> [use every n-th picture]\n";
+        out << "measure_hints <model.onnx> <folder> [use every n-th picture] [thorough]\n";
         return 1;
     }
     PersonFinder finder(arguments[1].toStdWString(), 4);
     const QDir folder(arguments[2]);
     const int step = std::max(arguments.value(3, "1").toInt(), 1);
+    const bool thorough = arguments.value(4) == QLatin1String("thorough");
     std::vector<Score> scores{{0.2}, {0.3}, {0.4}, {0.5}};
     int pictureCount = 0;
     int personCount = 0;
@@ -104,10 +105,16 @@ int main(int argc, char *argv[])
         const QImage picture = QImage(folder.filePath(names[i])).convertToFormat(QImage::Format_RGB888);
         const std::vector<PictureBox> people =
             peopleIn(folder.filePath(QFileInfo(names[i]).completeBaseName() + ".xml"));
-        const std::vector<Finding> findings = finder.find({.rgb = picture.constBits(),
-                                                           .widthPx = picture.width(),
-                                                           .heightPx = picture.height(),
-                                                           .bytesPerLine = picture.bytesPerLine()});
+        const PictureData data{.rgb = picture.constBits(),
+                               .widthPx = picture.width(),
+                               .heightPx = picture.height(),
+                               .bytesPerLine = picture.bytesPerLine()};
+        std::vector<Finding> findings = finder.find(data);
+        if (thorough) {
+            for (const Finding &finding : finder.find(data, PersonFinder::PictureSize::Full))
+                findings.push_back(finding);
+            findings = withoutRepeats(std::move(findings));
+        }
         for (Score &score : scores)
             count(findings, people, score);
         ++pictureCount;

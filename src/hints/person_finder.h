@@ -33,13 +33,20 @@ public:
     // False when the program was built without ONNX Runtime.
     [[nodiscard]] static bool isAvailable();
 
+    // What the model gets. Half the size is about four times faster. Full size finds smaller people but
+    // may lose others, so a thorough search uses both.
+    enum class PictureSize {
+        Half,
+        Full,
+    };
+
     PersonFinder(const std::filesystem::path &model, int threadCount);
     ~PersonFinder();
 
     [[nodiscard]] const std::string &errorText() const { return m_errorText; } // empty on success
 
     // The surest first, in pixels of the picture. Takes about 0.1 s for each tile.
-    [[nodiscard]] std::vector<Finding> find(const PictureData &picture);
+    [[nodiscard]] std::vector<Finding> find(const PictureData &picture, PictureSize size = PictureSize::Half);
 
 private:
     struct Model;

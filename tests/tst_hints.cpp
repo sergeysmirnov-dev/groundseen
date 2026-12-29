@@ -65,6 +65,7 @@ private slots:
     void keepsTwoPeopleOfOnePictureApart();
     void startsANewPlaceFarAway();
     void surestPlaceComesFirst();
+    void dropsStripsAtTheSeam();
     void measuresAPersonInPixels();
     void judgesTheWholePicture();
     void looksSeldomAtAStillPicture();
@@ -178,6 +179,17 @@ void TestHints::surestPlaceComesFirst()
     const std::vector<HintPlace> places = placesOf({sighting(0, 0, 0, 0.3), sighting(1, 100, 0, 0.8)});
     QCOMPARE(places.size(), 2u);
     QCOMPARE(places.front().best.finding.confidence, 0.8);
+}
+
+void TestHints::dropsStripsAtTheSeam()
+{
+    const PictureBox tile{576, 0, 1344, 768};
+    QVERIFY(isStripAtSeam({576, 200, 608, 700}, tile, 1920, 1080));
+    QVERIFY(isStripAtSeam({700, 740, 900, 768}, tile, 1920, 1080));
+    // The same shapes away from the seam, at the edge of the picture and a person that was cut in half.
+    QVERIFY(!isStripAtSeam({900, 200, 932, 700}, tile, 1920, 1080));
+    QVERIFY(!isStripAtSeam({700, 0, 900, 28}, tile, 1920, 1080));
+    QVERIFY(!isStripAtSeam({576, 200, 596, 260}, tile, 1920, 1080));
 }
 
 void TestHints::measuresAPersonInPixels()

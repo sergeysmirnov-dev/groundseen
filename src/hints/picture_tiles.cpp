@@ -29,17 +29,6 @@ double areaOf(const PictureBox &box)
     return std::max(box.right - box.left, 0.0) * std::max(box.bottom - box.top, 0.0);
 }
 
-// The edge of a tile may cut a person, so a part inside a larger box is a repeat as well. That is
-// why the common area is compared with the smaller box and not with both together.
-bool isSame(const PictureBox &a, const PictureBox &b)
-{
-    const PictureBox common{.left = std::max(a.left, b.left),
-                            .top = std::max(a.top, b.top),
-                            .right = std::min(a.right, b.right),
-                            .bottom = std::min(a.bottom, b.bottom)};
-    return areaOf(common) > 0.5 * std::min(areaOf(a), areaOf(b));
-}
-
 } // namespace
 
 std::vector<PictureBox> tilesOf(int widthPx, int heightPx, int tilePx, int overlapPx)
@@ -54,13 +43,40 @@ std::vector<PictureBox> tilesOf(int widthPx, int heightPx, int tilePx, int overl
     return tiles;
 }
 
+bool isStripAtSeam(const PictureBox &box, const PictureBox &tile, int widthPx, int heightPx)
+{
+    constexpr double thinnestPerson = 4; // times longer than wide
+    const double nearPx = (tile.right - tile.left) / 100;
+    const double width = box.right - box.left;
+    const double height = box.bottom - box.top;
+    if (height > width * thinnestPerson) {
+        return (tile.left > 0 && box.left < tile.left + nearPx)
+            || (tile.right < widthPx && box.right > tile.right - nearPx);
+    }
+    if (width > height * thinnestPerson) {
+        return (tile.top > 0 && box.top < tile.top + nearPx)
+            || (tile.bottom < heightPx && box.bottom > tile.bottom - nearPx);
+    }
+    return false;
+}
+
+bool isSameThing(const PictureBox &a, const PictureBox &b)
+{
+    const PictureBox common{.left = std::max(a.left, b.left),
+                            .top = std::max(a.top, b.top),
+                            .right = std::min(a.right, b.right),
+                            .bottom = std::min(a.bottom, b.bottom)};
+    // Not compared with both boxes together, or a part would not count.
+    return areaOf(common) > 0.5 * std::min(areaOf(a), areaOf(b));
+}
+
 std::vector<Finding> withoutRepeats(std::vector<Finding> findings)
 {
     std::ranges::stable_sort(findings, std::greater{}, &Finding::confidence);
     std::vector<Finding> kept;
     for (const Finding &finding : findings) {
         const bool known = std::ranges::any_of(
-            kept, [&finding](const Finding &other) { return isSame(finding.box, other.box); });
+            kept, [&finding](const Finding &other) { return isSameThing(finding.box, other.box); });
         if (!known && areaOf(finding.box) > 0)
             kept.push_back(finding);
     }
