@@ -47,8 +47,8 @@ It plays the video of a flight next to the map, plans the next flight and compar
   another button makes a short route only over them.
 - **Plan against flight.** Which points were reached, how far the drone was from its route, when it left the fence.
   A route that was sent during a recording can be taken from it.
-- **Terrain.** The heights of the ground are loaded by the program. The coverage check follows hills and valleys, and a route is checked for places
-  that are too close to the ground, and the height limit is counted from the ground below the drone.
+- **Terrain.** The heights of the ground are loaded by the program. The coverage check follows hills and valleys, a route
+  is checked for places that are too close to the ground, and the height limit is counted from the ground below.
 - **Lines, areas and files.** Measure a distance, mark a road and make a route along it, exchange everything drawn on the
   map as GeoJSON or KML.
 - **Replay:** exact seeking, playback up to 20x, damaged logs are read as far as possible.
@@ -68,8 +68,8 @@ It plays the video of a flight next to the map, plans the next flight and compar
 ### What the coverage numbers mean
 
 - The detail is the size of one video pixel on the ground, calculated for every part of the frame separately.
-- Without elevation files the ground is considered flat, at the height of the takeoff point. On slopes the error can be
-  large. With the files the usual error of the ground height is several metres.
+- The usual error of the ground height is several metres, in mountains more. Without the heights the ground is
+  considered flat, as high as the takeoff point, and on slopes the error can be large. The map says which one is used.
 - If the log says when photos were taken, only the photos count. Otherwise the camera is considered on during the whole
   flight.
 - Trees, shadows and motion blur are not known from telemetry, so "filmed" does not mean that everything there can be
