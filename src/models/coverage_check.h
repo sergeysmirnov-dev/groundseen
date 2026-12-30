@@ -50,11 +50,14 @@ class CoverageCheck : public QObject
     Q_PROPERTY(double requiredCmPerPixel READ requiredCmPerPixel WRITE setRequiredCmPerPixel NOTIFY
                    requiredCmPerPixelChanged)
 
-    // Folder with .hgt files. Without them the ground is considered flat.
+    // Folder with .hgt files, or MapOptions::elevationSource. Without heights the ground is considered flat.
     Q_PROPERTY(QString elevationFolder READ elevationFolder WRITE setElevationFolder NOTIFY elevationFolderChanged)
     Q_PROPERTY(bool groundKnown READ isGroundKnown NOTIFY groundChanged)
     // The file that the folder should have for this flight, but has not.
     Q_PROPERTY(QString missingElevationFile READ missingElevationFile NOTIFY groundChanged)
+    // The heights come from the internet, or could not be loaded.
+    Q_PROPERTY(bool groundLoading READ isGroundLoading NOTIFY groundChanged)
+    Q_PROPERTY(bool groundNotLoaded READ isGroundNotLoaded NOTIFY groundChanged)
 
     // What the log knows about the camera.
     Q_PROPERTY(bool anglesInLog READ anglesInLog NOTIFY flightChanged)
@@ -134,6 +137,8 @@ public:
     void setElevationFolder(const QString &folder);
     bool isGroundKnown() const { return !m_ground->isFlat(); }
     QString missingElevationFile() const { return m_missingElevationFile; }
+    bool isGroundLoading() const { return m_groundLoading; }
+    bool isGroundNotLoaded() const { return m_groundNotLoaded; }
 
     bool anglesInLog() const;
     bool isHeadingCourse() const;
@@ -264,6 +269,8 @@ private:
     GroundReader m_groundReader;
     std::shared_ptr<const groundseen::Ground> m_ground; // shared with the worker thread too
     QString m_missingElevationFile;
+    bool m_groundLoading = false;
+    bool m_groundNotLoaded = false;
     // The last position when the ground around the track was read.
     std::optional<QGeoCoordinate> m_groundReadAt;
     bool m_groundPending = false; // the result would be wrong without it

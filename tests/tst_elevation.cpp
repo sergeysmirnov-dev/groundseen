@@ -37,6 +37,7 @@ class TestElevation : public QObject
     Q_OBJECT
 
 private slots:
+    void readsTheColorsOfAPicture();
     void fileIsNamedAfterItsCorner();
     void rowsGoFromNorthToSouth();
     void heightBetweenPointsIsCalculated();
@@ -121,6 +122,21 @@ void TestElevation::groundGoesOnBeyondItsEdge()
     const Ground ground({100, 200}, 10, 3, {0, 10, 20, 40, 50, 60});
     QCOMPARE(ground.heightM({-1000, -1000}), 0.0);
     QCOMPARE(ground.heightM({1000, 1000}), 60.0);
+}
+
+void TestElevation::readsTheColorsOfAPicture()
+{
+    QCOMPARE(heightOfColorM(128, 0, 0), 0);
+    QCOMPARE(heightOfColorM(130, 122, 128), 634.5);
+    QCOMPARE(heightOfColorM(127, 246, 0), -10);
+
+    // Checked with the squares of a usual web map: Canberra is in 12/3745/2478.
+    const MapPoint canberra = heightPointOf({-35.3633, 149.1652});
+    QCOMPARE(int(canberra.column) / kHeightPictureSide, 3745);
+    QCOMPARE(int(canberra.row) / kHeightPictureSide, 2478);
+    const MapPoint middle = heightPointOf({0, 0});
+    QCOMPARE(middle.column, 2048 * 256.0);
+    QVERIFY(std::abs(middle.row - 2048 * 256) < 1e-6);
 }
 
 QTEST_APPLESS_MAIN(TestElevation)

@@ -26,8 +26,28 @@ constexpr double kStepM = 30; // like the finer kind of files
 // A camera can see this far beyond the track.
 constexpr double kMarginM = 2'000;
 constexpr double kMaxPoints = 2e6;
+// Each has about 0.1 MB. This is an area of about 50 x 50 km.
+constexpr int kMostPictures = 64;
 
-class ElevationFolder
+class HeightSource
+{
+public:
+    virtual ~HeightSource() = default;
+    // Above the sea. Empty when nobody knows.
+    virtual std::optional<double> heightM(const GeoPoint &place) = 0;
+};
+
+class PictureSource : public HeightSource
+{
+public:
+    std::optional<double> heightM(const GeoPoint &place) override { return m_pictures.heightM(place); }
+    QList<QPoint> missing() const { return m_pictures.missing(); }
+
+private:
+    HeightPictures m_pictures;
+};
+
+class ElevationFolder : public HeightSource
 {
 public:
     explicit ElevationFolder(const QString &path) : m_folder(path) {}
@@ -50,7 +70,7 @@ public:
         return tile ? &*tile : nullptr;
     }
 
-    std::optional<double> heightM(const GeoPoint &place)
+    std::optional<double> heightM(const GeoPoint &place) override
     {
         const ElevationTile *tile = tileAt(place);
         return tile ? tile->heightM(place) : std::nullopt;
@@ -92,8 +112,12 @@ GroundResult readGround(const GroundRequest &request)
     const int rows = int(std::ceil(lengthM / stepM)) + 1;
 
     ElevationFolder folder(request.folder);
+    PictureSource pictures;
+    const bool fromInternet = request.folder == GroundRequest::fromInternet;
+    HeightSource &source = fromInternet ? static_cast<HeightSource &>(pictures) : folder;
     const double homeM =
-        request.takeoff ? folder.heightM(*request.takeoff).value_or(request.homeAboveSeaM) : request.homeAboveSeaM;
+        request.takeoff ? source.heightM(*request.takeoff).value_or(request.homeAboveSeaM) : request.homeAboveSeaM;
+    bool complete = true;
     std::vector<float> heights;
     heights.reserve(std::size_t(columns) * std::size_t(rows));
     for (int row = 0; row < rows; ++row) {
@@ -103,30 +127,62 @@ GroundResult readGround(const GroundRequest &request)
             const bool isNeeded = point.eastM >= request.southWest.eastM - stepM
                 && point.eastM <= request.northEast.eastM + stepM && point.northM >= request.southWest.northM - stepM
                 && point.northM <= request.northEast.northM + stepM;
-            if (isNeeded && !folder.tileAt(place)) {
+            if (isNeeded && !fromInternet && !folder.tileAt(place)) {
                 result.missingFile = QString::fromStdString(elevationFileName(squareOf(place)));
                 return result;
             }
-            const std::optional<double> heightM = folder.heightM(place);
+            const std::optional<double> heightM = source.heightM(place);
+            complete = complete && (heightM || !isNeeded || !fromInternet);
             heights.push_back(heightM ? float(*heightM - homeM) : std::numeric_limits<float>::quiet_NaN());
         }
     }
+    result.missingPictures = pictures.missing();
     fillHoles(heights);
-    if (!std::isnan(heights.front()))
+    if (complete && !std::isnan(heights.front()))
         result.ground = std::make_shared<const Ground>(southWest, stepM, columns, std::move(heights));
     return result;
 }
 
+const QString GroundRequest::fromInternet = QStringLiteral("internet");
+
+GroundReader::GroundReader(QObject *parent) : QObject(parent)
+{
+    // What did not come this time is not asked for again.
+    connect(&m_download, &HeightDownload::finished, this, [this] { read(false); });
+}
+
 void GroundReader::request(const GroundRequest &request)
 {
+    cancel();
+    m_request = request;
+    read(true);
+}
+
+void GroundReader::cancel()
+{
+    ++m_lastRequest;
+    m_download.cancel();
+}
+
+void GroundReader::read(bool mayLoad)
+{
     auto promise = std::make_shared<QPromise<GroundResult>>();
-    promise->future().then(this, [this, number = ++m_lastRequest](QFuture<GroundResult> result) {
+    promise->future().then(this, [this, mayLoad, number = ++m_lastRequest](QFuture<GroundResult> result) {
         if (number == m_lastRequest)
-            emit finished(result.takeResult());
+            take(result.takeResult(), mayLoad);
     });
-    QThreadPool::globalInstance()->start([promise, request] {
+    QThreadPool::globalInstance()->start([promise, request = m_request] {
         promise->start();
         promise->addResult(readGround(request));
         promise->finish();
     });
+}
+
+void GroundReader::take(GroundResult result, bool mayLoad)
+{
+    result.loading = mayLoad && !result.missingPictures.isEmpty() && result.missingPictures.size() <= kMostPictures;
+    if (result.loading)
+        m_download.load(result.missingPictures);
+    result.notLoaded = !result.loading && !result.missingPictures.isEmpty() && result.ground->isFlat();
+    emit finished(result);
 }

@@ -510,6 +510,8 @@ void CoverageCheck::resetGround()
     m_groundPending = false;
     m_ground = std::make_shared<const Ground>();
     m_missingElevationFile.clear();
+    m_groundLoading = false;
+    m_groundNotLoaded = false;
     emit groundChanged();
     if (!m_elevationFolder.isEmpty() && vehicle() && !vehicle()->positions.samples().empty()) {
         m_groundPending = true;
@@ -544,8 +546,12 @@ void CoverageCheck::requestGround()
 
 void CoverageCheck::takeGround(const GroundResult &result)
 {
-    m_ground = result.ground;
+    // A drone that flies on needs more ground. Until it comes, the old one is better than none.
+    if (m_ground->isFlat() || !result.ground->isFlat())
+        m_ground = result.ground;
     m_missingElevationFile = result.missingFile;
+    m_groundLoading = result.loading;
+    m_groundNotLoaded = result.notLoaded;
     m_groundPending = false;
     emit groundChanged();
     requestUpdate();

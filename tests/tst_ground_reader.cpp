@@ -1,14 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "core/elevation.h"
 #include "elevation_file.h"
 #include "models/ground_reader.h"
 
+#include <QDir>
+#include <QImage>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 
 #include <cmath>
+#include <numbers>
 
 using namespace groundseen;
 
@@ -39,6 +45,7 @@ class TestGroundReader : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
     void heightsAreCountedFromTheTakeoffPoint();
     void heightAboveTheSeaReplacesAnUnknownTakeoffPoint();
     void missingFileIsNamed();
@@ -46,6 +53,8 @@ private slots:
     void flightOverTwoFilesNeedsBoth();
     void holesAreFilledFromTheirNeighbours();
     void onlyTheLastRequestIsAnswered();
+    void picturesAreLoadedOnce();
+    void failedLoadingIsReported();
 };
 
 void TestGroundReader::heightsAreCountedFromTheTakeoffPoint()
@@ -137,6 +146,79 @@ void TestGroundReader::onlyTheLastRequestIsAnswered()
     QTRY_COMPARE(flat.size(), 1);
     QTest::qWait(50);
     QCOMPARE(flat, QList<bool>{false});
+}
+
+namespace {
+
+// All pictures around home, as the server would have them.
+void writePictures(const QString &folder)
+{
+    const MapPoint home = heightPointOf(kHome);
+    const int column = int(home.column) / kHeightPictureSide;
+    const int row = int(home.row) / kHeightPictureSide;
+    for (int x = column - 1; x <= column + 1; ++x) {
+        for (int y = row - 1; y <= row + 1; ++y) {
+            QImage picture(kHeightPictureSide, kHeightPictureSide, QImage::Format_RGB888);
+            for (int i = 0; i < kHeightPictureSide; ++i) {
+                // 200 m at home and a metre more with every point to the north.
+                const double heightM = 200 + home.row - (y * kHeightPictureSide + i) + 32'768;
+                const QColor color(int(heightM) / 256, int(heightM) % 256, int((heightM - std::floor(heightM)) * 256));
+                for (int k = 0; k < kHeightPictureSide; ++k)
+                    picture.setPixelColor(k, i, color);
+            }
+            QDir().mkpath(QStringLiteral("%1/%2").arg(folder).arg(x));
+            picture.save(QStringLiteral("%1/%2/%3.png").arg(folder).arg(x).arg(y));
+        }
+    }
+}
+
+} // namespace
+
+void TestGroundReader::picturesAreLoadedOnce()
+{
+    QDir(HeightPictures::folder()).removeRecursively();
+    QTemporaryDir server;
+    writePictures(server.path());
+    HeightDownload::address = QUrl::fromLocalFile(server.path()).toString() + QStringLiteral("/%2/%3.png?%1");
+
+    QList<GroundResult> results;
+    GroundReader reader;
+    connect(&reader, &GroundReader::finished, this, [&results](const GroundResult &result) { results.append(result); });
+    reader.request(requestAt(GroundRequest::fromInternet));
+    QTRY_COMPARE(results.size(), 2);
+    QVERIFY(results[0].loading);
+    QVERIFY(results[0].ground->isFlat());
+    QVERIFY(!results[1].loading);
+    QVERIFY(!results[1].notLoaded);
+    const Ground &ground = *results[1].ground;
+    QVERIFY(std::abs(ground.heightM({0, 0})) < 0.5);
+    // A point of the map is 27.3 m here.
+    const double pointM = 40'075'017 * std::cos(kHome.latitudeDeg * std::numbers::pi / 180) / (256 * 4096);
+    QVERIFY(std::abs(ground.heightM({200, 1000}) - 1000 / pointM) < 1);
+    QVERIFY(std::abs(ground.heightM({-1500, -1000}) + 1000 / pointM) < 1);
+
+    // Everything is there now, also without the server.
+    HeightDownload::address = QStringLiteral("file:///nothing/%1/%2/%3");
+    reader.request(requestAt(GroundRequest::fromInternet));
+    QTRY_COMPARE(results.size(), 3);
+    QVERIFY(!results[2].loading);
+    QVERIFY(!results[2].ground->isFlat());
+}
+
+void TestGroundReader::failedLoadingIsReported()
+{
+    QDir(HeightPictures::folder()).removeRecursively();
+    HeightDownload::address = QStringLiteral("file:///nothing/%1/%2/%3");
+    QList<GroundResult> results;
+    GroundReader reader;
+    connect(&reader, &GroundReader::finished, this, [&results](const GroundResult &result) { results.append(result); });
+    reader.request(requestAt(GroundRequest::fromInternet));
+    QTRY_COMPARE(results.size(), 2);
+    QVERIFY(results[0].loading);
+    QVERIFY(results[1].notLoaded);
+    QVERIFY(results[1].ground->isFlat());
+    QTest::qWait(100);
+    QCOMPARE(results.size(), 2); // it does not try again and again
 }
 
 QTEST_GUILESS_MAIN(TestGroundReader)

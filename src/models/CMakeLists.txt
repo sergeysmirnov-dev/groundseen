@@ -35,6 +35,8 @@ qt_add_qml_module(groundseen_models
         geo_file.h
         ground_reader.cpp
         ground_reader.h
+        height_pictures.cpp
+        height_pictures.h
         hint_items.h
         hint_search.cpp
         hint_search.h
@@ -76,6 +78,6 @@ target_include_directories(groundseen_models
 )
 target_link_libraries(groundseen_models
     PUBLIC groundseen_analysis groundseen_core groundseen_coverage groundseen_hints groundseen_klv groundseen_mavlink groundseen_sources
-        groundseen_video Qt6::Gui Qt6::Positioning Qt6::Qml
+        groundseen_video Qt6::Gui Qt6::Network Qt6::Positioning Qt6::Qml
     PRIVATE groundseen_warnings
 )

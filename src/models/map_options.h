@@ -38,6 +38,10 @@ class MapOptions : public QObject
 
     // Folder with .hgt files, the heights of the ground. Empty for flat ground.
     Q_PROPERTY(QString elevationFolder MEMBER m_elevationFolder NOTIFY elevationFolderChanged)
+    // Without a folder the program may get the heights by itself.
+    Q_PROPERTY(bool heightsFromInternet MEMBER m_heightsFromInternet NOTIFY elevationFolderChanged)
+    // What to use now, for those who need the heights.
+    Q_PROPERTY(QString elevationSource READ elevationSource NOTIFY elevationFolderChanged)
 
     // A folder often has fewer zoom levels than a server.
     Q_PROPERTY(int maximumZoom READ maximumZoom NOTIFY tileUrlChanged)
@@ -55,6 +59,7 @@ public:
     Q_INVOKABLE static QString elevationPathOf(const QUrl &folder);
 
     int maximumZoom() const;
+    QString elevationSource() const;
 
 signals:
     void trackVisibleChanged();
@@ -89,4 +94,5 @@ private:
     QString m_tileUrl;
     QString m_attribution;
     QString m_elevationFolder;
+    bool m_heightsFromInternet = false;
 };

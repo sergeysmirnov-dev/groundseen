@@ -44,4 +44,22 @@ private:
     std::vector<std::int16_t> m_heightsM;
 };
 
+// The other known form of heights are the squares of a web map, as pictures: the color of a point is its
+// height. One zoom is enough, about 27 m between points in the middle of Europe.
+inline constexpr int kHeightPictureZoom = 12;
+inline constexpr int kHeightPictureSide = 256;
+
+// On the whole web map of this zoom, counted in points from the north-western corner.
+struct MapPoint {
+    double column = 0;
+    double row = 0;
+};
+[[nodiscard]] MapPoint heightPointOf(const GeoPoint &place);
+
+// The "terrarium" encoding of the heights.
+[[nodiscard]] constexpr double heightOfColorM(int red, int green, int blue)
+{
+    return red * 256.0 + green + blue / 256.0 - 32'768;
+}
+
 } // namespace groundseen

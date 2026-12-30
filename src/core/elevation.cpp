@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <numbers>
 
 namespace groundseen {
 
@@ -67,6 +68,16 @@ std::optional<double> ElevationTile::heightM(const GeoPoint &place) const
         return std::nullopt;
     return std::lerp(std::lerp(double(corners[0]), double(corners[1]), east),
                      std::lerp(double(corners[2]), double(corners[3]), east), south);
+}
+
+MapPoint heightPointOf(const GeoPoint &place)
+{
+    constexpr double side = double(kHeightPictureSide) * (1 << kHeightPictureZoom);
+    const double latitude = place.latitudeDeg * std::numbers::pi / 180;
+    // A height belongs to the north-western corner of its point, not to the middle: measured against
+    // the Copernicus heights.
+    return {.column = (place.longitudeDeg + 180) / 360 * side,
+            .row = (1 - std::asinh(std::tan(latitude)) / std::numbers::pi) / 2 * side};
 }
 
 } // namespace groundseen

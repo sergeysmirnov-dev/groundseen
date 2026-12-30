@@ -457,7 +457,7 @@ private:
         }
         drawParagraph(conditions);
         drawParagraph((coverage.groundKnown
-                           ? tr("Calculated from telemetry with ground heights from elevation files.")
+                           ? tr("Calculated from telemetry with the heights of the ground.")
                            : tr("Calculated from telemetry for flat ground: on slopes the error can be large."))
                       + QLatin1Char(' ')
                       + tr("Trees, shadows and blur are not known."));

@@ -3,6 +3,8 @@
 
 #include "models/map_options.h"
 
+#include "models/ground_reader.h"
+
 #include <QDir>
 
 #include <algorithm>
@@ -84,4 +86,9 @@ int MapOptions::maximumZoom() const
     const QString folder = folderOf(m_tileUrl);
     const QList<int> zooms = folder.isEmpty() ? QList<int>() : numbersIn(QDir(folder));
     return zooms.isEmpty() ? kServerMaximumZoom : zooms.last();
+}
+
+QString MapOptions::elevationSource() const
+{
+    return m_elevationFolder.isEmpty() && m_heightsFromInternet ? GroundRequest::fromInternet : m_elevationFolder;
 }

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "models/ground_reader.h"
 #include "models/map_options.h"
 #include "models/track_colors.h"
 
@@ -19,6 +20,7 @@ private slots:
     void trackIsColored();
     void trackComesInShortPieces();
     void elevationFolderNeedsElevationFiles();
+    void folderIsUsedInsteadOfTheInternet();
 };
 
 void TestMapOptions::tileUrlIsChecked_data()
@@ -122,6 +124,18 @@ void TestMapOptions::elevationFolderNeedsElevationFiles()
     QFile file(folder.filePath(QStringLiteral("N44E020.hgt")));
     QVERIFY(file.open(QIODevice::WriteOnly));
     QCOMPARE(MapOptions::elevationPathOf(url), folder.path());
+}
+
+void TestMapOptions::folderIsUsedInsteadOfTheInternet()
+{
+    MapOptions options;
+    QCOMPARE(options.elevationSource(), QString());
+    options.setProperty("heightsFromInternet", true);
+    QCOMPARE(options.elevationSource(), GroundRequest::fromInternet);
+    options.setProperty("elevationFolder", "D:/heights");
+    QCOMPARE(options.elevationSource(), "D:/heights");
+    options.setProperty("elevationFolder", "");
+    QCOMPARE(options.elevationSource(), GroundRequest::fromInternet);
 }
 
 QTEST_GUILESS_MAIN(TestMapOptions)

@@ -13,7 +13,7 @@
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
-// Height of the planned route above the ground, from elevation files.
+// Height of the planned route above the ground.
 class RouteHeights : public QObject
 {
     Q_OBJECT
@@ -26,6 +26,8 @@ class RouteHeights : public QObject
     Q_PROPERTY(bool known READ isKnown NOTIFY changed)
     // The file that the folder should have for this route, but has not.
     Q_PROPERTY(QString missingFile READ missingFile NOTIFY changed)
+    // The heights could not be loaded from the internet.
+    Q_PROPERTY(bool notLoaded READ isNotLoaded NOTIFY changed)
     // A live drone shows where it took off. Otherwise it is assumed to be the first point.
     Q_PROPERTY(bool takeoffKnown READ isTakeoffKnown NOTIFY changed)
     // Above the ground, one for every point of the route.
@@ -50,6 +52,7 @@ public:
 
     bool isKnown() const { return m_clearance.has_value(); }
     QString missingFile() const { return m_missingFile; }
+    bool isNotLoaded() const { return m_ground.notLoaded; }
     bool isTakeoffKnown() const { return m_takeoff.has_value(); }
     QList<double> pointsM() const;
     double lowestM() const { return m_clearance ? m_clearance->lowest.heightM : 0; }
