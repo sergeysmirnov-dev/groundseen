@@ -372,7 +372,7 @@ FocusScope {
 
         flight: root.flight
         plan: root.plan
-        elevationFolder: root.mapOptions.elevationFolder
+        elevationFolder: root.mapOptions.elevationSource
     }
 
     PlanDialog {
@@ -755,7 +755,10 @@ FocusScope {
                             wrapMode: Text.Wrap
                             visible: root.coverage.available
                             padding: 4
-                            text: root.coverage.groundKnown ? qsTr("Ground heights from files, usually exact to several metres")
+                            text: root.coverage.groundKnown ? qsTr("Ground heights are usually exact to several metres")
+                                : root.coverage.groundLoading ? qsTr("Loading the ground heights…")
+                                : root.coverage.groundNotLoaded
+                                  ? qsTr("Flat ground assumed: the ground heights could not be loaded")
                                 : root.coverage.missingElevationFile !== ""
                                   ? qsTr("Flat ground assumed: the folder has no file %1").arg(root.coverage.missingElevationFile)
                                 : qsTr("Flat ground assumed: on slopes the error can be large")

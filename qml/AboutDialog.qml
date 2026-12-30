@@ -64,6 +64,11 @@ Dialog {
             color: Theme.textMuted
         }
         Paragraph {
+            text: qsTr("Ground heights: %1. Europe: produced using Copernicus data and information funded by the European Union, EU-DEM layers. Other places: U.S. Geological Survey (SRTM, 3DEP, GMTED2010) and national sources.")
+                    .arg(root.link("https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Terrain Tiles"))
+            color: Theme.textMuted
+        }
+        Paragraph {
             text: qsTr("Video is decoded by %1 (LGPL 2.1 or later). People are searched with %2 (MIT) and the model %3 (Apache 2.0).")
                     .arg(root.link("https://ffmpeg.org", "FFmpeg"))
                     .arg(root.link("https://onnxruntime.ai", "ONNX Runtime"))

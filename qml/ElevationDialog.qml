@@ -47,11 +47,21 @@ Dialog {
 
         Label {
             objectName: "elevationState"
-            text: root.options.elevationFolder === ""
-                  ? qsTr("No folder is chosen: the ground is considered flat, as high as the takeoff point.")
-                  : root.options.elevationFolder
+            text: root.options.elevationFolder !== "" ? root.options.elevationFolder
+                : root.options.heightsFromInternet ? qsTr("The heights are loaded for the area of each flight and kept.")
+                : qsTr("The ground is considered flat, as high as the takeoff point. On slopes the filmed area is wrong then.")
             wrapMode: Text.Wrap
             Layout.fillWidth: true
+        }
+        CheckBox {
+            id: internetBox
+
+            objectName: "heightsFromInternetBox"
+            visible: root.options.elevationFolder === ""
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Load from the internet")
+            checked: root.options.heightsFromInternet
+            onToggled: root.options.heightsFromInternet = checked
         }
         RowLayout {
             spacing: Theme.spacing
@@ -78,12 +88,20 @@ Dialog {
             Layout.fillWidth: true
         }
         Note {
-            text: qsTr("The files have the names of their places, for example N44E020.hgt, and the format of the SRTM "
-                       + "mission. The program downloads nothing by itself.")
+            visible: internetBox.visible
+            text: qsTr("About 0.1 MB for 7 x 7 km. The server sees which squares are asked for, the same as with the map. "
+                       + "Source: %1.").arg("<a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a>")
+            textFormat: Text.StyledText
+            linkColor: Theme.accent
+            onLinkActivated: link => Qt.openUrlExternally(link)
+        }
+        Note {
+            text: qsTr("For work without internet choose a folder. The files have the names of their places, for example "
+                       + "N44E020.hgt, and the format of the SRTM mission.")
         }
         Note {
             text: qsTr("The heights are those of the ground or of dense forest and roofs, usually exact to several "
-                       + "metres. They do not replace a look at the place before a flight.")
+                       + "metres and worse in mountains. They do not replace a look at the place before a flight.")
         }
     }
 

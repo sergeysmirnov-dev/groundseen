@@ -34,7 +34,7 @@ Window {
         id: coverageCheck
 
         notes: flightNotes
-        elevationFolder: mapLook.elevationFolder
+        elevationFolder: mapLook.elevationSource
     }
 
     FlightPlan {
@@ -57,6 +57,8 @@ Window {
 
     MapOptions {
         id: mapLook
+
+        heightsFromInternet: true
     }
 
     Settings {
@@ -78,6 +80,7 @@ Window {
         property alias mapTileUrl: mapLook.tileUrl
         property alias mapAttribution: mapLook.attribution
         property alias elevationFolder: mapLook.elevationFolder
+        property alias heightsFromInternet: mapLook.heightsFromInternet
         property alias peopleModel: reviewScreen.peopleModel
         property alias leastHintPercent: reviewScreen.leastHintPercent
     }

@@ -28,6 +28,10 @@
         <translation>Использует %1 под LGPLv3 и %2 под лицензией MIT. Данные карты © %3.</translation>
     </message>
     <message>
+        <source>Ground heights: %1. Europe: produced using Copernicus data and information funded by the European Union, EU-DEM layers. Other places: U.S. Geological Survey (SRTM, 3DEP, GMTED2010) and national sources.</source>
+        <translation>Рельеф: %1. Европа: создано с использованием данных и информации Copernicus при финансировании Европейского союза, слои EU-DEM. Другие места: Геологическая служба США (SRTM, 3DEP, GMTED2010) и национальные источники.</translation>
+    </message>
+    <message>
         <source>Video is decoded by %1 (LGPL 2.1 or later). People are searched with %2 (MIT) and the model %3 (Apache 2.0).</source>
         <translation>Видео читает %1 (LGPL 2.1 или новее). Людей ищут %2 (MIT) и модель %3 (Apache 2.0).</translation>
     </message>
@@ -508,8 +512,28 @@
         <translation>Папка с файлами .hgt</translation>
     </message>
     <message>
-        <source>No folder is chosen: the ground is considered flat, as high as the takeoff point.</source>
-        <translation>Папка не выбрана: земля считается ровной, на высоте точки взлёта.</translation>
+        <source>The heights are loaded for the area of each flight and kept.</source>
+        <translation>Высоты загружаются для района каждого полёта и сохраняются.</translation>
+    </message>
+    <message>
+        <source>The ground is considered flat, as high as the takeoff point. On slopes the filmed area is wrong then.</source>
+        <translation>Земля считается плоской, на высоте точки взлёта. На склонах снятая площадь тогда считается неверно.</translation>
+    </message>
+    <message>
+        <source>Load from the internet</source>
+        <translation>Загружать из интернета</translation>
+    </message>
+    <message>
+        <source>About 0.1 MB for 7 x 7 km. The server sees which squares are asked for, the same as with the map. Source: %1.</source>
+        <translation>Около 0,1 МБ на 7 x 7 км. Сервер видит, какие квадраты запрошены, как и у карты. Источник: %1.</translation>
+    </message>
+    <message>
+        <source>For work without internet choose a folder. The files have the names of their places, for example N44E020.hgt, and the format of the SRTM mission.</source>
+        <translation>Для работы без интернета выберите папку. Имена файлов соответствуют месту, например N44E020.hgt, формат как у миссии SRTM.</translation>
+    </message>
+    <message>
+        <source>The heights are those of the ground or of dense forest and roofs, usually exact to several metres and worse in mountains. They do not replace a look at the place before a flight.</source>
+        <translation>Это высота земли, а в густом лесу и на застройке высота крон и крыш. Обычная точность несколько метров, в горах хуже. Осмотр места перед полётом они не заменяют.</translation>
     </message>
     <message>
         <source>Choose a folder…</source>
@@ -518,14 +542,6 @@
     <message>
         <source>Do not use</source>
         <translation>Не использовать</translation>
-    </message>
-    <message>
-        <source>The files have the names of their places, for example N44E020.hgt, and the format of the SRTM mission. The program downloads nothing by itself.</source>
-        <translation>Файлы называются по своему месту, например N44E020.hgt, формат как у съёмки SRTM. Сама программа ничего не скачивает.</translation>
-    </message>
-    <message>
-        <source>The heights are those of the ground or of dense forest and roofs, usually exact to several metres. They do not replace a look at the place before a flight.</source>
-        <translation>Это высота земли, а в густом лесу и на застройке высота крон и крыш. Обычная точность несколько метров. Осмотр места перед полётом они не заменяют.</translation>
     </message>
     <message>
         <source>Close</source>
@@ -880,8 +896,8 @@
         <translation>Без угла камеры: %1 с, они не учтены.</translation>
     </message>
     <message>
-        <source>Calculated from telemetry with ground heights from elevation files.</source>
-        <translation>Рассчитано по телеметрии с высотой земли из файлов рельефа.</translation>
+        <source>Calculated from telemetry with the heights of the ground.</source>
+        <translation>Рассчитано по телеметрии с учётом рельефа.</translation>
     </message>
     <message>
         <source>Calculated from telemetry for flat ground: on slopes the error can be large.</source>
@@ -1968,6 +1984,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Высота над землёй не проверена: в папке нет файла %1.</translation>
     </message>
     <message>
+        <source>The height above the ground is not checked: the ground heights could not be loaded.</source>
+        <translation>Высота над землёй не проверена: рельеф не удалось загрузить.</translation>
+    </message>
+    <message>
         <source>Above the ground: from %1 to %2 m.</source>
         <translation>Над землёй: от %1 до %2 м.</translation>
     </message>
@@ -2245,8 +2265,16 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Ошибка GPS, оценка приёмника</translation>
     </message>
     <message>
-        <source>Ground heights from files, usually exact to several metres</source>
-        <translation>Рельеф из файлов, обычная точность несколько метров</translation>
+        <source>Ground heights are usually exact to several metres</source>
+        <translation>Точность рельефа обычно несколько метров</translation>
+    </message>
+    <message>
+        <source>Loading the ground heights…</source>
+        <translation>Рельеф загружается…</translation>
+    </message>
+    <message>
+        <source>Flat ground assumed: the ground heights could not be loaded</source>
+        <translation>Земля считается плоской: рельеф не удалось загрузить</translation>
     </message>
     <message>
         <source>Flat ground assumed: the folder has no file %1</source>

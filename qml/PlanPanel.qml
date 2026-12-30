@@ -281,6 +281,8 @@ ScrollView {
                 visible: text !== ""
                 text: root.heights.missingFile !== ""
                       ? qsTr("The height above the ground is not checked: the folder has no file %1.").arg(root.heights.missingFile)
+                      : root.heights.notLoaded
+                      ? qsTr("The height above the ground is not checked: the ground heights could not be loaded.")
                       : !root.heights.known ? ""
                       : (root.heights.takeoffKnown ? qsTr("Above the ground: from %1 to %2 m.")
                                                    : qsTr("Above the ground: from %1 to %2 m, if the drone takes off at point 1."))

@@ -1243,6 +1243,29 @@ Item {
             tryVerify(() => !box.visible)
         }
 
+        function test_groundHeightsFromTheInternet() {
+            openMapPanel()
+            const overlay = screen.Overlay.overlay
+            mouseClick(findChild(overlay, "elevationButton"))
+            tryVerify(() => findChild(overlay, "heightsFromInternetBox") !== null)
+            const box = findChild(overlay, "heightsFromInternetBox")
+            waitUntilArranged(box)
+            verify(!box.checked)
+            const flat = findChild(overlay, "elevationState").text
+            mouseClick(box)
+            verify(options.heightsFromInternet)
+            verify(findChild(overlay, "elevationState").text !== flat)
+
+            // A chosen folder comes first.
+            options.elevationFolder = "D:/heights"
+            verify(!box.visible)
+            compare(options.elevationSource, "D:/heights")
+            mouseClick(findChild(overlay, "flatGroundButton"))
+            verify(box.checked)
+            mouseClick(box)
+            compare(options.elevationSource, "")
+        }
+
         function test_mapServer() {
             openMapPanel()
             const overlay = screen.Overlay.overlay
