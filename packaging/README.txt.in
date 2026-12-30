@@ -7,7 +7,7 @@ Example:  open survey_flight.tlog, a simulated flight. On the Coverage tab
 Language: the menu button in the top right corner, English or Russian.
 
 The program is not signed, so Windows may show a warning at the first start.
-The map needs an internet connection; everything else works without it.
+The map and the ground heights need an internet connection; everything else works without it.
 
 Demo project, civil use only. Not tested with a real aircraft. If you connect
 one, you do so at your own risk: the author is not liable for crashes, damage

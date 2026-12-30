@@ -47,7 +47,7 @@ It plays the video of a flight next to the map, plans the next flight and compar
   another button makes a short route only over them.
 - **Plan against flight.** Which points were reached, how far the drone was from its route, when it left the fence.
   A route that was sent during a recording can be taken from it.
-- **Terrain.** With elevation files the coverage check follows hills and valleys, and a route is checked for places
+- **Terrain.** The heights of the ground are loaded by the program. The coverage check follows hills and valleys, and a route is checked for places
   that are too close to the ground.
 - **Lines, areas and files.** Measure a distance, mark a road and make a route along it, exchange everything drawn on the
   map as GeoJSON or KML.
@@ -131,9 +131,12 @@ python tools/flight_sim.py --udp 127.0.0.1:14550   # the test flight in real tim
 QGIS makes such a folder with the tool "Generate XYZ tiles (Directory)". It also works for your own aerial photos.
 Please do not download large areas from the OpenStreetMap server: its rules forbid that.
 
-**Terrain.** In *Map…*, *Ground heights…* choose a folder with elevation files in the format of the SRTM mission, one
-file for each degree, for example `N44E020.hgt`. Such files are published by several projects; mind their licenses. The
-program does not download them.
+**Terrain.** The heights for the area of a flight are loaded once from [Terrain
+Tiles](https://registry.opendata.aws/terrain-tiles/), about 0.1 MB for 7 x 7 km, and kept. On flat land they
+change little. In a test over hills about 50 m high, flights at 60 m that seemed to film everything really filmed 90% on
+average, and an object seen at 45° was placed 11 m away from its real position. For work without internet choose a folder with files in the
+format of the SRTM mission in *Map…*, *Ground heights…*: one for each degree, for example `N44E020.hgt`. The loading can
+be switched off there too.
 
 ## Goals
 
@@ -141,8 +144,8 @@ program does not download them.
 - **Events in plain words.** Lost GPS, low battery or a broken link is listed with its measured effect.
   Selecting an event moves the map and instruments to that moment.
 - **Honest estimates.** The limits of a calculation are shown next to its result.
-- **Local data.** Flight logs, sites and markers stay on the user's computer. Only map tiles are requested
-  from a server.
+- **Local data.** Flight logs, sites and markers stay on the user's computer. Only map tiles and ground
+  heights are requested from a server, and it sees the area of the flight. Both can come from a folder instead.
 
 The design and the reasons behind it are described in [docs/architecture.md](docs/architecture.md).
 

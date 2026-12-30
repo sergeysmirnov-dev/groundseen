@@ -257,14 +257,18 @@ The calculation runs on a worker thread. If the settings change meanwhile, the o
 
 ### Ground heights
 
-Without elevation files the ground is flat, as high as the takeoff point. With them a grid of heights with a step of
+Without heights the ground is flat, as high as the takeoff point. With them a grid of heights with a step of
 30 m is prepared once for the area of the flight and 2 km around it, in a worker thread. The calculation reads only this
-grid and knows nothing about files.
+grid and does not know where the heights come from: a folder with `.hgt` files or squares of a web map in which the color
+of a point is its height. The reader names the squares that are missing, they are loaded, and it reads again. Until then,
+and without internet, the ground is flat and the map says so.
 
-- The height is always the difference to the ground at the takeoff point, both taken from the same file. So it does not
-  matter how high the drone thinks it is above the sea, and a constant error of the file disappears.
+- The height is always the difference to the ground at the takeoff point, both taken from the same source. So it does not
+  matter how high the drone thinks it is above the sea, and a constant error of the source disappears.
 - For every place the straight line to the camera is followed. If a hill rises above it, the place was not seen. The
-  line may touch the ground by up to 5 m, because the files are not more exact than that.
+  line may touch the ground by up to 5 m, because the heights are not more exact than that.
+- The color of a point of a square belongs to its north-western corner, not to its middle. This was found by
+  moving a square against two other sources of heights. Half a point is 14 m on the ground.
 - If the file for the flight is missing, the ground stays flat and the map names the file. A missing file next to the
   flight only means that the height at the border goes on.
 
