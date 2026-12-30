@@ -260,6 +260,15 @@ void TestCoverageCheck::onlyVideoCountsWhenTheUserSaysSo()
     QVERIFY(check.coverage.missedM2() > wholeM2 / 2);
     QVERIFY(check.coverage.cameraText().contains("Only the time with a video counts, 0:40 of the flight."));
 
+    // Only the first part of it was looked at.
+    check.coverage.setWatchedSpans({{.name = "a.mp4", .startS = 150, .endS = 180}});
+    QVERIFY(check.wait());
+    QVERIFY(std::abs(check.coverage.detailedM2() - (90 + 26 + 30 + 26) * 13.3) < 300);
+    check.notes.setFilming(FlightNotes::OnlyWatched);
+    QVERIFY(check.wait());
+    QVERIFY(std::abs(check.coverage.detailedM2() - (90 + 26) * 13.3) < 300);
+    QVERIFY(check.coverage.cameraText().contains("Only the watched part of the video counts, 0:30 of 0:40."));
+
     check.coverage.setVideoSpans({});
     QVERIFY(check.wait());
     QCOMPARE(check.coverage.detailedM2(), wholeM2);

@@ -16,6 +16,7 @@ private slots:
     void containsIncludesBothEnds();
     void clampKeepsTimestampInside();
     void unitedCoversGapBetweenRanges();
+    void addedRangesAreJoined();
 };
 
 void TestTimeRange::durationIsDifferenceOfEnds()
@@ -48,6 +49,20 @@ void TestTimeRange::unitedCoversGapBetweenRanges()
     const TimeRange expected{1'000, 9'000};
     QVERIFY(united(telemetry, video) == expected);
     QVERIFY(united(video, telemetry) == expected);
+}
+
+void TestTimeRange::addedRangesAreJoined()
+{
+    std::vector<TimeRange> ranges;
+    addRange(ranges, {10, 20});
+    addRange(ranges, {40, 50});
+    addRange(ranges, {1, 5});
+    QVERIFY((ranges == std::vector<TimeRange>{{1, 5}, {10, 20}, {40, 50}}));
+    addRange(ranges, {20, 30}); // goes on where another one ended
+    addRange(ranges, {12, 15}); // nothing new
+    QVERIFY((ranges == std::vector<TimeRange>{{1, 5}, {10, 30}, {40, 50}}));
+    addRange(ranges, {4, 45});
+    QVERIFY((ranges == std::vector<TimeRange>{{1, 50}}));
 }
 
 QTEST_GUILESS_MAIN(TestTimeRange)

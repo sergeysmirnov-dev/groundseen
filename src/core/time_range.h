@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 namespace groundseen {
 
@@ -25,5 +26,8 @@ struct TimeRange {
 
 // Smallest range that covers both arguments, including any gap between them.
 [[nodiscard]] TimeRange united(const TimeRange &a, const TimeRange &b);
+
+// Adds a range to ranges that are sorted and do not touch each other, and keeps them so.
+void addRange(std::vector<TimeRange> &ranges, TimeRange added);
 
 } // namespace groundseen

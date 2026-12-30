@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace groundseen;
+
 namespace {
 
 template <typename Enum>
@@ -41,6 +43,19 @@ FlightNotes::Camera cameraFrom(const QJsonObject &notes)
                                   .endS = video[QLatin1String("endS")].toDouble(),
                                   .recordedUs = video[QLatin1String("recordedUs")].toInteger()});
         }
+    }
+    for (const QJsonValue video : notes[QLatin1String("watched")].toArray()) {
+        FlightNotes::Watched watched{.path = video[QLatin1String("path")].toString(),
+                                     .startS = video[QLatin1String("startS")].toDouble()};
+        // Seconds in pairs: the beginning and the end of a part.
+        const QJsonArray seconds = video[QLatin1String("seconds")].toArray();
+        for (qsizetype i = 0; i + 1 < seconds.size(); i += 2) {
+            const TimeRange range{std::llround(seconds[i].toDouble() * 1e6), std::llround(seconds[i + 1].toDouble() * 1e6)};
+            if (range.startUs < range.endUs)
+                addRange(watched.ranges, range);
+        }
+        if (!watched.path.isEmpty() && !watched.ranges.empty())
+            camera.watched.append(watched);
     }
     if (camera.site.size() < 3)
         camera.site.clear();
@@ -116,6 +131,17 @@ void FlightNotes::setVideos(const QList<Video> &videos)
     save();
 }
 
+void FlightNotes::addWatched(const QString &path, double startS, const TimeRange &range)
+{
+    auto item = std::ranges::find(m_watched, path, &Watched::path);
+    if (item == m_watched.end())
+        item = m_watched.insert(m_watched.end(), {.path = path});
+    item->startS = startS;
+    addRange(item->ranges, range);
+    save();
+    emit watchedChanged();
+}
+
 void FlightNotes::addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
                             const QString &note, MarkerKind kind)
 {
@@ -186,6 +212,7 @@ void FlightNotes::load()
     m_filming = NotChosen;
     m_addedFlights.clear();
     m_videos.clear();
+    m_watched.clear();
     m_markers.clear();
     setErrorText({});
 
@@ -203,6 +230,7 @@ void FlightNotes::load()
                 m_addedFlights.append(path.toString());
         }
         m_videos = camera.videos;
+        m_watched = camera.watched;
 
         for (const QJsonValue marker : notes[QLatin1String("markers")].toArray()) {
             const QGeoCoordinate coordinate = coordinateFrom(marker[QLatin1String("place")]);
@@ -222,6 +250,7 @@ void FlightNotes::load()
     emit filmingChanged();
     emit addedFlightsChanged();
     emit videosChanged();
+    emit watchedChanged();
     emit markersChanged();
     emit reloaded();
 }
@@ -251,6 +280,17 @@ void FlightNotes::save()
             video.insert(QStringLiteral("recordedUs"), qint64(item.recordedUs));
         videos.append(video);
     }
+    QJsonArray watched;
+    for (const Watched &item : std::as_const(m_watched)) {
+        QJsonArray seconds;
+        for (const TimeRange &range : item.ranges) {
+            seconds.append(double(range.startUs) / 1e6);
+            seconds.append(double(range.endUs) / 1e6);
+        }
+        watched.append(QJsonObject{{QStringLiteral("path"), item.path},
+                                   {QStringLiteral("startS"), item.startS},
+                                   {QStringLiteral("seconds"), seconds}});
+    }
     const QJsonObject notes{
         {QStringLiteral("version"), 1},
         {QStringLiteral("site"), jsonOf(m_site)},
@@ -258,6 +298,7 @@ void FlightNotes::save()
         {QStringLiteral("filming"), nameOf(m_filming)},
         {QStringLiteral("addedFlights"), QJsonArray::fromStringList(m_addedFlights)},
         {QStringLiteral("videos"), videos},
+        {QStringLiteral("watched"), watched},
         {QStringLiteral("markers"), markers},
     };
 

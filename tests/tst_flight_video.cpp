@@ -3,6 +3,7 @@
 
 #include "camera_stand_in.h"
 #include "models/flight_video.h"
+#include "models/watched_video.h"
 #include "video_fixture.h"
 
 #include <QDateTime>
@@ -72,6 +73,7 @@ private slots:
     void anotherFlightHasNoVideo();
     void theCursorChoosesTheVideo();
     void severalVideosComeBack();
+    void playedPartsAreWatched();
     void damagedVideoDoesNotStopTheOthers();
     void opensAVideoWithoutTelemetry();
     void readingIsStoppedByAnotherFile();
@@ -269,6 +271,57 @@ void TestFlightVideo::theCursorChoosesTheVideo()
     screen.video.close();
     QCOMPARE(screen.video.names(), QStringList{"minute.ts"});
     QCOMPARE(screen.video.currentIndex(), 0);
+}
+
+void TestFlightVideo::playedPartsAreWatched()
+{
+    Screen screen;
+    WatchedVideo watched;
+    watched.setVideo(&screen.video);
+    QVERIFY(screen.open(m_log));
+    QVERIFY(screen.add(file("minute.ts"))); // from 60 s to 68 s
+    screen.flight.seek(62);
+    QTRY_VERIFY(screen.video.isAtCursor());
+    QCOMPARE(watched.part(), 0.0); // a single picture is not enough
+
+    const auto play = [&screen](double seconds) {
+        screen.flight.togglePlaying();
+        for (double elapsedS = 0; elapsedS < seconds; elapsedS += 0.1)
+            screen.flight.advance(0.1);
+        screen.flight.togglePlaying();
+        QTest::qWait(20);
+    };
+    play(1.5);
+    const double untilS = screen.flight.positionS();
+    QCOMPARE(watched.spans().size(), 1);
+    QVERIFY(isNear(watched.spans().first().startS, 62, 0.15));
+    QVERIFY(isNear(watched.spans().first().endS, untilS, 0.1));
+    QVERIFY(isNear(watched.part(), (untilS - 62) / kVideoS, 0.03));
+
+    // Too fast to see anything, or not on the screen.
+    screen.flight.seek(65);
+    screen.flight.setPlaybackSpeed(5);
+    play(0.3);
+    screen.flight.setPlaybackSpeed(1);
+    watched.setProperty("onScreen", false);
+    play(0.5);
+    QCOMPARE(watched.spans().size(), 1);
+
+    screen.flight.seek(62.5);
+    watched.showNext();
+    QVERIFY(isNear(screen.flight.positionS(), untilS, 0.1));
+    watched.showNext(); // after the last one the first one again
+    QVERIFY(isNear(screen.flight.positionS(), 60, 0.1));
+
+    // It moves together with the video and comes back with the flight.
+    screen.video.setStartS(100);
+    QCOMPARE(watched.spans().size(), 1);
+    QVERIFY(isNear(watched.spans().first().startS, 102, 0.15));
+    Screen next;
+    WatchedVideo again;
+    again.setVideo(&next.video);
+    QVERIFY(next.open(m_log));
+    QTRY_COMPARE(again.spans(), watched.spans());
 }
 
 void TestFlightVideo::severalVideosComeBack()

@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <vector>
 
 // What the user added to a flight. It is saved after every change in the data folder of the
 // program and comes back when the same recording is opened again, even under another name.
@@ -51,6 +52,7 @@ public:
         OnlyPhotos,
         WholeFlight,
         OnlyVideo, // the time that has a video
+        OnlyWatched, // the part of the video that somebody has looked at, see WatchedVideo
     };
     Q_ENUM(Filming)
 
@@ -72,12 +74,20 @@ public:
         std::int64_t recordedUs = 0;
     };
 
+    // The parts of a video that somebody has looked at, in the time of the video.
+    struct Watched {
+        QString path;
+        double startS = 0; // of the video in the flight, as it was the last time
+        std::vector<groundseen::TimeRange> ranges;
+    };
+
     // What another flight needs to know about this one.
     struct Camera {
         CameraDirection direction = NotConfirmed;
         Filming filming = NotChosen;
         QList<QGeoCoordinate> site;
         QList<Video> videos;
+        QList<Watched> watched;
     };
     static Camera savedCamera(const QString &flightId);
 
@@ -109,6 +119,9 @@ public:
     QList<Video> videos() const { return m_videos; }
     void setVideos(const QList<Video> &videos);
 
+    QList<Watched> watched() const { return m_watched; }
+    void addWatched(const QString &path, double startS, const groundseen::TimeRange &range);
+
     QList<MarkerItem> markers() const { return m_markers; } // sorted by time
 
     QString errorText() const { return m_errorText; }
@@ -122,6 +135,7 @@ signals:
     void filmingChanged();
     void addedFlightsChanged();
     void videosChanged();
+    void watchedChanged();
     void markersChanged();
     void errorTextChanged();
 
@@ -138,6 +152,7 @@ private:
     Filming m_filming = NotChosen;
     QStringList m_addedFlights;
     QList<Video> m_videos;
+    QList<Watched> m_watched;
     QList<MarkerItem> m_markers;
     QString m_errorText;
 };

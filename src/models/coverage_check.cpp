@@ -126,13 +126,27 @@ QImage zoneImageOf(const CoverageGrid &grid)
     return image;
 }
 
-std::vector<TimeRange> rangesOf(const QList<FlightNotes::Video> &videos, std::int64_t flightStartUs)
+std::vector<TimeRange> rangesOfVideos(const QList<FlightNotes::Video> &videos, std::int64_t flightStartUs)
 {
     std::vector<TimeRange> ranges;
     for (const FlightNotes::Video &video : videos) {
         if (video.startS < video.endS)
             ranges.push_back({flightStartUs + std::llround(video.startS * 1e6),
                               flightStartUs + std::llround(video.endS * 1e6)});
+    }
+    return ranges;
+}
+
+std::vector<TimeRange> watchedRanges(const FlightNotes::Camera &camera, std::int64_t flightStartUs)
+{
+    std::vector<TimeRange> ranges;
+    for (const FlightNotes::Watched &watched : camera.watched) {
+        // The start of the video may have been corrected after somebody watched it.
+        const auto video = std::ranges::find(camera.videos, watched.path, &FlightNotes::Video::path);
+        const double startS = video != camera.videos.end() && video->startS < video->endS ? video->startS : watched.startS;
+        const std::int64_t videoStartUs = flightStartUs + std::llround(startS * 1e6);
+        for (const TimeRange &range : watched.ranges)
+            ranges.push_back({videoStartUs + range.startUs, videoStartUs + range.endUs});
     }
     return ranges;
 }
@@ -148,6 +162,12 @@ double lengthS(std::vector<TimeRange> ranges)
         countedUntilUs = std::max(countedUntilUs, range.endUs);
     }
     return double(lengthUs) / 1e6;
+}
+
+QString lengthText(const std::vector<TimeRange> &ranges)
+{
+    const int seconds = int(std::lround(lengthS(ranges)));
+    return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
 }
 
 } // namespace
@@ -317,7 +337,7 @@ int CoverageCheck::photoCount() const
 FlightNotes::Filming CoverageCheck::filming() const
 {
     const auto chosen = m_notes ? m_notes->filming() : FlightNotes::NotChosen;
-    if (chosen == FlightNotes::OnlyVideo && !m_videoSpans.isEmpty())
+    if ((chosen == FlightNotes::OnlyVideo || chosen == FlightNotes::OnlyWatched) && !m_videoSpans.isEmpty())
         return chosen;
     return photoCount() == 0 || chosen == FlightNotes::WholeFlight ? FlightNotes::WholeFlight : FlightNotes::OnlyPhotos;
 }
@@ -371,10 +391,12 @@ QString CoverageCheck::cameraText() const
         text += tr("Video %1, %2, %3.").arg(size, angle, direction);
         text += tr("The camera is considered on for the whole flight.");
     } else if (filming() == FlightNotes::OnlyVideo) {
-        const int seconds = int(std::lround(lengthS(videoRanges())));
         text += tr("Video %1, %2, %3.").arg(size, angle, direction);
-        text += tr("Only the time with a video counts, %1 of the flight.")
-                    .arg(QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0')));
+        text += tr("Only the time with a video counts, %1 of the flight.").arg(lengthText(rangesOf(m_videoSpans)));
+    } else if (filming() == FlightNotes::OnlyWatched) {
+        text += tr("Video %1, %2, %3.").arg(size, angle, direction);
+        text += tr("Only the watched part of the video counts, %1 of %2.")
+                    .arg(lengthText(rangesOf(m_watchedSpans)), lengthText(rangesOf(m_videoSpans)));
     } else {
         text += tr("Only the photos count: %1. Photo %2, %3, %4.")
                     .arg(QString::number(photoCount()), size, angle, direction);
@@ -451,12 +473,25 @@ void CoverageCheck::setVideoSpans(const QList<TimelineSpan> &spans)
     requestUpdate();
 }
 
-std::vector<TimeRange> CoverageCheck::videoRanges() const
+void CoverageCheck::setWatchedSpans(const QList<TimelineSpan> &spans)
+{
+    if (m_watchedSpans == spans)
+        return;
+    m_watchedSpans = spans;
+    emit watchedSpansChanged();
+    if (filming() != FlightNotes::OnlyWatched || m_updatePending)
+        return;
+    // It grows every few seconds, and the numbers stay on the screen meanwhile.
+    m_growing = true;
+    update();
+}
+
+std::vector<TimeRange> CoverageCheck::rangesOf(const QList<TimelineSpan> &spans) const
 {
     std::vector<TimeRange> ranges;
     if (!vehicle())
         return ranges;
-    for (const TimelineSpan &span : m_videoSpans)
+    for (const TimelineSpan &span : spans)
         ranges.push_back({m_notes->flight()->timestampAt(span.startS), m_notes->flight()->timestampAt(span.endS)});
     return ranges;
 }
@@ -467,7 +502,9 @@ CameraSettings CoverageCheck::camera() const
     camera.mount = mountOf(cameraDirection());
     camera.onlyPhotos = filming() == FlightNotes::OnlyPhotos;
     if (filming() == FlightNotes::OnlyVideo)
-        camera.recorded = videoRanges();
+        camera.recorded = rangesOf(m_videoSpans);
+    else if (filming() == FlightNotes::OnlyWatched)
+        camera.recorded = rangesOf(m_watchedSpans);
     if (!m_videoSize.isEmpty() && !camera.onlyPhotos) {
         camera.imageWidthPx = m_videoSize.width();
         camera.imageHeightPx = m_videoSize.height();
@@ -591,7 +628,7 @@ void CoverageCheck::update()
         if (!m_videoSpans.isEmpty()) {
             CameraSettings video = videoCamera();
             video.onlyPhotos = false;
-            video.recorded = videoRanges();
+            video.recorded = rangesOf(m_videoSpans);
             videoTracks.push_back(cameraTrackOf(*vehicle(), video, *m_ground));
         }
     }
@@ -641,9 +678,11 @@ void CoverageCheck::addTracks(std::vector<CameraTrack> &tracks)
         CameraSettings camera = this->camera();
         camera.mount = mountOf(direction);
         camera.recorded.reset();
-        const std::vector<TimeRange> recorded = rangesOf(flight.camera.videos, data.timeRange()->startUs);
+        const std::vector<TimeRange> recorded = rangesOfVideos(flight.camera.videos, data.timeRange()->startUs);
         if (flight.camera.filming == FlightNotes::OnlyVideo && !recorded.empty())
             camera.recorded = recorded;
+        else if (flight.camera.filming == FlightNotes::OnlyWatched)
+            camera.recorded = watchedRanges(flight.camera, data.timeRange()->startUs);
         camera.onlyPhotos = !camera.recorded && !data.photos.samples().empty()
             && flight.camera.filming != FlightNotes::WholeFlight;
         TrackOrigin origin{.frame = tracks.front().frame};
@@ -894,7 +933,7 @@ void CoverageCheck::addVideoMoments(QList<MomentItem> &moments) const
     const FlightReplay &flight = *m_notes->flight();
     const PlaceHistory history =
         historyOf(*m_videoTracks, groundPointOf(localFrame(), m_place.coordinate), m_requiredCmPerPixel, *m_ground);
-    const std::vector<TimeRange> ranges = videoRanges();
+    const std::vector<TimeRange> ranges = rangesOf(m_videoSpans);
     for (MomentItem &moment : moments) {
         if (!moment.flightName.isEmpty())
             continue;

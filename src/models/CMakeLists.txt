@@ -70,6 +70,8 @@ qt_add_qml_module(groundseen_models
         track_colors.h
         video_telemetry.cpp
         video_telemetry.h
+        watched_video.cpp
+        watched_video.h
 )
 # The generated type registration includes our headers by file name only.
 target_include_directories(groundseen_models

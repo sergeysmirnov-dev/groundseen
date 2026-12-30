@@ -43,6 +43,8 @@ class CoverageCheck : public QObject
     Q_PROPERTY(QSize videoSize READ videoSize WRITE setVideoSize NOTIFY cameraChanged)
     // The parts of the flight that have a video.
     Q_PROPERTY(QList<TimelineSpan> videoSpans READ videoSpans WRITE setVideoSpans NOTIFY filmingChanged)
+    // The parts of them that somebody has watched, see WatchedVideo.
+    Q_PROPERTY(QList<TimelineSpan> watchedSpans READ watchedSpans WRITE setWatchedSpans NOTIFY watchedSpansChanged)
     // In degrees: the last one from the log or, without it, the entered one.
     Q_PROPERTY(double currentFovDeg READ currentFovDeg NOTIFY cameraChanged)
     // The size that counts now.
@@ -129,6 +131,8 @@ public:
     void setVideoSize(const QSize &size);
     QList<TimelineSpan> videoSpans() const { return m_videoSpans; }
     void setVideoSpans(const QList<TimelineSpan> &spans);
+    QList<TimelineSpan> watchedSpans() const { return m_watchedSpans; }
+    void setWatchedSpans(const QList<TimelineSpan> &spans);
     QSize usedSize() const;
     double requiredCmPerPixel() const { return m_requiredCmPerPixel; }
     void setRequiredCmPerPixel(double cmPerPixel);
@@ -200,6 +204,7 @@ signals:
     void groundChanged();
     void directionChanged();
     void filmingChanged();
+    void watchedSpansChanged();
     void addedFlightsChanged();
     void busyChanged();
     void coverageChanged();
@@ -234,7 +239,7 @@ private:
     // The settings that count now.
     groundseen::CameraSettings camera() const;
     groundseen::CameraSettings videoCamera() const;
-    std::vector<groundseen::TimeRange> videoRanges() const;
+    std::vector<groundseen::TimeRange> rangesOf(const QList<TimelineSpan> &spans) const;
     void addVideoMoments(QList<MomentItem> &moments) const;
     std::optional<groundseen::CameraView> videoView() const;
     void updateFrame();
@@ -245,6 +250,7 @@ private:
     groundseen::CameraSettings m_camera; // as entered
     QSize m_videoSize;
     QList<TimelineSpan> m_videoSpans;
+    QList<TimelineSpan> m_watchedSpans;
     double m_requiredCmPerPixel = 5;
 
     // Shared with the worker thread, so it is replaced and never changed.

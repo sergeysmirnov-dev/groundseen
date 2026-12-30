@@ -27,4 +27,13 @@ TimeRange united(const TimeRange &a, const TimeRange &b)
     return {std::min(a.startUs, b.startUs), std::max(a.endUs, b.endUs)};
 }
 
+void addRange(std::vector<TimeRange> &ranges, TimeRange added)
+{
+    const auto first = std::ranges::lower_bound(ranges, added.startUs, {}, &TimeRange::endUs);
+    auto last = first;
+    for (; last != ranges.end() && last->startUs <= added.endUs; ++last)
+        added = united(added, *last);
+    ranges.insert(ranges.erase(first, last), added);
+}
+
 } // namespace groundseen
