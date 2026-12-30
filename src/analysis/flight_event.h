@@ -22,12 +22,13 @@ struct FlightEvent {
     bool lastsToEnd = false; // still going on when the log ends
     std::optional<PositionSample> position; // where it started, if known
 
-    // LowBattery: lowest percent. HighAltitude: highest altitude, m.
+    // LowBattery: lowest percent. HighAltitude: highest value, m.
     // GpsLost: jump of the position when GPS returned, m, if there was one.
     // LinkLost: distance between the positions before and after, m.
     // AutopilotError: how many times the message was sent.
     std::optional<double> value;
     std::optional<double> threshold;
+    bool aboveGround = false; // HighAltitude: above the ground below, not above the takeoff point
 
     std::string text; // AutopilotError: the message. ModeChange: the new mode.
     std::string previousText; // ModeChange: the mode before.

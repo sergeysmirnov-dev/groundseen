@@ -68,6 +68,8 @@ class FlightReplay : public QObject
     Q_PROPERTY(QGeoCoordinate coordinate READ coordinate NOTIFY positionChanged)
     Q_PROPERTY(double headingDeg READ headingDeg NOTIFY positionChanged)
     Q_PROPERTY(double altitudeM READ altitudeM NOTIFY positionChanged)
+    // Above the ground below. NaN when its height is not known.
+    Q_PROPERTY(double heightAboveGroundM READ heightAboveGroundM NOTIFY positionChanged)
     Q_PROPERTY(double speedMps READ speedMps NOTIFY positionChanged)
     Q_PROPERTY(double batteryPercent READ batteryPercent NOTIFY positionChanged)
     Q_PROPERTY(double batteryVoltageV READ batteryVoltageV NOTIFY positionChanged)
@@ -160,6 +162,9 @@ public:
     int altitudeLimitM() const { return int(m_settings.altitudeLimitM); }
     void setAltitudeLimitM(int altitudeM);
 
+    // The heights belong to the shown flight only.
+    void setGround(const groundseen::GroundMap &ground);
+
     bool isPlaying() const { return m_playing; }
     double playbackSpeed() const { return m_playbackSpeed; }
     void setPlaybackSpeed(double speed);
@@ -168,6 +173,7 @@ public:
     QGeoCoordinate coordinate() const;
     double headingDeg() const;
     double altitudeM() const;
+    double heightAboveGroundM() const;
     double speedMps() const;
     double batteryPercent() const;
     double batteryVoltageV() const;
@@ -220,6 +226,7 @@ private:
     QList<MessageItem> m_messages;
     QList<EventItem> m_events;
     groundseen::AnalysisSettings m_settings;
+    groundseen::GroundMap m_ground;
 
     bool m_live = false;
     bool m_following = false;

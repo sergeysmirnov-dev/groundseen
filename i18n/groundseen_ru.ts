@@ -630,6 +630,10 @@
         <translation>Режим сменился на %1</translation>
     </message>
     <message>
+        <source>Higher than %1 m above the ground</source>
+        <translation>Выше %1 м над землёй</translation>
+    </message>
+    <message>
         <source>Higher than %1 m above takeoff point</source>
         <translation>Выше %1 м от точки взлёта</translation>
     </message>
@@ -1164,8 +1168,12 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Низкий заряд, %</translation>
     </message>
     <message>
-        <source>Height above takeoff point, m</source>
-        <translation>Высота от точки взлёта, м</translation>
+        <source>Height above the ground, m</source>
+        <translation>Высота над землёй, м</translation>
+    </message>
+    <message>
+        <source>While the heights of the ground are not known, the height is counted from the takeoff point.</source>
+        <translation>Пока высоты земли не известны, высота считается от точки взлёта.</translation>
     </message>
 </context>
 <context>
@@ -2113,6 +2121,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>%1 m</source>
         <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>Above ground</source>
+        <translation>Над землёй</translation>
     </message>
     <message>
         <source>Speed</source>

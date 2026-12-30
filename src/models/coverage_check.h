@@ -223,6 +223,7 @@ private:
     void followFlight();
     void followData();
     void resetGround();
+    void giveGroundToFlight();
     void requestGround();
     void takeGround(const GroundResult &result);
     void requestUpdate();

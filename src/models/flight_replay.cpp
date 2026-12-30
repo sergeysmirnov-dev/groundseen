@@ -232,6 +232,7 @@ void FlightReplay::showFlight()
     m_range = m_vehicle ? m_vehicle->timeRange().value_or(TimeRange{}) : TimeRange{};
     if (isOnlyVideo())
         m_range = {m_flight.video.startUs, m_flight.video.startUs + m_flight.video.index->durationUs};
+    m_ground = {};
     m_positionUs = m_range.startUs;
     m_state = m_vehicle ? stateAt(*m_vehicle, m_positionUs) : VehicleState{};
     showData();
@@ -392,7 +393,7 @@ void FlightReplay::findEvents()
 {
     QList<EventItem> items;
     if (m_vehicle) {
-        const std::vector<FlightEvent> events = analyseFlight(*m_vehicle, m_settings);
+        const std::vector<FlightEvent> events = analyseFlight(*m_vehicle, m_settings, m_ground);
         for (const FlightEvent &event : events) {
             items.append({
                 .key = QStringLiteral("%1-%2").arg(int(event.type)).arg(event.range.startUs),
@@ -434,6 +435,15 @@ void FlightReplay::setAltitudeLimitM(int altitudeM)
         return;
     m_settings.altitudeLimitM = altitudeM;
     emit limitsChanged();
+    findEvents();
+}
+
+void FlightReplay::setGround(const GroundMap &ground)
+{
+    if (!ground.ground && !m_ground.ground)
+        return;
+    m_ground = ground;
+    emit positionChanged();
     findEvents();
 }
 
@@ -600,6 +610,14 @@ double FlightReplay::headingDeg() const
 double FlightReplay::altitudeM() const
 {
     return m_state.motion ? m_state.motion->altitudeAboveHomeM : kUnknown;
+}
+
+double FlightReplay::heightAboveGroundM() const
+{
+    if (!m_state.motion || !m_state.position)
+        return kUnknown;
+    const GeoPoint place{m_state.position->latitudeDeg, m_state.position->longitudeDeg};
+    return m_ground.heightAboveGroundM(place, m_state.motion->altitudeAboveHomeM).value_or(kUnknown);
 }
 
 double FlightReplay::speedMps() const

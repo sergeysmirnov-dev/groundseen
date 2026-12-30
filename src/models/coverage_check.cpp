@@ -512,6 +512,7 @@ void CoverageCheck::resetGround()
     m_missingElevationFile.clear();
     m_groundLoading = false;
     m_groundNotLoaded = false;
+    giveGroundToFlight();
     emit groundChanged();
     if (!m_elevationFolder.isEmpty() && vehicle() && !vehicle()->positions.samples().empty()) {
         m_groundPending = true;
@@ -553,8 +554,17 @@ void CoverageCheck::takeGround(const GroundResult &result)
     m_groundLoading = result.loading;
     m_groundNotLoaded = result.notLoaded;
     m_groundPending = false;
+    giveGroundToFlight();
     emit groundChanged();
     requestUpdate();
+}
+
+// For the height above the ground in the readings and events.
+void CoverageCheck::giveGroundToFlight()
+{
+    if (!vehicle())
+        return;
+    m_notes->flight()->setGround(m_ground->isFlat() ? GroundMap{} : GroundMap{m_ground, frameOf(*vehicle())});
 }
 
 void CoverageCheck::requestUpdate()

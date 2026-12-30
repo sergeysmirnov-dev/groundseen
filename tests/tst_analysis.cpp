@@ -7,6 +7,7 @@
 #include <QTest>
 
 #include <cmath>
+#include <memory>
 #include <vector>
 
 using namespace groundseen;
@@ -91,6 +92,7 @@ private slots:
     void highAltitudeIsFound();
     void altitudeAtTheLimitGivesNoEvent();
 
+    void heightIsCountedFromTheGround();
     void eventsAreSortedAndPlaced();
     void emptyFlightHasNoEvents();
 };
@@ -277,6 +279,34 @@ void TestAnalysis::highAltitudeIsFound()
 void TestAnalysis::altitudeAtTheLimitGivesNoEvent()
 {
     QVERIFY(HighAltitudeRule(120).findEvents(withAltitude({100, 120, 100})).empty());
+}
+
+void TestAnalysis::heightIsCountedFromTheGround()
+{
+    // The drone flies to the east at one altitude, the takeoff point is in the west.
+    const auto eventsOver = [](std::vector<float> groundM, double altitudeM) {
+        const int columns = int(groundM.size());
+        groundM.insert(groundM.end(), groundM.begin(), groundM.end());
+        const GroundMap map{std::make_shared<const Ground>(GroundPoint{0, -500}, 1000, columns, groundM),
+                            LocalFrame({50, 8})};
+        VehicleData vehicle = withAltitude(std::vector<double>(std::size_t(columns), altitudeM));
+        for (int i = 0; i < columns; ++i) {
+            const GeoPoint place = map.frame.toGeo({i * 1000.0, 0});
+            vehicle.positions.append({i * kSecondUs, place.latitudeDeg, place.longitudeDeg});
+        }
+        return HighAltitudeRule(120, map).findEvents(vehicle);
+    };
+    const auto overValley = eventsOver({0, 0, -40, -50, 0}, 100);
+    QCOMPARE(overValley.size(), 1u);
+    QVERIFY(overValley[0].aboveGround);
+    QCOMPARE(overValley[0].range.startUs, 2 * kSecondUs);
+    QVERIFY(std::abs(*overValley[0].value - 150) < 0.1);
+
+    QVERIFY(eventsOver({0, 60, 60, 60, 60}, 115).empty());
+    QVERIFY(eventsOver({40, 60, 60, 60, 60}, 150).empty()); // 150 m above the takeoff point
+    // An excess that may be an error of the heights.
+    QVERIFY(eventsOver({0, -4, -4, 0, 0}, 118).empty());
+    QCOMPARE(eventsOver({0, 0, 0, 0, 0}, 122).size(), 1u);
 }
 
 void TestAnalysis::eventsAreSortedAndPlaced()

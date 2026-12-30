@@ -8,6 +8,7 @@
 #include "core/mode_spans.h"
 
 #include <algorithm>
+#include <functional>
 #include <iterator>
 
 namespace groundseen {
@@ -30,7 +31,7 @@ std::vector<Period> periodsWhere(const std::vector<Sample> &samples, std::int64_
     std::vector<Period> periods;
     bool active = false;
     for (const Sample &sample : samples) {
-        const bool holds = condition(sample);
+        const bool holds = std::invoke(condition, sample);
         if (holds && !active) {
             if (periods.empty() || sample.timestampUs - periods.back().range.endUs > maxBreakUs)
                 periods.push_back({{sample.timestampUs, sample.timestampUs}});
@@ -199,16 +200,38 @@ std::vector<FlightEvent> ModeChangeRule::findEvents(const VehicleData &vehicle) 
 std::vector<FlightEvent> HighAltitudeRule::findEvents(const VehicleData &vehicle) const
 {
     constexpr std::int64_t maxBreakUs = 5 * kSecondUs;
+    // The heights of the ground are not more exact than that. A smaller excess counts only if the height
+    // above the takeoff point is over the limit too.
+    constexpr double groundErrorM = 5;
+    struct Height {
+        std::int64_t timestampUs = 0;
+        double heightM = 0;
+        bool tooHigh = false;
+    };
+    const bool aboveGround = m_ground.ground != nullptr;
+    std::vector<Height> heights;
+    heights.reserve(vehicle.motion.samples().size());
+    for (const MotionSample &sample : vehicle.motion.samples()) {
+        const double altitudeM = sample.altitudeAboveHomeM;
+        Height height{sample.timestampUs, altitudeM, altitudeM > m_limitM};
+        if (aboveGround) {
+            const PositionSample *place = vehicle.positions.latestAt(sample.timestampUs);
+            if (!place)
+                continue;
+            height.heightM = *m_ground.heightAboveGroundM({place->latitudeDeg, place->longitudeDeg}, altitudeM);
+            height.tooHigh = height.heightM > m_limitM + (altitudeM > m_limitM ? 0 : groundErrorM);
+        }
+        heights.push_back(height);
+    }
+
     std::vector<FlightEvent> events;
-    const auto &motion = vehicle.motion.samples();
-    for (const Period &period : periodsWhere(motion, maxBreakUs, [this](const MotionSample &sample) {
-             return sample.altitudeAboveHomeM > m_limitM;
-         })) {
+    for (const Period &period : periodsWhere(heights, maxBreakUs, &Height::tooHigh)) {
         FlightEvent event = eventOf(EventType::HighAltitude, period);
         event.threshold = m_limitM;
-        for (const MotionSample &sample : motion) {
-            if (contains(period.range, sample.timestampUs))
-                event.value = std::max(event.value.value_or(m_limitM), sample.altitudeAboveHomeM);
+        event.aboveGround = aboveGround;
+        for (const Height &height : heights) {
+            if (contains(period.range, height.timestampUs))
+                event.value = std::max(event.value.value_or(m_limitM), height.heightM);
         }
         events.push_back(event);
     }

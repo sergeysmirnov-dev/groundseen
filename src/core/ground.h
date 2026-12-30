@@ -5,6 +5,8 @@
 
 #include "core/geo.h"
 
+#include <memory>
+#include <optional>
 #include <vector>
 
 namespace groundseen {
@@ -35,6 +37,15 @@ private:
     std::vector<float> m_heightsM;
     double m_lowestM = 0;
     double m_highestM = 0;
+};
+
+// The ground and what its places are counted from.
+struct GroundMap {
+    std::shared_ptr<const Ground> ground; // none when the heights are not known
+    LocalFrame frame;
+
+    // Of something that is altitudeM higher than the takeoff point. Empty without heights.
+    [[nodiscard]] std::optional<double> heightAboveGroundM(const GeoPoint &place, double altitudeM) const;
 };
 
 } // namespace groundseen

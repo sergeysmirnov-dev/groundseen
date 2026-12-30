@@ -36,4 +36,9 @@ double Ground::heightM(const GroundPoint &place) const
     return lowerM + (upperM - lowerM) * (row - south);
 }
 
+std::optional<double> GroundMap::heightAboveGroundM(const GeoPoint &place, double altitudeM) const
+{
+    return ground ? std::optional(altitudeM - ground->heightM(frame.toGround(place))) : std::nullopt;
+}
+
 } // namespace groundseen

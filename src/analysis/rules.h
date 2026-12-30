@@ -4,7 +4,9 @@
 #pragma once
 
 #include "analysis/flight_event.h"
+#include "core/ground.h"
 
+#include <utility>
 #include <vector>
 
 namespace groundseen {
@@ -57,15 +59,16 @@ public:
     std::vector<FlightEvent> findEvents(const VehicleData &vehicle) const override;
 };
 
-// Higher above the takeoff point than the limit.
+// Higher than the limit: above the ground when its heights are known, otherwise above the takeoff point.
 class HighAltitudeRule : public AnalysisRule
 {
 public:
-    explicit HighAltitudeRule(double limitM) : m_limitM(limitM) {}
+    explicit HighAltitudeRule(double limitM, GroundMap ground = {}) : m_limitM(limitM), m_ground(std::move(ground)) {}
     std::vector<FlightEvent> findEvents(const VehicleData &vehicle) const override;
 
 private:
     double m_limitM;
+    GroundMap m_ground;
 };
 
 } // namespace groundseen

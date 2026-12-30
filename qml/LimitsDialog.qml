@@ -33,7 +33,7 @@ Dialog {
             onValueModified: root.flight.batteryLimitPercent = value
         }
         Label {
-            text: qsTr("Height above takeoff point, m")
+            text: qsTr("Height above the ground, m")
         }
         SpinBox {
             objectName: "altitudeLimitBox"
@@ -43,6 +43,15 @@ Dialog {
             editable: true
             value: root.flight.altitudeLimitM
             onValueModified: root.flight.altitudeLimitM = value
+        }
+        Label {
+            text: qsTr("While the heights of the ground are not known, the height is counted from the takeoff point.")
+            color: Theme.textMuted
+            font.pixelSize: Theme.fontSmall
+            wrapMode: Text.Wrap
+            Layout.columnSpan: 2
+            Layout.fillWidth: true
+            Layout.preferredWidth: 0
         }
     }
 }

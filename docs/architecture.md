@@ -272,6 +272,9 @@ and without internet, the ground is flat and the map says so.
 - If the file for the flight is missing, the ground stays flat and the map names the file. A missing file next to the
   flight only means that the height at the border goes on.
 
+The same heights are used for the height limit, which is counted from the ground in Europe. An excess of up to 5 m counts
+only if the height above the takeoff point is over the limit too, otherwise errors of the heights would give warnings.
+
 ## Route
 
 The plan belongs to no recording: a route, a fence and lines are saved in one file and are still there the next time.

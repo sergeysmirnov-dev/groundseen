@@ -83,7 +83,8 @@ QString eventTitle(const FlightEvent &event)
     case EventType::ModeChange:
         return EventText::tr("Mode changed to %1").arg(text(event.text));
     case EventType::HighAltitude:
-        return EventText::tr("Higher than %1 m above takeoff point").arg(wholeNumber(event.threshold));
+        return (event.aboveGround ? EventText::tr("Higher than %1 m above the ground")
+                                  : EventText::tr("Higher than %1 m above takeoff point")).arg(wholeNumber(event.threshold));
     }
     return {};
 }

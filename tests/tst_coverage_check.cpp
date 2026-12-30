@@ -345,6 +345,7 @@ void TestCoverageCheck::elevationFilesChangeTheFrame()
     QVERIFY(check.coverage.isGroundKnown());
     QVERIFY(check.coverage.missingElevationFile().isEmpty());
     check.flight.seek(300); // 138 m to the east: the ground is 13.8 m lower
+    QVERIFY(std::abs(check.flight.heightAboveGroundM() - check.flight.altitudeM() - 13.8) < 1);
     const QList<QGeoCoordinate> frame = check.coverage.frame();
     QCOMPARE(frame.size(), 4);
     QVERIFY(std::abs(frame[0].distanceTo(frame[3]) - 26.2 * 63.8 / 50) < 1);

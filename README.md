@@ -48,7 +48,7 @@ It plays the video of a flight next to the map, plans the next flight and compar
 - **Plan against flight.** Which points were reached, how far the drone was from its route, when it left the fence.
   A route that was sent during a recording can be taken from it.
 - **Terrain.** The heights of the ground are loaded by the program. The coverage check follows hills and valleys, and a route is checked for places
-  that are too close to the ground.
+  that are too close to the ground, and the height limit is counted from the ground below the drone.
 - **Lines, areas and files.** Measure a distance, mark a road and make a route along it, exchange everything drawn on the
   map as GeoJSON or KML.
 - **Replay:** exact seeking, playback up to 20x, damaged logs are read as far as possible.

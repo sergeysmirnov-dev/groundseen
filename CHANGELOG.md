@@ -45,6 +45,8 @@ What changed for the user in each version. The latest version is at the top.
 - Comparison of a flight with the plan: points reached and missed, the farthest place, time outside the fence.
 - Ground heights for the coverage check and for the height of a route above the ground. They are loaded from the internet
   for the area of the flight, or read from elevation files (`.hgt`).
+- The height limit is checked above the ground below the drone when its height is known, not only above the takeoff
+  point. The readings show the height above the ground too.
 - Lines and areas on the map: measure a distance, mark a road or a field, make a route along a line or over an area.
 - Exchange of routes, areas, lines and markers with other programs as GeoJSON and KML.
 

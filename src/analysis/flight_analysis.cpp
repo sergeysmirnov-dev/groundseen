@@ -11,7 +11,8 @@
 
 namespace groundseen {
 
-std::vector<FlightEvent> analyseFlight(const VehicleData &vehicle, const AnalysisSettings &settings)
+std::vector<FlightEvent> analyseFlight(const VehicleData &vehicle, const AnalysisSettings &settings,
+                                       const GroundMap &ground)
 {
     std::vector<std::unique_ptr<AnalysisRule>> rules;
     rules.push_back(std::make_unique<LowBatteryRule>(settings.batteryLimitPercent));
@@ -19,7 +20,7 @@ std::vector<FlightEvent> analyseFlight(const VehicleData &vehicle, const Analysi
     rules.push_back(std::make_unique<LinkLostRule>());
     rules.push_back(std::make_unique<AutopilotErrorRule>());
     rules.push_back(std::make_unique<ModeChangeRule>());
-    rules.push_back(std::make_unique<HighAltitudeRule>(settings.altitudeLimitM));
+    rules.push_back(std::make_unique<HighAltitudeRule>(settings.altitudeLimitM, ground));
 
     std::vector<FlightEvent> events;
     for (const auto &rule : rules)
