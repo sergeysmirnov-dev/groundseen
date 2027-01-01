@@ -29,6 +29,8 @@ struct Command {
 [[nodiscard]] Command aimCameraCommand(double pitchDeg, double yawDeg);
 // Keeps the camera on a place while the vehicle moves.
 [[nodiscard]] Command watchPlaceCommand(double latitudeDeg, double longitudeDeg, double heightM);
+// 1 zooms in, -1 out, until 0 stops it.
+[[nodiscard]] Command zoomCameraCommand(int direction);
 // Flies the stored route, or goes on after a pause.
 [[nodiscard]] Command startRouteCommand();
 // Only for the drawn area: limits of height and distance in the settings of the drone stay as

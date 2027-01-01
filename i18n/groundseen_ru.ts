@@ -69,6 +69,30 @@
         <source>Forward</source>
         <translation>Вперёд</translation>
     </message>
+    <message>
+        <source>Zoom, the camera sees %1°</source>
+        <translation>Зум, угол обзора %1°</translation>
+    </message>
+    <message>
+        <source>Zoom</source>
+        <translation>Зум</translation>
+    </message>
+    <message>
+        <source>− wider</source>
+        <translation>− Шире</translation>
+    </message>
+    <message>
+        <source>+ closer</source>
+        <translation>+ Ближе</translation>
+    </message>
+    <message>
+        <source>The camera does not report its zoom, so the filmed area on the map may be wrong.</source>
+        <translation>Камера не сообщает о зуме, поэтому снятая область на карте может быть неверной.</translation>
+    </message>
+    <message>
+        <source>Hold a button to zoom.</source>
+        <translation>Удерживайте кнопку.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPanel</name>
@@ -489,6 +513,10 @@
         <translation>Камера</translation>
     </message>
     <message>
+        <source>Zoom</source>
+        <translation>Зум</translation>
+    </message>
+    <message>
         <source>%1: waiting for the answer…</source>
         <translation>%1: ждём ответа…</translation>
     </message>
@@ -503,6 +531,10 @@
     <message>
         <source>%1: refused, not possible right now</source>
         <translation>%1: отказ, сейчас нельзя</translation>
+    </message>
+    <message>
+        <source>%1: refused, this camera cannot do it</source>
+        <translation>%1: отказ, эта камера так не умеет</translation>
     </message>
     <message>
         <source>%1: refused, the autopilot does not know this command</source>
@@ -2307,6 +2339,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>GPS error, estimated by the receiver</source>
         <translation>Ошибка GPS, оценка приёмника</translation>
+    </message>
+    <message>
+        <source>The camera does not report its zoom: the area in the frame may be wrong</source>
+        <translation>Камера не сообщает о зуме: область в кадре может быть неверной</translation>
     </message>
     <message>
         <source>Ground heights are usually exact to several metres</source>

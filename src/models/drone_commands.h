@@ -11,6 +11,8 @@
 #include <QPointer>
 #include <QtQml/qqmlregistration.h>
 
+#include <optional>
+
 // Simple commands for a live drone. Off until the user has read the warning, and off again
 // after every connection. Only copters with ArduPilot are supported.
 class DroneCommands : public QObject
@@ -36,6 +38,10 @@ class DroneCommands : public QObject
     Q_PROPERTY(bool canAim READ canAim NOTIFY changed)
     Q_PROPERTY(int cameraPitchDeg READ cameraPitchDeg NOTIFY changed)
     Q_PROPERTY(int cameraYawDeg READ cameraYawDeg NOTIFY changed)
+    // How wide the camera sees, 0 when it does not say.
+    Q_PROPERTY(int viewAngleDeg READ viewAngleDeg NOTIFY changed)
+    // It was zoomed and reports the same angle as before: the filmed area on the map is wrong.
+    Q_PROPERTY(bool zoomNotReported READ isZoomNotReported NOTIFY changed)
 
     // The drone accepts speeds from the sticks on the screen.
     Q_PROPERTY(bool canSteer READ canSteer NOTIFY changed)
@@ -62,6 +68,8 @@ public:
     Q_INVOKABLE void aimCamera(double pitchDeg, double yawDeg);
     // The place is taken at the height of the takeoff point.
     Q_INVOKABLE void watchPlace(const QGeoCoordinate &coordinate);
+    // 1 zooms in, -1 out, until 0 stops it.
+    Q_INVOKABLE void zoomCamera(int direction);
     // Ends the route or the braking, then the drone hovers and waits for the sticks.
     Q_INVOKABLE void takeControl();
     // Positions of the sticks from -1 to 1. Repeated to the drone until it is released or gets
@@ -83,6 +91,8 @@ public:
     bool canAim() const { return m_view.canAim; }
     int cameraPitchDeg() const { return m_view.cameraPitchDeg; }
     int cameraYawDeg() const { return m_view.cameraYawDeg; }
+    int viewAngleDeg() const { return m_view.viewAngleDeg; }
+    bool isZoomNotReported() const { return m_view.zoomNotReported; }
     bool canSteer() const { return m_view.canSteer; }
     bool isSteering() const { return m_steering; }
     double steeringSpeedMps() const { return m_steeringSpeedMps; }
@@ -100,9 +110,9 @@ signals:
     void steeringSpeedMpsChanged();
 
 private:
-    enum class Action { None, TakeOff, Fly, Stop, Return, TakeControl, StartRoute, AimCamera, Fence };
+    enum class Action { None, TakeOff, Fly, Stop, Return, TakeControl, StartRoute, AimCamera, Zoom, Fence };
 
-    // One command at a time. Flying, the camera and the fence are independent, so each has its own.
+    // One command at a time. These are independent, so each has its own.
     struct Channel {
         Action action = Action::None;
         groundseen::CommandRunner runner;
@@ -122,6 +132,8 @@ private:
         bool canAim = false;
         int cameraPitchDeg = 0;
         int cameraYawDeg = 0;
+        int viewAngleDeg = 0;
+        bool zoomNotReported = false;
         bool canSteer = false;
 
         bool operator==(const View &) const = default;
@@ -141,9 +153,15 @@ private:
     bool m_motorsRunning = false;
     Channel m_flying;
     Channel m_camera;
+    Channel m_zoom;
     Channel m_fence;
     std::int64_t m_nextRequestUs = 0;
     int m_requestCount = 0;
+
+    int m_zoomDirection = 0;
+    std::optional<std::int64_t> m_zoomedAtUs; // for the first time
+    double m_angleBeforeZoomDeg = 0;
+    bool m_zoomReported = false;
 
     double m_steeringSpeedMps = 3;
     bool m_steering = false;

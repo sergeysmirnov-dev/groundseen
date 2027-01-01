@@ -25,6 +25,8 @@ private slots:
     void consentEndsWithTheConnection();
     void missingDataIsRequested();
     void cameraIsAimed();
+    void cameraZooms();
+    void zoomThatIsNotReportedIsNoticed();
     void cameraDoesNotInterruptTheTakeOff();
     void routeStartsWithTheMotors();
     void routeGoesOnInTheAir();
@@ -202,6 +204,43 @@ void TestDroneCommands::cameraIsAimed()
     QCOMPARE(station.drone.lastPlace.x, -353600000);
     QCOMPARE(station.drone.lastPlace.z, 0.0F);
     QCOMPARE(station.commands.statusText(), QString());
+}
+
+void TestDroneCommands::cameraZooms()
+{
+    Station station;
+    station.drone.hasGimbal = true;
+    station.drone.viewAngleDeg = 60;
+    QVERIFY(station.enable());
+    QTRY_COMPARE(station.commands.viewAngleDeg(), 60);
+    station.commands.zoomCamera(1);
+    QTRY_COMPARE(station.drone.zoomDirection, 1.0);
+    station.commands.zoomCamera(0);
+    QTRY_COMPARE(station.drone.zoomDirection, 0.0);
+    QTRY_COMPARE(station.commands.viewAngleDeg(), 20);
+    station.commands.zoomCamera(-1);
+    QTRY_COMPARE(station.commands.viewAngleDeg(), 60);
+    QTest::qWait(3'500); // longer than the camera may be silent
+    QVERIFY(!station.commands.isZoomNotReported());
+    QCOMPARE(station.commands.statusText(), QString());
+
+    station.drone.answer = MAV_RESULT_UNSUPPORTED;
+    station.commands.zoomCamera(1);
+    QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Zoom: refused, this camera cannot do it"));
+}
+
+void TestDroneCommands::zoomThatIsNotReportedIsNoticed()
+{
+    Station station;
+    station.drone.hasGimbal = true;
+    station.drone.viewAngleDeg = 60;
+    station.drone.reportsZoom = false;
+    QVERIFY(station.enable());
+    QTRY_COMPARE(station.commands.viewAngleDeg(), 60);
+    QVERIFY(!station.commands.isZoomNotReported());
+    station.commands.zoomCamera(1);
+    station.commands.zoomCamera(0);
+    QTRY_VERIFY(station.commands.isZoomNotReported());
 }
 
 void TestDroneCommands::cameraDoesNotInterruptTheTakeOff()

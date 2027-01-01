@@ -884,7 +884,7 @@ Item {
             mouseClick(button)
         }
 
-        function test_routeIsFlownFromTheMap() {
+        function test_routeAndCameraFromTheMap() {
             liveLink.logFolder = drone.logFolder()
             liveLink.localOnly = true
             liveLink.port = drone.freePort()
@@ -912,6 +912,21 @@ Item {
             tryVerify(() => button.visible)
             verify(!note.visible)
             tryVerify(() => findChild(overlay, "confirmPlanButton") === null)
+            // The camera zooms while the button is held.
+            drone.giveCamera(60)
+            tryVerify(() => findChild(screen, "cameraButton").visible)
+            clickItem("cameraButton")
+            tryVerify(() => findChild(overlay, "cameraZoomInButton") !== null)
+            const zoomIn = findChild(overlay, "cameraZoomInButton")
+            waitUntilArranged(zoomIn)
+            tryCompare(findChild(overlay, "zoomText"), "text", "Zoom, the camera sees 60°")
+            mousePress(zoomIn)
+            tryVerify(() => drone.zoomDirection() === 1)
+            mouseRelease(zoomIn)
+            tryVerify(() => drone.zoomDirection() === 0)
+            tryVerify(() => findChild(screen, "accuracyNote").text.includes("does not report its zoom"))
+            keyClick(Qt.Key_Escape)
+
             const missionStart = 300
             verify(!drone.wasTold(missionStart))
             clickItem("flyRouteButton")

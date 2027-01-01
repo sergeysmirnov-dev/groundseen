@@ -134,6 +134,13 @@ public slots:
         m_hovering->heightM = 0;
         m_hovering->mode = COPTER_MODE_STABILIZE;
     }
+    void giveCamera(double viewAngleDeg)
+    {
+        m_hovering->hasGimbal = true;
+        m_hovering->viewAngleDeg = viewAngleDeg;
+        m_hovering->reportsZoom = false;
+    }
+    double zoomDirection() const { return m_hovering->zoomDirection; }
     bool wasTold(int command) const { return m_hovering->commands.contains(command); }
 
     // The key next to Tab and Q with the Russian alphabet turned on.

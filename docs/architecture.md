@@ -346,6 +346,9 @@ What the buttons allow depends on the newest data, not on the moment under the t
 - "Fly here" sends the coordinates as whole numbers (`COMMAND_INT`). The other form of the command would round them to a
   metre or two.
 - If the drone does not send its position, attitude, battery, GPS or camera angles, the program asks for them.
+- The camera zooms while a button is held, because not every camera can go to a given zoom. ArduPilot often reports the angle
+  of view from its settings, and that number stays the same after zooming. The filmed area would then be too large without
+  anybody noticing, so the map warns when the reported angle does not follow the zoom.
 
 ### Manual control
 

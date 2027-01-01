@@ -788,7 +788,9 @@ FocusScope {
                             wrapMode: Text.Wrap
                             visible: root.coverage.available
                             padding: 4
-                            text: root.coverage.groundKnown ? qsTr("Ground heights are usually exact to several metres")
+                            text: droneCommands.zoomNotReported
+                                  ? qsTr("The camera does not report its zoom: the area in the frame may be wrong")
+                                : root.coverage.groundKnown ? qsTr("Ground heights are usually exact to several metres")
                                 : root.coverage.groundLoading ? qsTr("Loading the ground heights…")
                                 : root.coverage.groundNotLoaded
                                   ? qsTr("Flat ground assumed: the ground heights could not be loaded")
@@ -796,6 +798,7 @@ FocusScope {
                                   ? qsTr("Flat ground assumed: the folder has no file %1").arg(root.coverage.missingElevationFile)
                                 : qsTr("Flat ground assumed: on slopes the error can be large")
                             font.pixelSize: Theme.fontSmall
+                            color: droneCommands.zoomNotReported ? Theme.warning : Theme.text
                             background: Rectangle {
                                 color: Theme.panel
                                 opacity: 0.85

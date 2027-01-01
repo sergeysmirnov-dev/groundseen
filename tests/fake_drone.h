@@ -41,6 +41,9 @@ public:
     bool sendsPosition = true;
     bool hasGimbal = false;
     double cameraPitchDeg = 0;
+    double viewAngleDeg = 0; // 0 is not sent
+    bool reportsZoom = true;
+    double zoomDirection = 0;
     mavlink_command_int_t lastPlace{};
     double takeOffHeightM = 0;
     int highestConfirmation = 0;
@@ -78,6 +81,12 @@ private:
             mavlink_msg_gimbal_device_attitude_status_pack(
                 7, MAV_COMP_ID_AUTOPILOT1, &message, 0, 0, 0, GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME,
                 levelAndRight, 0, 0, 0, 0, 0, 0, 1);
+            send(message);
+        }
+        if (viewAngleDeg > 0) {
+            const float noTurn[] = {1, 0, 0, 0};
+            mavlink_msg_camera_fov_status_pack(7, MAV_COMP_ID_AUTOPILOT1, &message, 0, 0, 0, 0, 0, 0, 0, noTurn,
+                                               float(viewAngleDeg), 35, 0, 0);
             send(message);
         }
         if (!sendsPosition)
@@ -130,6 +139,11 @@ private:
                 fenceActive = data.param1 == 1.0F;
             if (command == MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW)
                 cameraPitchDeg = double(data.param1);
+            if (command == MAV_CMD_SET_CAMERA_ZOOM) {
+                zoomDirection = double(data.param2);
+                if (reportsZoom && zoomDirection != 0)
+                    viewAngleDeg = zoomDirection > 0 ? 20 : 60;
+            }
         } else if (message.msgid == MAVLINK_MSG_ID_COMMAND_INT) {
             mavlink_msg_command_int_decode(&message, &lastPlace);
             command = lastPlace.command;

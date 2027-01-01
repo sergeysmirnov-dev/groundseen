@@ -36,6 +36,12 @@ bool arrivesNow(const TimeSeries<Sample> &series, std::int64_t nowUs)
     return !series.samples().empty() && nowUs - series.samples().back().timestampUs < recentUs;
 }
 
+double lastViewAngleDeg(const VehicleData &vehicle)
+{
+    const auto &fovs = vehicle.cameraFovs.samples();
+    return fovs.empty() ? 0 : fovs.back().horizontalDeg;
+}
+
 } // namespace
 
 DroneCommands::DroneCommands(QObject *parent) : QObject(parent) {}
@@ -62,6 +68,10 @@ void DroneCommands::reset()
     m_view = {};
     m_flying = {};
     m_camera = {};
+    m_zoom = {};
+    m_zoomDirection = 0;
+    m_zoomedAtUs.reset();
+    m_zoomReported = false;
     m_fence = {};
     emit changed();
 }
@@ -80,10 +90,11 @@ void DroneCommands::enable()
 void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::int64_t nowUs)
 {
     const auto states = [this] {
-        return std::array{m_flying.runner.state(), m_camera.runner.state(), m_fence.runner.state()};
+        return std::array{m_flying.runner.state(), m_camera.runner.state(), m_zoom.runner.state(),
+                          m_fence.runner.state()};
     };
     const auto before = states();
-    const std::array channels{&m_flying, &m_camera, &m_fence};
+    const std::array channels{&m_flying, &m_camera, &m_zoom, &m_fence};
     if (m_enabled) {
         for (const ReceivedMessage &received : messages) {
             const mavlink_message_t &message = received.message;
@@ -132,6 +143,12 @@ void DroneCommands::updateView(std::int64_t nowUs)
         }
         view.heightM = int(std::lround(heightM));
         view.canAim = m_enabled && heard && arrivesNow(vehicle->cameraAngles, nowUs);
+        const double viewAngleDeg = lastViewAngleDeg(*vehicle);
+        if (m_zoomedAtUs && viewAngleDeg != m_angleBeforeZoomDeg)
+            m_zoomReported = true;
+        view.viewAngleDeg = int(std::lround(viewAngleDeg));
+        constexpr std::int64_t reportsWithinUs = 3'000'000;
+        view.zoomNotReported = m_zoomedAtUs && !m_zoomReported && nowUs - *m_zoomedAtUs > reportsWithinUs;
         if (view.canAim) {
             const CameraAngleSample &camera = vehicle->cameraAngles.samples().back();
             const auto &attitudes = vehicle->attitudes.samples();
@@ -315,17 +332,37 @@ void DroneCommands::watchPlace(const QGeoCoordinate &coordinate)
     }
 }
 
+void DroneCommands::zoomCamera(int direction)
+{
+    direction = std::clamp(direction, -1, 1);
+    if ((!m_view.canAim && direction != 0) || direction == m_zoomDirection)
+        return;
+    m_zoomDirection = direction;
+    // Zooming out may change nothing: the view may be the widest already.
+    if (direction > 0 && !m_zoomedAtUs) {
+        const VehicleData *vehicle = m_link->flight()->vehicle();
+        m_zoomedAtUs = vehicle->packets.samples().back().timestampUs;
+        m_angleBeforeZoomDeg = lastViewAngleDeg(*vehicle);
+    }
+    std::vector<Command> steps{zoomCameraCommand(direction)};
+    // The late answer to the start of the zoom looks like the answer to the first of them.
+    if (direction == 0)
+        steps.push_back(zoomCameraCommand(0));
+    run(m_zoom, Action::Zoom, std::move(steps));
+}
+
 void DroneCommands::clearStatus()
 {
     m_flying = {};
     m_camera = {};
+    m_zoom = {};
     m_fence = {};
     emit changed();
 }
 
 bool DroneCommands::hasFailed() const
 {
-    return m_flying.hasFailed() || m_camera.hasFailed() || m_fence.hasFailed();
+    return m_flying.hasFailed() || m_camera.hasFailed() || m_zoom.hasFailed() || m_fence.hasFailed();
 }
 
 QString DroneCommands::statusText() const
@@ -334,6 +371,8 @@ QString DroneCommands::statusText() const
     // A camera that turns is an answer by itself.
     if (m_camera.hasFailed())
         lines.append(m_camera.statusText());
+    if (m_zoom.hasFailed())
+        lines.append(m_zoom.statusText());
     lines.append(m_fence.statusText());
     lines.removeAll(QString());
     return lines.join(QLatin1Char('\n'));
@@ -374,6 +413,9 @@ QString DroneCommands::Channel::statusText() const
     case Action::AimCamera:
         name = tr("Camera");
         break;
+    case Action::Zoom:
+        name = tr("Zoom");
+        break;
     }
 
     switch (runner.state()) {
@@ -392,6 +434,8 @@ QString DroneCommands::Channel::statusText() const
     case MAV_RESULT_TEMPORARILY_REJECTED:
         return tr("%1: refused, not possible right now").arg(name);
     case MAV_RESULT_UNSUPPORTED:
+        if (action == Action::Zoom)
+            return tr("%1: refused, this camera cannot do it").arg(name);
         return tr("%1: refused, the autopilot does not know this command").arg(name);
     default:
         // The reason comes separately, as a text message.

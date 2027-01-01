@@ -49,6 +49,11 @@ Command watchPlaceCommand(double latitudeDeg, double longitudeDeg, double height
             .hasPlace = true};
 }
 
+Command zoomCameraCommand(int direction)
+{
+    return {.id = MAV_CMD_SET_CAMERA_ZOOM, .params = {ZOOM_TYPE_CONTINUOUS, double(direction)}};
+}
+
 Command startRouteCommand()
 {
     return {.id = MAV_CMD_MISSION_START};

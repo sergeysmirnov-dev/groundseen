@@ -21,6 +21,8 @@ Popup {
         yawSlider.value = commands.cameraYawDeg
     }
 
+    onClosed: commands.zoomCamera(0)
+
     background: Rectangle {
         color: Theme.panel
         border.color: Theme.border
@@ -41,6 +43,15 @@ Popup {
             if (!pressed)
                 root.commands.aimCamera(pitchSlider.value, yawSlider.value)
         }
+    }
+
+    // Zooms while it is held.
+    component ZoomButton: Button {
+        required property int direction
+
+        focusPolicy: Qt.NoFocus
+        Layout.fillWidth: true
+        onPressedChanged: root.commands.zoomCamera(pressed ? direction : 0)
     }
 
     ColumnLayout {
@@ -93,6 +104,35 @@ Popup {
                 onClicked: root.aim(0, 0)
                 Layout.fillWidth: true
             }
+        }
+        Label {
+            objectName: "zoomText"
+            text: root.commands.viewAngleDeg > 0 ? qsTr("Zoom, the camera sees %1°").arg(root.commands.viewAngleDeg)
+                                                 : qsTr("Zoom")
+        }
+        RowLayout {
+            spacing: Theme.spacing / 2
+
+            ZoomButton {
+                objectName: "cameraZoomOutButton"
+                direction: -1
+                text: qsTr("− wider")
+            }
+            ZoomButton {
+                objectName: "cameraZoomInButton"
+                direction: 1
+                text: qsTr("+ closer")
+            }
+        }
+        Label {
+            objectName: "zoomNote"
+            text: root.commands.zoomNotReported
+                  ? qsTr("The camera does not report its zoom, so the filmed area on the map may be wrong.")
+                  : qsTr("Hold a button to zoom.")
+            color: root.commands.zoomNotReported ? Theme.warning : Theme.textMuted
+            font.pixelSize: Theme.fontSmall
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
         }
     }
 }

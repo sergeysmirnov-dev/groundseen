@@ -23,6 +23,7 @@ CLIMB_MPS = 2.5
 GIMBAL_DEG_PER_S = 40.0
 FLIGHT_TIME_S = 1500  # of a full battery
 CAMERA_FOV_DEG = 60.0
+CAMERA_MAX_ZOOM = 10.0
 SPEEDS_TIMEOUT_S = 3.0  # as in ArduPilot by default
 
 
@@ -46,6 +47,8 @@ class Copter:
         self.camera_pitch_deg = self.camera_yaw_deg = 0.0
         self.camera_goal = (-90.0, 0.0)  # pitch from the horizon, yaw from the nose
         self.camera_target = None  # east, north, height of a place to look at
+        self.zoom = 1.0
+        self.zoom_direction = 0.0
         self.battery_percent = 100.0
         self.lists = {mavlink.MAV_MISSION_TYPE_MISSION: [], mavlink.MAV_MISSION_TYPE_FENCE: []}
         self.incoming = None  # type, number of items, items
@@ -212,6 +215,10 @@ class Copter:
         elif command == mavlink.MAV_CMD_DO_SET_ROI_NONE:
             self.camera_target = None
             self.camera_goal = (-90.0, 0.0)
+        elif command == mavlink.MAV_CMD_SET_CAMERA_ZOOM:
+            if message.param1 != mavlink.ZOOM_TYPE_CONTINUOUS:
+                return mavlink.MAV_RESULT_UNSUPPORTED
+            self.zoom_direction = message.param2
         elif command != mavlink.MAV_CMD_SET_MESSAGE_INTERVAL:
             return mavlink.MAV_RESULT_UNSUPPORTED
         return accepted
@@ -252,6 +259,8 @@ class Copter:
             pitch = max(-90.0, min(30.0, math.degrees(math.atan2(height, math.hypot(east, north)))))
             yaw = math.remainder(math.degrees(math.atan2(east, north)) - self.heading_deg, 360)
         self.camera_pitch_deg = moved(self.camera_pitch_deg, pitch, GIMBAL_DEG_PER_S * dt)
+        # From the widest view to the closest one in about five seconds.
+        self.zoom = max(1.0, min(CAMERA_MAX_ZOOM, self.zoom * math.exp(self.zoom_direction * dt / 2)))
         turn = math.remainder(yaw - self.camera_yaw_deg, 360)
         self.camera_yaw_deg = math.remainder(self.camera_yaw_deg + moved(0.0, turn, GIMBAL_DEG_PER_S * dt), 360)
 
@@ -277,6 +286,7 @@ class Copter:
                     0.0, 0.0, 0.0, 0, 0.0, 0.0, 1),
             ]
         if step % 10 == 0:
+            width = math.tan(math.radians(CAMERA_FOV_DEG) / 2) / self.zoom
             unknown = 2**31 - 1
             armed_flag = mavlink.MAV_MODE_FLAG_SAFETY_ARMED if self.armed else 0
             self.out += [
@@ -292,7 +302,7 @@ class Copter:
                     0, 0, 0, 0, 0, 0),
                 mavlink.MAVLink_camera_fov_status_message(
                     boot_ms, unknown, unknown, unknown, unknown, unknown, unknown, [1.0, 0.0, 0.0, 0.0],
-                    CAMERA_FOV_DEG, 35.0),
+                    math.degrees(2 * math.atan(width)), math.degrees(2 * math.atan(width * 9 / 16))),
             ]
 
 
