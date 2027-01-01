@@ -10,6 +10,8 @@ It plays the video of a flight next to the map, plans the next flight and compar
 
 ![A lost GPS signal, a replay, the outline of a site, its gaps and the moments when a place was filmed](docs/images/demo.gif)
 
+![The video of a flight next to the map with the filmed part of a site, its gaps and the area of the video](docs/images/video.png)
+
 | Coverage check | PDF report |
 |---|---|
 | ![The filmed part of the site is green, the gaps are orange](docs/images/review.png) | ![Coverage of the site, events and markers on a page of the report](docs/images/report.png) |
@@ -84,7 +86,8 @@ The search for people is experimental: it was measured on open pictures, but not
 - They only draw attention. No hint does not mean that nobody is there: people who lie in high grass, sit or stand in deep
   shade are often missed.
 - Only people are looked for. Nobody is recognized or identified.
-- Measured with `tools/measure_hints.cpp` on two open sets of pictures from drones, at the usual setting of 30%:
+- Measured with `tools/measure_hints.cpp` on two open sets of pictures from drones, at the usual setting of 30%.
+  A person counts as found when the middle of a hint is within 15 pixels of the person:
 
   | Pictures | Search | People found | Wrong hints in a picture |
   |---|---|---|---|

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroundSeen: see what your drone filmed and what it missed</title>
+<meta name="description" content="A desktop ground station for civil drones. It shows what was filmed, in how much detail, and what was missed.">
+<style>
+:root { --back: #14181d; --panel: #1c2229; --line: #2c343d; --text: #e6e9ec; --muted: #9aa4ae; --accent: #4aa8ff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--text); font: 17px/1.6 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 56px 20px 40px; }
+h1 { font-size: 40px; line-height: 1.15; margin: 0 0 12px; }
+h2 { font-size: 24px; margin: 56px 0 16px; }
+p { margin: 0 0 16px; max-width: 70ch; }
+a { color: var(--accent); }
+img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+figure { margin: 0 0 24px; }
+figcaption, .muted { color: var(--muted); font-size: 15px; }
+figcaption { margin-top: 8px; }
+.name { color: var(--muted); margin: 0 0 8px; }
+.links { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 24px 0 32px; }
+.button { background: var(--accent); color: #0b1118; font-weight: 600; text-decoration: none; padding: 10px 20px; border-radius: 6px; }
+a:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+ol, ul { padding-left: 22px; max-width: 70ch; }
+li { margin-bottom: 10px; }
+.note { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 16px 20px; }
+.note p:last-child { margin: 0; }
+footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 20px; }
+@media (max-width: 600px) { h1 { font-size: 30px; } main { padding-top: 32px; } }
+</style>
+</head>
+<body>
+<main>
+<p class="name">GroundSeen</p>
+<h1>See what your drone filmed, and what it missed</h1>
+<p>A ground station for surveys, inspections and the search for missing people. After a flight, or during it, the map
+shows which places were filmed with the detail you need, which were filmed too coarsely and which were never in the
+picture.</p>
+<div class="links">
+<a class="button" href="https://github.com/sergeysmirnov-dev/groundseen/releases">Download for Windows</a>
+<a href="https://github.com/sergeysmirnov-dev/groundseen">Source code</a>
+<span class="muted">Free, GPLv3. Windows 10 or 11, 64-bit. No installer.</span>
+</div>
+
+<figure>
+<img src="images/video.png" width="1600" height="1000" alt="A map with the filmed part of a site in green and the gaps in orange, next to the video of the flight. A time line with events and the height of the flight is below.">
+<figcaption>One moment of a flight: the frame of the camera on the map, its picture, and what the whole flight has filmed.</figcaption>
+</figure>
+
+<h2>How it works</h2>
+<ol>
+<li><strong>Open a flight.</strong> A telemetry log (<code>.tlog</code>) from ArduPilot, a video with telemetry inside, or a
+live drone over MAVLink.</li>
+<li><strong>Outline the site</strong> and say how small a detail has to be visible, for example 5 cm for a person.</li>
+<li><strong>Read the map.</strong> Green was filmed well enough, purple too coarsely, orange not at all. Hills and valleys
+are taken into account.</li>
+<li><strong>Check the video.</strong> Click a place to see every moment when it was in the picture. The program marks what may
+be a person and remembers which parts nobody has watched yet.</li>
+<li><strong>Fill the gaps.</strong> One button plans a short flight over the missed places only. Save a PDF report at the
+end.</li>
+</ol>
+
+<h2>Good to know</h2>
+<div class="note">
+<p><strong>This is a demo project for civil use.</strong> It was tested with simulators and recordings, not with a real
+aircraft. Commands to a drone are off until you turn them on, and you use them at your own risk.</p>
+<p>The search for people is experimental. It only draws attention to places. No mark does not mean that nobody is
+there.</p>
+<p>Flights and videos stay on your computer. Only the map and the heights of the ground come from the internet.</p>
+</div>
+
+<h2>Feedback</h2>
+<p>Something is wrong, or a recording does not open? <a href="https://github.com/sergeysmirnov-dev/groundseen/issues">Open an
+issue on GitHub</a>. Please do not attach recordings with places that should stay private.</p>
+
+<footer class="muted">
+<p>Made by Sergey Smirnov. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+</footer>
+</main>
+</body>
+</html>
