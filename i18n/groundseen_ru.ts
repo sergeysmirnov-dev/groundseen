@@ -2628,12 +2628,8 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Пуск</translation>
     </message>
     <message>
-        <source>Live</source>
-        <translation>Сейчас</translation>
-    </message>
-    <message>
         <source>Back to live</source>
-        <translation>К текущему</translation>
+        <translation>К Live</translation>
     </message>
     <message>
         <source>Fewer charts</source>
@@ -2662,10 +2658,6 @@ Lower: fewer people are missed, more hints are wrong.</source>
 </context>
 <context>
     <name>TopBar</name>
-    <message>
-        <source>Live</source>
-        <translation>Сейчас</translation>
-    </message>
     <message>
         <source>Flight of %1</source>
         <translation>Полёт %1</translation>
@@ -2801,10 +2793,6 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>%1%</source>
         <translation>%1%</translation>
-    </message>
-    <message>
-        <source>Live</source>
-        <translation>Сейчас</translation>
     </message>
     <message>
         <source>The picture stands still: the camera sends nothing.</source>

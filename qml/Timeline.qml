@@ -164,7 +164,7 @@ Rectangle {
 
                         objectName: "liveMark"
                         visible: root.flight.live && root.flight.following
-                        text: qsTr("Live")
+                        text: Theme.live
                         color: Theme.accent
                         font.pixelSize: Theme.fontNormal
                     }

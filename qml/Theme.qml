@@ -32,6 +32,9 @@ QtObject {
     readonly property color film: "#dfe4ea"
     readonly property color filmText: "#14181d"
 
+    // The same word in every language, like on other players.
+    readonly property string live: "Live"
+
     readonly property Palette controls: Palette {
         window: root.panel
         windowText: root.text

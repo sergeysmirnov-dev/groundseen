@@ -296,7 +296,7 @@ Rectangle {
                 anchors.margins: 6
                 visible: root.showsPicture && root.video.live && !root.camera.frozen
                 padding: 4
-                text: qsTr("Live")
+                text: Theme.live
                 color: Theme.background
                 font.pixelSize: Theme.fontSmall
                 background: Rectangle {

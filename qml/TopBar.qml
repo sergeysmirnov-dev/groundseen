@@ -60,7 +60,7 @@ Rectangle {
                 id: liveText
 
                 anchors.centerIn: parent
-                text: qsTr("Live")
+                text: Theme.live
             }
         }
         Label {
