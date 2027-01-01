@@ -88,6 +88,7 @@ private slots:
     void followsAWalkingPerson();
     void keepsTwoPeopleOfOnePictureApart();
     void startsANewPlaceFarAway();
+    void walkerStaysOnePlace();
     void surestPlaceComesFirst();
     void dropsStripsAtTheSeam();
     void joinsPicturesOnTheStrip();
@@ -202,6 +203,19 @@ void TestHints::startsANewPlaceFarAway()
     // Even after a long time not everybody around is the same person.
     QCOMPARE(placesOf({sighting(0, 0, 0), sighting(600, 40, 0)}).size(), 2u);
     QVERIFY(placesOf({}).empty());
+}
+
+void TestHints::walkerStaysOnePlace()
+{
+    // Straight through the takeoff point, 150 m in all, while many others stand far away.
+    std::vector<Sighting> sightings;
+    for (int second = -50; second <= 50; ++second) {
+        sightings.push_back(sighting(second, second * 1.5, -second * 1.5));
+        sightings.push_back(sighting(second, 1000 + second * 40, 500));
+    }
+    const std::vector<HintPlace> places = placesOf(sightings);
+    QCOMPARE(places.size(), 102u);
+    QCOMPARE(std::ranges::max(places, {}, &HintPlace::sightingCount).sightingCount, 101);
 }
 
 void TestHints::surestPlaceComesFirst()
