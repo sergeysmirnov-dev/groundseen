@@ -22,6 +22,7 @@ qt_add_qml_module(groundseen_ui
         ElevationDialog.qml
         EnableCommandsDialog.qml
         FlyDialog.qml
+        CountedItemView.qml
         CoveragePanel.qml
         EventIcon.qml
         FlightMap.qml

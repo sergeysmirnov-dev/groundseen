@@ -15,20 +15,19 @@ BaseMap {
     id: root
 
     // Objects with "path" and "color".
-    property var trackPieces: []
+    property list<trackPieceItem> trackPieces
     // The newest part of the track, one such object.
     property trackPieceItem trackTail
     // A dark edge keeps light colors readable.
     property bool trackEdgeVisible: false
-    // Objects with "coordinate", "warning" and "title".
-    property alias markers: markerView.model
+    property list<eventItem> markers
     property var vehicle: QtPositioning.coordinate()
     property real headingDeg: 0
 
     property coverageImage coverage
     // What the videos of the flight show, and where the drone flew at that time.
     property coverageImage videoZone
-    property alias videoTracks: videoTrackView.model
+    property list<trackPieceItem> videoTracks
     property bool videoZoneVisible: true
     property var site: []
     // Ground area that the camera sees at the moment.
@@ -55,6 +54,8 @@ BaseMap {
     // Objects with "path", "closed" and "name".
     property alias lines: lineView.model
     property bool planVisible: true
+    // The points of the route can be dragged.
+    property bool routeEditable: false
 
     // What the user draws on the map.
     enum Drawing { Site, Route, Fence, Line, Area, Marker }
@@ -117,6 +118,8 @@ BaseMap {
         if (path.length < 2)
             return
         map.fitViewportToGeoShape(QtPositioning.rectangle(path), 60)
+        // A drone that has just begun to fly has a path of one metre.
+        map.zoomLevel = Math.min(map.zoomLevel, 18)
         fittedPath = path
         fittedCenter = map.center
         fittedZoom = map.zoomLevel
@@ -305,11 +308,11 @@ BaseMap {
         }
     }
 
-    MapItemView {
+    CountedItemView {
         id: routePointView
 
-        // A number, not the list: a point must not disappear while it is dragged.
-        model: root.routePath.length
+        // A point must not disappear while it is dragged.
+        count: root.routePath.length
         delegate: MapQuickItem {
             id: routePoint
 
@@ -319,7 +322,7 @@ BaseMap {
                 coordinate = Qt.binding(() => root.routePath[index] ?? QtPositioning.coordinate())
             }
 
-            visible: routeItem.visible
+            visible: routeItem.visible && coordinate.isValid
             anchorPoint: Qt.point(11, 11)
             z: 1
             Component.onCompleted: follow()
@@ -341,12 +344,13 @@ BaseMap {
                     font.bold: true
                 }
                 HoverHandler {
+                    enabled: root.routeEditable
                     cursorShape: Qt.SizeAllCursor
                 }
             }
 
             DragHandler {
-                enabled: !root.outlining
+                enabled: root.routeEditable && !root.outlining
                 // Starts before the map and does not give the movement away, or the map would
                 // slide away afterwards.
                 dragThreshold: 2
@@ -397,54 +401,56 @@ BaseMap {
     }
 
     // A white band with a dark edge under the track, readable on any map.
-    MapItemView {
+    CountedItemView {
         id: videoTrackView
 
+        count: root.videoTracks.length
         delegate: MapItemGroup {
             id: videoTrack
 
-            required property trackPieceItem modelData
+            required property int index
+            readonly property var path: root.videoTracks[index]?.path ?? []
 
             visible: root.trackVisible && root.videoZoneVisible
 
             MapPolyline {
-                path: videoTrack.modelData.path
+                path: videoTrack.path
                 line.width: 13
                 line.color: Theme.filmText
             }
             MapPolyline {
-                path: videoTrack.modelData.path
+                path: videoTrack.path
                 line.width: 10
                 line.color: Theme.film
             }
         }
     }
 
-    MapItemView {
+    CountedItemView {
         id: edgeView
 
-        model: root.trackPieces
+        count: root.trackPieces.length
         delegate: MapPolyline {
-            required property trackPieceItem modelData
+            required property int index
 
-            path: modelData.path
+            path: root.trackPieces[index]?.path ?? []
             visible: root.trackVisible && root.trackEdgeVisible
             line.width: 7
             line.color: Theme.background
         }
     }
 
-    MapItemView {
+    CountedItemView {
         id: pieceView
 
-        model: root.trackPieces
+        count: root.trackPieces.length
         delegate: MapPolyline {
-            required property trackPieceItem modelData
+            required property int index
 
-            path: modelData.path
+            path: root.trackPieces[index]?.path ?? []
             visible: root.trackVisible
             line.width: root.trackEdgeVisible ? 4 : 3
-            line.color: modelData.color
+            line.color: root.trackPieces[index]?.color ?? "transparent"
         }
     }
 
@@ -457,16 +463,18 @@ BaseMap {
         line.color: root.trackTail.color
     }
 
-    MapItemView {
+    CountedItemView {
         id: markerView
 
+        count: root.markers.length
         delegate: MapQuickItem {
             id: marker
 
             required property int index
-            required property var modelData
+            property eventItem noEvent
+            readonly property eventItem event: root.markers[index] ?? noEvent
 
-            coordinate: modelData.coordinate
+            coordinate: event.coordinate
             visible: root.markersVisible && coordinate.isValid
             anchorPoint: Qt.point(dot.width / 2, dot.height / 2)
 
@@ -474,7 +482,7 @@ BaseMap {
                 id: dot
 
                 implicitWidth: 22
-                warning: marker.modelData.warning
+                warning: marker.event.warning
                 border.color: Theme.background
                 border.width: 2
 
@@ -489,17 +497,15 @@ BaseMap {
                     onTapped: root.markerClicked(marker.index)
                 }
                 ToolTip.visible: hover.hovered
-                ToolTip.text: marker.modelData.title
+                ToolTip.text: marker.event.title
             }
         }
     }
 
-    MapItemView {
+    CountedItemView {
         id: hintView
 
-        // A number, not the list: signs must not be made anew while the search goes on.
-        model: root.hints.length
-
+        count: root.hints.length
         delegate: MapQuickItem {
             id: hintMarker
 

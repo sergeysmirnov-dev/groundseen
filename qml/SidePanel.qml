@@ -25,6 +25,7 @@ Rectangle {
 
     // Drawing and planning need no flight.
     readonly property bool planOpen: current === 2 || current === 3
+    readonly property bool routeOpen: open && current === 3
 
     property int current: 0
     // A click on the current tab leaves only the tabs, so that the map and the video are larger.

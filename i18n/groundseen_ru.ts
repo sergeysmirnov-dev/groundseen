@@ -1367,6 +1367,12 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Снятое на видео</translation>
     </message>
     <message>
+        <source>The area inside the white line is on a video.
+The white band along the track shows where the drone flew at that time.</source>
+        <translation>Внутри белой линии место снято на видео.
+Белая полоса вдоль пути показывает, где дрон летел в это время.</translation>
+    </message>
+    <message>
         <source>Camera frame</source>
         <translation>Кадр камеры</translation>
     </message>

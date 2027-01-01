@@ -127,6 +127,7 @@ Item {
             verify(!statusText.visible)
             compare(findChild(screen, "playButton").text, "Pause")
             fuzzyCompare(map.map.center.latitude, replay.coordinate.latitude, 1e-9)
+            verify(map.map.zoomLevel <= 18) // the first metre of the flight does not fill the map
 
             // Looking around stops the map but not the flight.
             const follow = findChild(screen, "followButton")
@@ -169,6 +170,44 @@ Item {
             verify(!findChild(screen, "liveSign").visible)
             verify(!findChild(screen, "liveMark").visible)
             verify(replay.loaded)
+        }
+
+        // An item that is made anew is not on the map for a moment.
+        function test_signsStayDuringALiveFlight() {
+            const map = findChild(screen, "flightMap")
+            const signs = () => map.map.mapItems.filter(item => item.visible && item.sourceItem?.warning !== undefined)
+            drone.startFlight(replay)
+            drone.flyUntil(replay, 200)
+            const count = replay.events.length
+            verify(count > 0)
+            tryVerify(() => signs().length === count)
+            const before = signs()
+            drone.flyUntil(replay, 300)
+            verify(replay.events.length > count)
+            tryVerify(() => signs().length === replay.events.length)
+            verify(before.every(sign => signs().includes(sign)))
+            replay.finishLive()
+        }
+
+        function test_routeIsMovedOnlyWithItsTab() {
+            const map = findChild(screen, "flightMap")
+            const points = [mapPoint(-100, 0), mapPoint(0, 50), mapPoint(100, 0)]
+            flightPlan.routePath = points.map(point => map.map.toCoordinate(point, false))
+            const middle = copyOf(flightPlan.route[1].coordinate)
+            const dragMiddle = () => {
+                tryVerify(() => map.map.mapItems.filter(item => item.visible && item.sourceItem?.objectName === "routePointSign").length === 3)
+                waitForRendering(map)
+                const from = map.map.fromCoordinate(flightPlan.route[1].coordinate, false)
+                mouseDrag(map, from.x, from.y, 0, -30)
+            }
+            dragMiddle()
+            compare(flightPlan.route[1].coordinate, middle)
+            // The map went instead and still slides.
+            wait(1000)
+            map.showPath(flightPlan.routePath)
+            openTab("planTab")
+            dragMiddle()
+            tryVerify(() => flightPlan.route[1].coordinate.distanceTo(middle) > 5)
         }
 
         function test_playButton() {

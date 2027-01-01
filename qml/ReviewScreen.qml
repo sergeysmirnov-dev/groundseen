@@ -621,7 +621,8 @@ FocusScope {
                         hintsVisible: root.mapOptions.hintsVisible
                         coverageVisible: root.mapOptions.coverageVisible
                         videoZone: root.coverage.videoZone
-                        videoTracks: flightVideo.tracks
+                        // The camera of a live flight films all the time, the zone is enough.
+                        videoTracks: root.flight.live ? [] : flightVideo.tracks
                         videoZoneVisible: root.mapOptions.videoZoneVisible
                         cameraFrameVisible: root.mapOptions.cameraFrameVisible
                         backgroundBrightness: root.mapOptions.brightness
@@ -643,6 +644,7 @@ FocusScope {
                         fence: root.plan.fence
                         lines: root.plan.lines
                         planVisible: root.mapOptions.planVisible
+                        routeEditable: sidePanel.routeOpen
                         onRoutePointMoved: (index, coordinate) => root.plan.movePoint(index, coordinate)
                         onMarkerPlaced: coordinate => {
                             root.coverage.selectPlace(coordinate)

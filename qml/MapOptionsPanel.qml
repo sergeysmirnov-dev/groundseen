@@ -79,6 +79,13 @@ Popup {
                 text: qsTr("Filmed on video")
                 checked: root.options.videoZoneVisible
                 onToggled: root.options.videoZoneVisible = checked
+
+                HoverHandler {
+                    id: videoLayerHover
+                }
+                ToolTip.visible: videoLayerHover.hovered
+                ToolTip.text: qsTr("The area inside the white line is on a video.\nThe white band along the track "
+                                   + "shows where the drone flew at that time.")
             }
             Layer {
                 text: qsTr("Camera frame")
