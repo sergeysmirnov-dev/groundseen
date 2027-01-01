@@ -45,7 +45,7 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: Theme.spacing
         anchors.rightMargin: Theme.spacing
-        spacing: Theme.spacing * 2
+        spacing: Theme.spacing
 
         Rectangle {
             objectName: "liveSign"
@@ -68,7 +68,9 @@ Rectangle {
                 : root.flight.loaded ? qsTr("Flight of %1").arg(root.flight.title) : Application.name
             font.pixelSize: Theme.fontNormal
             elide: Text.ElideMiddle
-            Layout.maximumWidth: 360
+            Layout.fillWidth: true
+            Layout.minimumWidth: 80
+            Layout.maximumWidth: Math.min(Math.ceil(implicitWidth) + 1, 360)
         }
         RowLayout {
             visible: root.flight.warningCount > 0
@@ -91,41 +93,41 @@ Rectangle {
         Item {
             Layout.fillWidth: true
         }
-        Button {
-            focusPolicy: Qt.TabFocus
+        IconButton {
             text: qsTr("Open log…")
+            icon.source: "icons/folder-open.svg"
             enabled: !root.link.active
             opacity: enabled ? 1 : 0.5
             onClicked: root.openRequested()
         }
-        Button {
+        IconButton {
             objectName: "videoButton"
             visible: root.flight.loaded || root.link.active
-            focusPolicy: Qt.TabFocus
+            icon.source: "icons/video.svg"
             text: root.hasVideo ? (root.videoOpen ? qsTr("Hide video") : qsTr("Show video"))
                 : root.link.active ? qsTr("Camera…") : qsTr("Add video…")
             onClicked: root.videoRequested()
         }
-        Button {
+        IconButton {
             objectName: "linkButton"
-            focusPolicy: Qt.TabFocus
+            icon.source: root.link.active ? "icons/unplug.svg" : "icons/plug.svg"
             text: root.link.active ? qsTr("Disconnect") : qsTr("Connect…")
             onClicked: root.link.active ? root.link.stop() : root.connectRequested()
         }
-        Button {
-            focusPolicy: Qt.TabFocus
+        IconButton {
             text: qsTr("PDF report…")
+            icon.source: "icons/file-text.svg"
             enabled: root.flight.loaded && !root.flight.onlyVideo
             opacity: enabled ? 1 : 0.5
             onClicked: root.reportRequested()
         }
-        Button {
+        IconButton {
             id: menuButton
 
             objectName: "menuButton"
-            focusPolicy: Qt.TabFocus
-            text: "☰"
-            Accessible.name: qsTr("Menu")
+            display: AbstractButton.IconOnly
+            text: qsTr("Menu")
+            icon.source: "icons/menu.svg"
             onClicked: menu.visible ? menu.close() : menu.open()
             Layout.preferredWidth: height
 

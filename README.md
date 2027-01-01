@@ -209,4 +209,5 @@ dynamically; its libraries come with Qt.
 People in a video are searched with [ONNX Runtime](https://onnxruntime.ai) under the MIT license and the model
 [RF-DETR](https://github.com/roboflow/rf-detr) Nano by Roboflow under the [Apache License 2.0](packaging/Apache-2.0.txt).
 It includes generated [MAVLink](https://mavlink.io) headers under the [MIT license](third_party/mavlink/LICENSE).
+The icons are from [Lucide](https://lucide.dev) under the [ISC license](third_party/lucide/LICENSE).
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

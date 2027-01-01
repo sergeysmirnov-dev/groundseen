@@ -24,8 +24,8 @@
         <translation>Исходный код: %1</translation>
     </message>
     <message>
-        <source>Uses %1 under the LGPLv3 and %2 under the MIT license. Map data © %3.</source>
-        <translation>Использует %1 под LGPLv3 и %2 под лицензией MIT. Данные карты © %3.</translation>
+        <source>Uses %1 under the LGPLv3, %2 under the MIT license and %3 icons under the ISC license. Map data © %4.</source>
+        <translation>Использует %1 (LGPLv3), %2 (MIT) и значки %3 (ISC). Карта © %4.</translation>
     </message>
     <message>
         <source>Ground heights: %1. Europe: produced using Copernicus data and information funded by the European Union, EU-DEM layers. Other places: U.S. Geological Survey (SRTM, 3DEP, GMTED2010) and national sources.</source>

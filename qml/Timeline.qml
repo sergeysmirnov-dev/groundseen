@@ -122,10 +122,11 @@ Rectangle {
             Layout.fillWidth: false
 
             RowLayout {
-                Button {
+                IconButton {
                     objectName: "playButton"
-                    focusPolicy: Qt.TabFocus
+                    display: AbstractButton.IconOnly
                     text: root.flight.playing || root.flight.following ? qsTr("Pause") : qsTr("Play")
+                    icon.source: root.flight.playing || root.flight.following ? "icons/pause.svg" : "icons/play.svg"
                     Layout.preferredWidth: 72
                     enabled: root.flight.loaded
                     onClicked: root.flight.togglePlaying()
@@ -145,19 +146,19 @@ Rectangle {
                 text: Theme.clock(root.flight.positionS) + " / " + Theme.clock(root.flight.durationS)
                 font.pixelSize: Theme.fontNormal
             }
-            Button {
+            IconButton {
                 id: nowButton
 
                 objectName: "nowButton"
                 visible: root.flight.live && root.flight.loaded && !root.flight.following
-                focusPolicy: Qt.TabFocus
                 text: qsTr("Back to live")
+                icon.source: "icons/skip-forward.svg"
                 Layout.fillWidth: true
                 onClicked: root.flight.seek(root.flight.durationS)
             }
-            Button {
+            IconButton {
                 objectName: "chartsButton"
-                focusPolicy: Qt.TabFocus
+                icon.source: "icons/chart-line.svg"
                 text: root.allCharts ? qsTr("Fewer charts") : qsTr("More charts")
                 Layout.fillWidth: true
                 onClicked: root.allCharts = !root.allCharts

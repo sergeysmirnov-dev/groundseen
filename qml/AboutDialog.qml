@@ -57,9 +57,10 @@ Dialog {
                                                         "github.com/sergeysmirnov-dev/groundseen"))
         }
         Paragraph {
-            text: qsTr("Uses %1 under the LGPLv3 and %2 under the MIT license. Map data © %3.")
+            text: qsTr("Uses %1 under the LGPLv3, %2 under the MIT license and %3 icons under the ISC license. Map data © %4.")
                     .arg(root.link("https://www.qt.io", "Qt"))
                     .arg(root.link("https://mavlink.io", "MAVLink"))
+                    .arg(root.link("https://lucide.dev", "Lucide"))
                     .arg(root.link("https://www.openstreetmap.org/copyright", "OpenStreetMap contributors"))
             color: Theme.textMuted
         }

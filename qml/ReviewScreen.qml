@@ -658,7 +658,7 @@ FocusScope {
                                 root.coverage.selectPlace(coordinate)
                         }
 
-                        Button {
+                        IconButton {
                             id: mapButton
 
                             objectName: "mapButton"
@@ -666,8 +666,8 @@ FocusScope {
                             anchors.top: parent.top
                             anchors.margins: Theme.spacing
                             visible: !map.outlining // in a narrow window the hint needs this place
-                            focusPolicy: Qt.TabFocus
                             text: qsTr("Map…")
+                            icon.source: "icons/layers.svg"
                             onClicked: mapPanel.visible ? mapPanel.close() : mapPanel.open()
 
                             MapOptionsPanel {
@@ -716,14 +716,14 @@ FocusScope {
                                 root.takeFocus()
                             }
                         }
-                        Button {
+                        IconButton {
                             objectName: "followButton"
                             anchors.left: mapButton.right
                             anchors.top: mapButton.top
                             anchors.leftMargin: Theme.spacing / 2
                             visible: mapButton.visible && root.flight.live && !root.mapFollows
-                            focusPolicy: Qt.TabFocus
                             text: qsTr("Follow the drone")
+                            icon.source: "icons/locate-fixed.svg"
                             onClicked: root.mapFollows = true
                         }
 

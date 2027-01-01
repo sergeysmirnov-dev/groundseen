@@ -19,8 +19,7 @@ ColumnLayout {
 
     spacing: Theme.spacing / 2
 
-    component CommandButton: Button {
-        focusPolicy: Qt.TabFocus
+    component CommandButton: IconButton {
         opacity: enabled ? 1 : 0.5
         Layout.fillWidth: true
     }
@@ -36,6 +35,7 @@ ColumnLayout {
         visible: root.commands.enabled
         enabled: root.commands.canTakeOff
         text: qsTr("Take off…")
+        icon.source: "icons/arrow-up-from-line.svg"
         onClicked: root.takeOffRequested()
     }
     CommandButton {
@@ -43,6 +43,7 @@ ColumnLayout {
         visible: root.commands.enabled
         enabled: root.commands.canStop
         text: qsTr("Stop")
+        icon.source: "icons/circle-stop.svg"
         onClicked: root.commands.stop()
     }
     CommandButton {
@@ -50,6 +51,7 @@ ColumnLayout {
         visible: root.commands.enabled
         enabled: root.commands.canStop
         text: qsTr("Return")
+        icon.source: "icons/house.svg"
         onClicked: root.commands.returnHome()
     }
     CommandButton {
@@ -57,6 +59,7 @@ ColumnLayout {
         visible: root.commands.enabled
         enabled: root.commands.canFly
         text: qsTr("Manual control…")
+        icon.source: "icons/gamepad-2.svg"
         onClicked: root.steeringRequested()
     }
     CommandButton {
@@ -65,6 +68,7 @@ ColumnLayout {
         objectName: "cameraButton"
         visible: root.commands.canAim
         text: qsTr("Camera…")
+        icon.source: "icons/camera.svg"
         onClicked: cameraPopup.visible ? cameraPopup.close() : cameraPopup.open()
 
         CameraPopup {

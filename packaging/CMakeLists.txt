@@ -58,6 +58,7 @@ install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION licenses RENAME GPL-3.0.
 install(FILES LGPL-3.0.txt DESTINATION licenses)
 install(FILES ${PROJECT_SOURCE_DIR}/third_party/ffmpeg/COPYING.LGPLv2.1 DESTINATION licenses RENAME LGPL-2.1.txt)
 install(FILES ${PROJECT_SOURCE_DIR}/third_party/mavlink/LICENSE DESTINATION licenses RENAME MAVLink-MIT.txt)
+install(FILES ${PROJECT_SOURCE_DIR}/third_party/lucide/LICENSE DESTINATION licenses RENAME Lucide-ISC.txt)
 foreach(module qtbase qtdeclarative qtlocation qtmultimedia qtpositioning qtsvg)
     install(FILES ${QT6_INSTALL_PREFIX}/sbom/${module}-${Qt6_VERSION}.spdx DESTINATION licenses/qt)
 endforeach()

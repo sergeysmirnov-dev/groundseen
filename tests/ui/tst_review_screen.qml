@@ -1017,6 +1017,21 @@ Item {
             clickItem("removeVideoButton")
         }
 
+        function test_buttonsFitIntoANarrowWindow() {
+            const button = findChild(screen, "menuButton")
+            screen.anchors.fill = undefined
+            screen.width = 960
+            for (const code of ["en", "ru"]) {
+                speech.code = code
+                const panel = addVideo()
+                waitForRendering(screen)
+                verify(button.mapToItem(screen, button.width, 0).x <= 960)
+                clickItem("removeVideoButton")
+            }
+            speech.code = "en"
+            screen.anchors.fill = screen.parent
+        }
+
         function test_videoNextToTheMap() {
             const button = findChild(screen, "videoButton")
             compare(button.text, "Add video…")

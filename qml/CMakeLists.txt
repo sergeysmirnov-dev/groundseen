@@ -3,6 +3,11 @@
 
 qt_add_library(groundseen_ui STATIC)
 set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+file(GLOB icons CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/third_party/lucide/*.svg)
+foreach(icon IN LISTS icons)
+    cmake_path(GET icon FILENAME name)
+    set_source_files_properties(${icon} PROPERTIES QT_RESOURCE_ALIAS icons/${name})
+endforeach()
 qt_add_qml_module(groundseen_ui
     URI GroundSeen
     # QML tools expect the module directory to be named after the URI.
@@ -20,6 +25,7 @@ qt_add_qml_module(groundseen_ui
         EventIcon.qml
         FlightMap.qml
         HintsGroup.qml
+        IconButton.qml
         LimitsDialog.qml
         LineChart.qml
         Main.qml
@@ -50,6 +56,7 @@ qt_add_qml_module(groundseen_ui
         TrackLegend.qml
         VideoAddressDialog.qml
         VideoPanel.qml
+    RESOURCES ${icons}
     DEPENDENCIES
         TARGET groundseen_map
         TARGET groundseen_models

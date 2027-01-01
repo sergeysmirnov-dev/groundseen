@@ -38,7 +38,9 @@ Its libraries are the files av*.dll and sw*.dll as they come with Qt, built
 without the parts under the GPL. They can be replaced with your own compatible
 build. Source code: https://ffmpeg.org/releases/
 
-MAVLink headers, MIT license. Text: licenses\MAVLink-MIT.txt@PEOPLE_LICENSE@
+MAVLink headers, MIT license. Text: licenses\MAVLink-MIT.txt
+
+Icons: Lucide, ISC license, some of them MIT license. Text: licenses\Lucide-ISC.txt@PEOPLE_LICENSE@
 
 Microsoft Visual C++ runtime: vcruntime140*.dll and msvcp140*.dll, distributed
 under the license terms of Microsoft Visual Studio.
