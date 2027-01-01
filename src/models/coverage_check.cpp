@@ -16,6 +16,7 @@
 #include <cmath>
 #include <limits>
 #include <numeric>
+#include <utility>
 
 using namespace groundseen;
 
@@ -45,6 +46,14 @@ double homeAboveSeaM(const VehicleData &vehicle)
     const MotionSample &motion = vehicle.motion.samples().front();
     const double heightM = motion.altitudeAboveSeaM - motion.altitudeAboveHomeM;
     return std::isfinite(heightM) ? heightM : 0;
+}
+
+// A camera that films makes its video longer all the time.
+bool isLonger(const QList<TimelineSpan> &before, const QList<TimelineSpan> &now)
+{
+    return std::ranges::equal(before, now, [](const TimelineSpan &old, const TimelineSpan &span) {
+        return old.name == span.name && old.startS == span.startS && old.endS <= span.endS;
+    });
 }
 
 bool isNear(const VehicleData &flight, const VehicleData &other)
@@ -205,6 +214,8 @@ CoverageCheck::CoverageCheck(QObject *parent)
     connect(this, &CoverageCheck::flightChanged, this, &CoverageCheck::cameraChanged);
     connect(&m_added, &AddedFlights::changed, this, &CoverageCheck::followAdded);
     connect(&m_groundReader, &GroundReader::finished, this, &CoverageCheck::takeGround);
+    m_growTimer.setSingleShot(true);
+    connect(&m_growTimer, &QTimer::timeout, this, &CoverageCheck::grow);
 }
 
 void CoverageCheck::setNotes(FlightNotes *notes)
@@ -220,6 +231,7 @@ void CoverageCheck::setNotes(FlightNotes *notes)
     if (m_notes) {
         connect(m_notes, &FlightNotes::reloaded, this, [this] {
             clearPlace();
+            m_known.reset();
             m_grid = {};
             m_videoZone = {};
             showGrid();
@@ -254,25 +266,53 @@ void CoverageCheck::followFlight()
     connect(flight, &FlightReplay::liveChanged, this, &CoverageCheck::requestUpdate, Qt::UniqueConnection);
 }
 
-// Calculates a live flight again and again, with a rest that depends on how long it takes.
+CoverageCheck::Known CoverageCheck::known() const
+{
+    return {.anglesInLog = anglesInLog(),
+            .headingIsCourse = isHeadingCourse(),
+            .fovInLog = fovInLog(),
+            .zoomNotReported = isZoomNotReported(),
+            .photoCount = photoCount(),
+            .fovDeg = currentFovDeg(),
+            .direction = cameraDirection(),
+            .filming = filming()};
+}
+
 void CoverageCheck::followData()
 {
-    constexpr qint64 minRestMs = 2'000;
     constexpr double maxMoveM = 1'000; // half of what is read around the track
     if (!m_notes->flight()->isLive())
         return;
     // The first camera angles and photos may arrive long after the first packet.
-    emit flightChanged();
-    emit directionChanged();
-    emit filmingChanged();
+    if (const Known now = known(); m_known != now) {
+        m_known = now;
+        emit flightChanged();
+        emit directionChanged();
+        emit filmingChanged();
+    }
     const QGeoCoordinate latest = m_notes->flight()->latestCoordinate();
     if (!m_elevationFolder.isEmpty() && latest.isValid()
         && (!m_groundReadAt || m_groundReadAt->distanceTo(latest) > maxMoveM)) {
         requestGround();
     }
-    if (m_updatePending || m_running
-        || (m_sinceFinish.isValid() && m_sinceFinish.elapsed() < std::max(minRestMs, 2 * m_lastDurationMs)))
+    grow();
+}
+
+// Counts what was added, again and again, with a rest that depends on how long it takes. What the worker
+// is counting stays right: thrown away, a long flight would never show anything.
+void CoverageCheck::grow()
+{
+    constexpr qint64 minRestMs = 2'000;
+    if (m_updatePending || m_running) {
+        m_grown = true;
         return;
+    }
+    const qint64 restMs = m_sinceFinish.isValid() ? std::max(minRestMs, 2 * m_lastDurationMs) - m_sinceFinish.elapsed() : 0;
+    if (restMs > 0) {
+        if (!m_growTimer.isActive())
+            m_growTimer.start(int(restMs));
+        return;
+    }
     m_growing = true;
     update();
 }
@@ -498,7 +538,13 @@ void CoverageCheck::setVideoSpans(const QList<TimelineSpan> &spans)
 {
     if (m_videoSpans == spans)
         return;
+    const bool grown = isLonger(m_videoSpans, spans);
     m_videoSpans = spans;
+    emit videoSpansChanged();
+    if (grown) {
+        grow();
+        return;
+    }
     emit filmingChanged();
     requestUpdate();
 }
@@ -507,13 +553,16 @@ void CoverageCheck::setWatchedSpans(const QList<TimelineSpan> &spans)
 {
     if (m_watchedSpans == spans)
         return;
+    const bool grown = spans.size() >= m_watchedSpans.size();
     m_watchedSpans = spans;
     emit watchedSpansChanged();
-    if (filming() != FlightNotes::OnlyWatched || m_updatePending)
+    if (filming() != FlightNotes::OnlyWatched)
         return;
     // It grows every few seconds, and the numbers stay on the screen meanwhile.
-    m_growing = true;
-    update();
+    if (grown)
+        grow();
+    else
+        requestUpdate();
 }
 
 std::vector<TimeRange> CoverageCheck::rangesOf(const QList<TimelineSpan> &spans) const
@@ -647,6 +696,7 @@ void CoverageCheck::requestUpdate()
 void CoverageCheck::update()
 {
     m_updatePending = false;
+    m_grown = false;
     // It starts again as soon as the ground is known.
     if (m_groundPending)
         return;
@@ -768,6 +818,8 @@ void CoverageCheck::startWorker()
             showGrid();
         }
         emit busyChanged();
+        if (!m_running && std::exchange(m_grown, false))
+            grow();
     });
     QThreadPool::globalInstance()->start([promise, tracks = m_tracks, videoTracks = m_videoTracks, ground = m_ground,
                                           site = std::move(site)] {

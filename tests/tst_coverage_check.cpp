@@ -6,6 +6,7 @@
 #include "live_flight.h"
 
 #include <QTemporaryDir>
+#include <QTimer>
 
 namespace {
 
@@ -38,6 +39,7 @@ private slots:
     void videoIsMarkedInTheMoments();
     void lastChangeWins();
     void liveFlightFillsTheMap();
+    void longerVideoDoesNotStopTheMap();
     void elevationFilesChangeTheFrame();
     void missingElevationFileIsNamed();
 };
@@ -353,6 +355,36 @@ void TestCoverageCheck::liveFlightFillsTheMap()
     QTRY_VERIFY(!live.coverage.isBusy());
     QCOMPARE(live.coverage.missedM2(), recorded.coverage.missedM2());
     QCOMPARE(live.coverage.detailedM2(), recorded.coverage.detailedM2());
+
+    // What was known about the first flight is not news, but the second one has to tell it again.
+    bool anglesShown = false;
+    connect(&live.coverage, &CoverageCheck::flightChanged, &live.coverage,
+            [&] { anglesShown = live.coverage.anglesInLog(); });
+    LiveFlight second(kSurveyFlight);
+    live.flight.startLive();
+    QVERIFY(!anglesShown);
+    second.sendUntil(live.flight, 10, 1);
+    QVERIFY(anglesShown);
+}
+
+void TestCoverageCheck::longerVideoDoesNotStopTheMap()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    TimelineSpan video{.name = "camera.ts", .startS = 0, .endS = 100};
+    check.coverage.setVideoSpans({video});
+    QVERIFY(check.wait());
+    const QImage zone = check.coverage.videoZone().image;
+    QVERIFY(!zone.isNull());
+    // It is longer before any calculation can end.
+    QTimer camera;
+    connect(&camera, &QTimer::timeout, &check.coverage, [&] {
+        video.endS += 0.1;
+        check.coverage.setVideoSpans({video});
+    });
+    camera.start(0);
+    QTRY_VERIFY(check.coverage.videoZone().image != zone);
+    QVERIFY(!check.coverage.isBusy());
 }
 
 void TestCoverageCheck::elevationFilesChangeTheFrame()

@@ -20,6 +20,7 @@
 #include <QPointF>
 #include <QPointer>
 #include <QSize>
+#include <QTimer>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
@@ -42,7 +43,7 @@ class CoverageCheck : public QObject
     // Of the video that belongs to the flight. It replaces the entered size, except for photos.
     Q_PROPERTY(QSize videoSize READ videoSize WRITE setVideoSize NOTIFY cameraChanged)
     // The parts of the flight that have a video.
-    Q_PROPERTY(QList<TimelineSpan> videoSpans READ videoSpans WRITE setVideoSpans NOTIFY filmingChanged)
+    Q_PROPERTY(QList<TimelineSpan> videoSpans READ videoSpans WRITE setVideoSpans NOTIFY videoSpansChanged)
     // The parts of them that somebody has watched, see WatchedVideo.
     Q_PROPERTY(QList<TimelineSpan> watchedSpans READ watchedSpans WRITE setWatchedSpans NOTIFY watchedSpansChanged)
     // In degrees: the last one from the log or, without it, the entered one.
@@ -210,6 +211,7 @@ signals:
     void groundChanged();
     void directionChanged();
     void filmingChanged();
+    void videoSpansChanged();
     void watchedSpansChanged();
     void addedFlightsChanged();
     void busyChanged();
@@ -225,6 +227,20 @@ private:
         std::int64_t startUs = 0;
     };
 
+    // What a live flight may tell late.
+    struct Known {
+        bool anglesInLog = false;
+        bool headingIsCourse = false;
+        bool fovInLog = false;
+        bool zoomNotReported = false;
+        int photoCount = 0;
+        double fovDeg = 0;
+        FlightNotes::CameraDirection direction = FlightNotes::NotConfirmed;
+        FlightNotes::Filming filming = FlightNotes::NotChosen;
+
+        bool operator==(const Known &) const = default;
+    };
+
     const groundseen::VehicleData *vehicle() const;
     // Metres of all flights are counted from the beginning of the open one.
     const groundseen::LocalFrame &localFrame() const { return m_tracks->front().frame; }
@@ -232,7 +248,9 @@ private:
     void showAdded();
     void addTracks(std::vector<groundseen::CameraTrack> &tracks);
     void followFlight();
+    Known known() const;
     void followData();
+    void grow();
     void resetGround();
     void giveGroundToFlight();
     void requestGround();
@@ -293,6 +311,9 @@ private:
     bool m_running = false;
     bool m_outdated = false; // something changed while the worker was running
     bool m_growing = false; // the worker only adds new data of a live flight
+    bool m_grown = false; // there is more to add when the worker is ready
+    QTimer m_growTimer;
+    std::optional<Known> m_known;
     QElapsedTimer m_sinceStart;
     QElapsedTimer m_sinceFinish;
     qint64 m_lastDurationMs = 0;
