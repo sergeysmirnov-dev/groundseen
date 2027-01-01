@@ -5,6 +5,7 @@
 #include "fake_drone.h"
 #include "live_flight.h"
 #include "log_copy.h"
+#include "models/flight_video.h"
 #include "video_fixture.h"
 
 #include <QCoreApplication>
@@ -65,6 +66,12 @@ public slots:
         // The first message of the log comes a millisecond after the full minute.
         const std::int64_t startUs = 1'778'581'800'000'000 + startS * 1'000'000LL + 2'000;
         return QFile::exists(path) || writeFlightVideo(path, startUs, 8) ? QUrl::fromLocalFile(path) : QUrl();
+    }
+
+    void watchAll(FlightVideo *video)
+    {
+        const double lengthS = video->endS() - video->startS();
+        video->notes()->addWatched(video->currentPath(), video->startS(), {0, std::int64_t(lengthS * 1e6)});
     }
 
     // Stands in for the model that finds people: it finds red squares.

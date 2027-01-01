@@ -32,6 +32,8 @@ public:
 
     // Moves the time cursor to the next part of the current video that nobody has watched.
     Q_INVOKABLE void showNext();
+    // The current video counts as never watched.
+    Q_INVOKABLE void clear();
 
     FlightVideo *video() const { return m_video; }
     void setVideo(FlightVideo *video);

@@ -82,14 +82,15 @@ Rectangle {
         display: AbstractButton.TextUnderIcon
         horizontalPadding: 2
         spacing: 4
-        icon.width: 22
-        icon.height: 22
-        font.pixelSize: Theme.fontSmall
+        icon.width: 20
+        icon.height: 20
+        // The longest name has to fit into the narrow column.
+        font.pixelSize: 11
         palette.buttonText: Theme.textMuted
         palette.brightText: Theme.text
         Accessible.role: Accessible.PageTab
         Layout.fillWidth: true
-        Layout.preferredHeight: 58
+        Layout.preferredHeight: 50
         onClicked: {
             root.open = !checked
             root.current = index
@@ -123,7 +124,7 @@ Rectangle {
 
         Rectangle {
             color: Theme.panel
-            implicitWidth: 76
+            implicitWidth: 64
             Layout.fillHeight: true
 
             ColumnLayout {

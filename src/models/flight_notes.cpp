@@ -142,6 +142,14 @@ void FlightNotes::addWatched(const QString &path, double startS, const TimeRange
     emit watchedChanged();
 }
 
+void FlightNotes::clearWatched(const QString &path)
+{
+    if (m_watched.removeIf([&path](const Watched &item) { return item.path == path; }) == 0)
+        return;
+    save();
+    emit watchedChanged();
+}
+
 void FlightNotes::addMarker(const QGeoCoordinate &coordinate, double timeS, const QString &name,
                             const QString &note, MarkerKind kind)
 {

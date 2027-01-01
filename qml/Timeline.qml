@@ -141,20 +141,28 @@ Rectangle {
                     popup.onClosed: focus = false
                 }
             }
-            Label {
-                visible: !nowButton.visible
-                text: Theme.clock(root.flight.positionS) + " / " + Theme.clock(root.flight.durationS)
-                font.pixelSize: Theme.fontNormal
-            }
-            IconButton {
-                id: nowButton
-
-                objectName: "nowButton"
-                visible: root.flight.live && root.flight.loaded && !root.flight.following
-                text: qsTr("Back to live")
-                icon.source: "icons/skip-forward.svg"
+            // One place for both, so that the charts do not jump.
+            Item {
+                implicitHeight: 28
                 Layout.fillWidth: true
-                onClicked: root.flight.seek(root.flight.durationS)
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !nowButton.visible
+                    text: Theme.clock(root.flight.positionS) + " / " + Theme.clock(root.flight.durationS)
+                    font.pixelSize: Theme.fontNormal
+                }
+                IconButton {
+                    id: nowButton
+
+                    objectName: "nowButton"
+                    anchors.fill: parent
+                    padding: 4
+                    visible: root.flight.live && root.flight.loaded && !root.flight.following
+                    text: qsTr("Back to live")
+                    icon.source: "icons/skip-forward.svg"
+                    onClicked: root.flight.seek(root.flight.durationS)
+                }
             }
             IconButton {
                 objectName: "chartsButton"

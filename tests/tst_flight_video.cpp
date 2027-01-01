@@ -322,6 +322,18 @@ void TestFlightVideo::playedPartsAreWatched()
     again.setVideo(&next.video);
     QVERIFY(next.open(m_log));
     QTRY_COMPARE(again.spans(), watched.spans());
+
+    // It can be watched from the beginning, also after the next start.
+    next.flight.seek(102);
+    again.clear();
+    QVERIFY(again.spans().isEmpty());
+    QCOMPARE(again.part(), 0.0);
+    Screen last;
+    WatchedVideo cleared;
+    cleared.setVideo(&last.video);
+    QVERIFY(last.open(m_log));
+    QTRY_COMPARE(last.video.names().size(), 1);
+    QVERIFY(cleared.spans().isEmpty());
 }
 
 void TestFlightVideo::severalVideosComeBack()

@@ -51,6 +51,37 @@ Rectangle {
         font.pixelSize: Theme.fontSmall
     }
 
+    Dialog {
+        id: forgetDialog
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        title: qsTr("Forget what was watched")
+        modal: true
+        width: 420
+        onAccepted: root.watched.clear()
+        onClosed: root.editingFinished()
+
+        Label {
+            anchors.fill: parent
+            text: qsTr("The whole video “%1” will count as not watched. The video itself stays as it is.")
+                  .arg(root.video.name)
+            wrapMode: Text.Wrap
+        }
+
+        footer: DialogButtonBox {
+            Button {
+                objectName: "confirmForgetButton"
+                text: qsTr("Forget")
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            }
+            Button {
+                text: qsTr("Cancel")
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Theme.spacing
@@ -75,6 +106,29 @@ Rectangle {
                 text: root.video.name === "" ? qsTr("Video of the camera") : root.video.name
                 elide: Text.ElideMiddle
                 Layout.fillWidth: true
+            }
+            PictureButton {
+                id: watchedButton
+
+                // Rounded so that 0 means really everything.
+                readonly property int leftPercent: Math.ceil((1 - root.watched.part) * 100 - 0.5)
+
+                objectName: "notWatchedButton"
+                visible: root.player.loaded && root.flight.loaded
+                enabled: leftPercent > 0
+                text: enabled ? qsTr("Not watched: %1%").arg(leftPercent) : qsTr("All watched")
+                onClicked: {
+                    root.watched.showNext()
+                    root.editingFinished()
+                }
+
+                HoverHandler {
+                    id: watchedHover
+                }
+                ToolTip.visible: watchedHover.hovered
+                ToolTip.text: qsTr("Go to the next part that was not played on this screen yet. "
+                                   + "Playing faster than 2x does not count.\n"
+                                   + "To see these places on the map: Coverage, “Only the video that was watched”.")
             }
             ToolButton {
                 objectName: "closeVideoButton"
@@ -419,36 +473,6 @@ Rectangle {
                 onClicked: root.savePictureRequested()
             }
             Button {
-                objectName: "saveSeriesButton"
-                visible: root.player.loaded && root.hasFlight
-                focusPolicy: Qt.TabFocus
-                text: qsTr("Pictures for a map…")
-                onClicked: root.saveSeriesRequested()
-            }
-            Button {
-                id: watchedButton
-
-                // Rounded so that 0 means really everything.
-                readonly property int leftPercent: Math.ceil((1 - root.watched.part) * 100 - 0.5)
-
-                objectName: "notWatchedButton"
-                visible: root.player.loaded && root.flight.loaded && leftPercent > 0
-                focusPolicy: Qt.TabFocus
-                text: qsTr("Not watched: %1%").arg(leftPercent)
-                onClicked: {
-                    root.watched.showNext()
-                    root.editingFinished()
-                }
-
-                HoverHandler {
-                    id: watchedHover
-                }
-                ToolTip.visible: watchedHover.hovered
-                ToolTip.text: qsTr("Go to the next part that was not played on this screen yet. "
-                                   + "Playing faster than 2x does not count.\n"
-                                   + "To see these places on the map: Coverage, “Only the video that was watched”.")
-            }
-            Button {
                 objectName: "peopleButton"
                 visible: root.player.loaded && root.search.available
                 focusPolicy: Qt.TabFocus
@@ -463,17 +487,50 @@ Rectangle {
                 onClicked: root.addressRequested()
             }
             Button {
+                id: moreButton
+
+                objectName: "moreButton"
+                implicitWidth: implicitContentWidth + leftPadding + rightPadding + 2 * Theme.spacing
                 visible: root.flight.loaded
                 focusPolicy: Qt.TabFocus
-                text: qsTr("Add video…")
-                onClicked: root.addVideoRequested()
-            }
-            Button {
-                objectName: "removeVideoButton"
-                visible: !root.video.own && !root.video.recording && root.video.name !== ""
-                focusPolicy: Qt.TabFocus
-                text: qsTr("Remove")
-                onClicked: root.video.close()
+                text: qsTr("More")
+                onClicked: moreMenu.visible ? moreMenu.close() : moreMenu.open()
+
+                Menu {
+                    id: moreMenu
+
+                    y: -height - 4
+                    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                    onClosed: {
+                        if (!forgetDialog.visible)
+                            root.editingFinished()
+                    }
+
+                    MenuItem {
+                        objectName: "addVideoItem"
+                        text: qsTr("Add video…")
+                        onTriggered: root.addVideoRequested()
+                    }
+                    MenuItem {
+                        objectName: "saveSeriesItem"
+                        enabled: root.player.loaded && root.hasFlight
+                        text: qsTr("Pictures for a map…")
+                        onTriggered: root.saveSeriesRequested()
+                    }
+                    MenuItem {
+                        objectName: "forgetWatchedItem"
+                        enabled: root.player.loaded && root.watched.part > 0
+                        text: qsTr("Forget what was watched…")
+                        onTriggered: forgetDialog.open()
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        objectName: "removeVideoItem"
+                        enabled: !root.video.own && !root.video.recording && root.video.name !== ""
+                        text: qsTr("Remove the video from the flight")
+                        onTriggered: root.video.close()
+                    }
+                }
             }
         }
     }

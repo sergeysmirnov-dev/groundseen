@@ -121,6 +121,7 @@ public:
 
     QList<Watched> watched() const { return m_watched; }
     void addWatched(const QString &path, double startS, const groundseen::TimeRange &range);
+    void clearWatched(const QString &path);
 
     QList<MarkerItem> markers() const { return m_markers; } // sorted by time
 

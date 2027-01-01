@@ -144,9 +144,13 @@ Item {
             fuzzyCompare(map.map.center.latitude, replay.coordinate.latitude, 1e-9)
 
             // Looking back in time.
+            const charts = findChild(screen, "seekArea")
+            const chartsY = charts.mapToItem(screen, 0, 0).y
             clickItem("seekArea")
             verify(!replay.following)
             verify(now.visible)
+            waitForRendering(screen)
+            compare(charts.mapToItem(screen, 0, 0).y, chartsY) // the charts do not jump
             compare(findChild(screen, "playButton").text, "Play")
             mouseClick(now)
             verify(replay.following)
@@ -367,7 +371,7 @@ Item {
             wait(0)
             compare(view.map.zoomLevel, 19)
             clickItem("videoButton")
-            clickItem("removeVideoButton")
+            chooseMore("removeVideoItem")
         }
 
         function checkTrackFits(view: Item) {
@@ -455,6 +459,15 @@ Item {
             mouseClick(findChild(screen, "menuButton"))
             const overlay = screen.Overlay.overlay
             tryVerify(() => findChild(overlay, name)?.width > 0)
+            mouseClick(findChild(overlay, name))
+        }
+
+        // Chooses from the menu under the video.
+        function chooseMore(name: string) {
+            clickItem("moreButton")
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, name)?.width > 0)
+            waitUntilArranged(findChild(overlay, name))
             mouseClick(findChild(overlay, name))
         }
 
@@ -1062,7 +1075,7 @@ Item {
             const sign = findChild(panel, "liveSign")
             tryVerify(() => sign.visible)
             compare(panel.video.alignment, FlightVideo.FromArrival)
-            verify(!findChild(panel, "removeVideoButton").visible)
+            verify(!findChild(panel, "removeVideoItem").enabled)
             verify(findChild(screen, "videoButton").visible)
             tryVerify(() => panel.player.pictureTimeS > 2)
 
@@ -1100,7 +1113,7 @@ Item {
             screen.cameraAddress = ""
             replay.seek(panel.video.startS + 1)
             tryVerify(() => panel.showsPicture && panel.player.pictureTimeS > 0.9)
-            clickItem("removeVideoButton")
+            chooseMore("removeVideoItem")
         }
 
         function test_buttonsFitIntoANarrowWindow() {
@@ -1113,7 +1126,7 @@ Item {
                 waitForRendering(screen)
                 verify(button.mapToItem(screen, button.width, 0).x <= 960)
                 verify(panel.mapToItem(screen, panel.width, 0).x <= 960)
-                clickItem("removeVideoButton")
+                chooseMore("removeVideoItem")
             }
             speech.code = "en"
             screen.anchors.fill = screen.parent
@@ -1145,7 +1158,7 @@ Item {
             clickItem("videoButton")
             verify(panel.visible)
 
-            clickItem("removeVideoButton")
+            chooseMore("removeVideoItem")
             verify(!panel.visible)
             compare(button.text, "Add video…")
             compare(replay.positionS, 304)
@@ -1163,7 +1176,7 @@ Item {
             verify(note.x >= 0 && note.x + note.width <= note.parent.width)
             verify(note.contentItem.width <= note.availableWidth && note.contentItem.lineCount > 1)
             verify(!findChild(panel, "alignmentNote").visible)
-            verify(!findChild(panel, "saveSeriesButton").visible)
+            verify(!findChild(panel, "saveSeriesItem").enabled)
             replay.seek(1)
             tryVerify(() => Math.abs(panel.player.pictureTimeS - 1) < 0.05)
 
@@ -1259,7 +1272,7 @@ Item {
             compare(panel.video.spans.length, 2)
             replay.seek(302)
             compare(box.currentText, "survey_300.ts")
-            clickItem("removeVideoButton")
+            chooseMore("removeVideoItem")
             verify(panel.visible)
             verify(!box.visible)
             compare(findChild(panel, "videoName").text, "survey_500.ts")
@@ -1292,7 +1305,7 @@ Item {
             tryCompare(coverageCheck, "busy", false)
             verify(filmedM2() < wholeM2 / 10)
 
-            clickItem("removeVideoButton")
+            chooseMore("removeVideoItem")
             verify(!box.visible)
             tryCompare(coverageCheck, "busy", false)
             fuzzyCompare(filmedM2(), wholeM2, 1)
@@ -1335,6 +1348,23 @@ Item {
             clickItem("notWatchedButton")
             verify(replay.positionS >= watchedUntilS - 0.1)
             flightNotes.filming = FlightNotes.NotChosen
+
+            // Everything can be watched once more.
+            chooseMore("forgetWatchedItem")
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, "confirmForgetButton") !== null)
+            const confirm = findChild(overlay, "confirmForgetButton")
+            waitUntilArranged(confirm)
+            compare(panel.watched.spans.length, 1)
+            mouseClick(confirm)
+            compare(panel.watched.spans.length, 0)
+            compare(button.text, "Not watched: 100%")
+            verify(!findChild(panel, "forgetWatchedItem").enabled)
+
+            // At the end the button stays and says so.
+            drone.watchAll(panel.video)
+            compare(button.text, "All watched")
+            verify(button.visible && !button.enabled)
         }
 
         function test_videoIsMovedByHand() {
@@ -1358,7 +1388,7 @@ Item {
             const panel = findChild(screen, "videoPanel")
             verify(panel.visible)
             tryVerify(() => panel.player.loaded)
-            verify(!findChild(panel, "removeVideoButton").visible)
+            verify(!findChild(panel, "removeVideoItem").enabled)
             tryVerify(() => panel.player.pictureSize.width > 0)
             openCoverageTab()
             unfold("cameraGroup")

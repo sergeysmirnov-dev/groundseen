@@ -2739,6 +2739,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Видео с камеры</translation>
     </message>
     <message>
+        <source>All watched</source>
+        <translation>Просмотрено всё</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
@@ -2827,12 +2831,40 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Сохранить кадр…</translation>
     </message>
     <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
         <source>Pictures for a map…</source>
         <translation>Кадры для карты…</translation>
     </message>
     <message>
+        <source>Forget what was watched…</source>
+        <translation>Сбросить просмотренное…</translation>
+    </message>
+    <message>
+        <source>Remove the video from the flight</source>
+        <translation>Убрать видео из полёта</translation>
+    </message>
+    <message>
         <source>Not watched: %1%</source>
         <translation>Не просмотрено: %1%</translation>
+    </message>
+    <message>
+        <source>Forget what was watched</source>
+        <translation>Сбросить просмотренное</translation>
+    </message>
+    <message>
+        <source>The whole video “%1” will count as not watched. The video itself stays as it is.</source>
+        <translation>Всё видео «%1» снова будет считаться непросмотренным. Само видео не изменится.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
     </message>
     <message>
         <source>Go to the next part that was not played on this screen yet. Playing faster than 2x does not count.
@@ -2850,11 +2882,7 @@ To see these places on the map: Coverage, “Only the video that was watched”.
     </message>
     <message>
         <source>Add video…</source>
-        <translation>Ещё видео…</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Удалить</translation>
+        <translation>Добавить видео…</translation>
     </message>
     <message>
         <source>%1 Trying again…</source>
