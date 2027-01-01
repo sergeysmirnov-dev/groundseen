@@ -81,6 +81,10 @@
         <translation>Взлёт…</translation>
     </message>
     <message>
+        <source>Fly the route…</source>
+        <translation>Полететь по маршруту…</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Стоп</translation>
     </message>
@@ -473,8 +477,8 @@
         <translation>Ручное управление</translation>
     </message>
     <message>
-        <source>Start the route</source>
-        <translation>Начать маршрут</translation>
+        <source>Fly the route</source>
+        <translation>Полететь по маршруту</translation>
     </message>
     <message>
         <source>Fence</source>
@@ -977,6 +981,10 @@
     <message>
         <source>The drone flies in a straight line. The program knows nothing about trees, buildings and hills.</source>
         <translation>Дрон полетит по прямой. Программа не знает о деревьях, зданиях и холмах.</translation>
+    </message>
+    <message>
+        <source>The drone goes up and waits there. To fly the route, press “Fly the route…” instead: it takes off by itself.</source>
+        <translation>Дрон поднимется и повиснет. Чтобы лететь по маршруту, нажмите «Полететь по маршруту…»: взлёт входит в него.</translation>
     </message>
     <message>
         <source>Fly</source>
@@ -1759,10 +1767,6 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Прочитать маршрут из дрона</translation>
     </message>
     <message>
-        <source>Start the route</source>
-        <translation>Начать маршрут</translation>
-    </message>
-    <message>
         <source>Send the fence to the drone</source>
         <translation>Отправить границу в дрон</translation>
     </message>
@@ -1775,16 +1779,20 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Точек: %1. Длина: %2. Самая высокая точка: %3 от точки взлёта.</translation>
     </message>
     <message>
-        <source>The route replaces the one stored in the drone. Nothing moves until you start it.</source>
-        <translation>Маршрут заменит тот, что записан в дроне. Дрон никуда не полетит, пока вы не начнёте маршрут.</translation>
-    </message>
-    <message>
         <source>The route on the screen will be replaced.</source>
         <translation>Маршрут на экране будет заменён.</translation>
     </message>
     <message>
-        <source>The motors start at once. Make sure that nobody is near the drone.</source>
-        <translation>Моторы запустятся сразу. Убедитесь, что рядом с дроном никого нет.</translation>
+        <source>Fly the route</source>
+        <translation>Полететь по маршруту</translation>
+    </message>
+    <message>
+        <source>The route replaces the one stored in the drone. Nothing moves until you press “Fly the route…”.</source>
+        <translation>Маршрут заменит тот, что записан в дроне. Дрон не двинется, пока вы не нажмёте «Полететь по маршруту…».</translation>
+    </message>
+    <message>
+        <source>The drone takes off by itself and flies from point to point. The motors start at once. Make sure that nobody is near it.</source>
+        <translation>Дрон сам взлетит и пройдёт по точкам. Моторы включатся сразу. Убедитесь, что рядом с ним никого нет.</translation>
     </message>
     <message>
         <source>The drone goes on with its route from where it was interrupted, or from the beginning: this depends on its settings.</source>
@@ -1811,8 +1819,8 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Прочитать</translation>
     </message>
     <message>
-        <source>Start</source>
-        <translation>Начать</translation>
+        <source>Fly</source>
+        <translation>Лететь</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2048,10 +2056,6 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Удалить границу…</translation>
     </message>
     <message>
-        <source>Start the route…</source>
-        <translation>Начать маршрут…</translation>
-    </message>
-    <message>
         <source>Files for other programs: GeoJSON, KML</source>
         <translation>Файлы для других программ: GeoJSON, KML</translation>
     </message>
@@ -2074,6 +2078,14 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>The drone must not leave this area.</source>
         <translation>За неё дрон вылетать не должен.</translation>
+    </message>
+    <message>
+        <source>Fly the route…</source>
+        <translation>Полететь по маршруту…</translation>
+    </message>
+    <message>
+        <source>To fly this route, send it to the drone first.</source>
+        <translation>Чтобы полететь по этому маршруту, сначала отправьте его дрону.</translation>
     </message>
     <message>
         <source>The open flight against the plan</source>

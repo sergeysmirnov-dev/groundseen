@@ -366,7 +366,7 @@ QString DroneCommands::Channel::statusText() const
         name = tr("Manual control");
         break;
     case Action::StartRoute:
-        name = tr("Start the route");
+        name = tr("Fly the route");
         break;
     case Action::Fence:
         name = tr("Fence");

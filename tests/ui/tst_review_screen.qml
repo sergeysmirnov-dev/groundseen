@@ -875,6 +875,61 @@ Item {
             return box
         }
 
+        // Presses a button of a dialog.
+        function confirm(name: string) {
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, name) !== null)
+            const button = findChild(overlay, name)
+            waitUntilArranged(button)
+            mouseClick(button)
+        }
+
+        function test_routeIsFlownFromTheMap() {
+            liveLink.logFolder = drone.logFolder()
+            liveLink.localOnly = true
+            liveLink.port = drone.freePort()
+            liveLink.start()
+            drone.stand(liveLink.port)
+            tryVerify(() => findChild(screen, "enableCommandsButton").visible)
+            clickItem("enableCommandsButton")
+            confirm("acceptCommandsButton")
+            tryVerify(() => findChild(screen, "takeOffButton").enabled)
+
+            flightPlan.routePath = [QtPositioning.coordinate(-35.3633, 149.1652),
+                                    QtPositioning.coordinate(-35.3625, 149.1660)]
+            openTab("planTab")
+            const button = findChild(screen, "flyRouteButton")
+            const note = findChild(screen, "sendFirstNote")
+            verify(note.visible && !button.visible)
+            clickItem("takeOffButton")
+            const overlay = screen.Overlay.overlay
+            tryVerify(() => findChild(overlay, "routeNote")?.visible)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => findChild(overlay, "routeNote") === null)
+
+            clickItem("sendRouteButton")
+            confirm("confirmPlanButton")
+            tryVerify(() => button.visible)
+            verify(!note.visible)
+            tryVerify(() => findChild(overlay, "confirmPlanButton") === null)
+            const missionStart = 300
+            verify(!drone.wasTold(missionStart))
+            clickItem("flyRouteButton")
+            confirm("confirmPlanButton")
+            tryVerify(() => drone.wasTold(missionStart))
+
+            // The buttons fit into a low window, in two columns.
+            tryVerify(() => findChild(overlay, "confirmPlanButton") === null)
+            screen.anchors.bottomMargin = screen.height - 600
+            const map = findChild(screen, "flightMap")
+            const last = findChild(screen, "steeringButton")
+            tryVerify(() => map.height < 400 && last.mapToItem(map, 0, last.height).y < map.height)
+            screen.anchors.bottomMargin = 0
+
+            liveLink.stop()
+            drone.land()
+        }
+
         function test_manualControl() {
             liveLink.logFolder = drone.logFolder()
             liveLink.localOnly = true

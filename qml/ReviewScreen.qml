@@ -428,6 +428,7 @@ FocusScope {
 
         anchors.centerIn: parent
         commands: droneCommands
+        hasRoute: root.plan.route.length > 0
         highestM: root.flight.altitudeLimitM
         onClosed: root.takeFocus()
     }
@@ -702,9 +703,12 @@ FocusScope {
                             anchors.top: mapButton.bottom
                             anchors.topMargin: Theme.spacing / 2
                             visible: root.link.active && droneCommands.supported
+                            columns: map.height < 400 ? 2 : 1
                             commands: droneCommands
+                            routeReady: planExchange.routeInDrone
                             onEnableRequested: enableDialog.open()
                             onTakeOffRequested: flyDialog.takeOff()
+                            onRouteRequested: planDialog.ask(PlanDialog.StartRoute)
                             onCameraClosed: root.takeFocus()
                             onSteeringRequested: {
                                 steeringPanel.open = !steeringPanel.open

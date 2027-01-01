@@ -227,7 +227,7 @@ void TestDroneCommands::routeStartsWithTheMotors()
     Station station;
     QVERIFY(station.enable());
     station.commands.startRoute();
-    QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Start the route: accepted"));
+    QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Fly the route: accepted"));
     station.drone.commands.removeAll(MAV_CMD_SET_MESSAGE_INTERVAL);
     QCOMPARE(station.drone.commands,
              (QList<int>{MAV_CMD_DO_SET_MODE, MAV_CMD_COMPONENT_ARM_DISARM, MAV_CMD_MISSION_START}));
@@ -242,7 +242,7 @@ void TestDroneCommands::routeGoesOnInTheAir()
     QVERIFY(station.enable());
     QVERIFY(!station.commands.isFlyingRoute());
     station.commands.startRoute();
-    QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Start the route: accepted"));
+    QTRY_COMPARE(station.commands.statusText(), QStringLiteral("Fly the route: accepted"));
     station.drone.commands.removeAll(MAV_CMD_SET_MESSAGE_INTERVAL);
     QCOMPARE(station.drone.commands, QList<int>{MAV_CMD_MISSION_START});
     station.drone.mode = COPTER_MODE_AUTO;

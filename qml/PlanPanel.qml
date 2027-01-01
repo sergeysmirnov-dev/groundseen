@@ -322,12 +322,18 @@ ScrollView {
                 }
                 PlanButton {
                     objectName: "startRouteButton"
-                    text: qsTr("Start the route…")
+                    text: qsTr("Fly the route…")
                     // Only what is on the screen may be flown.
                     enabled: root.exchange.routeInDrone && !root.commands.flyingRoute
                              && (root.commands.canTakeOff || root.commands.canFly)
                     onClicked: root.startRouteRequested()
                 }
+            }
+            PanelNote {
+                objectName: "sendFirstNote"
+                visible: root.commands.enabled && root.pointCount > 0 && !root.exchange.routeInDrone
+                         && !root.exchange.busy
+                text: qsTr("To fly this route, send it to the drone first.")
             }
             Label {
                 objectName: "exchangeStatus"

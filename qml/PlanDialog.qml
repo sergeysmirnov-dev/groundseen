@@ -39,7 +39,7 @@ Dialog {
         case PlanDialog.ReadRoute:
             return qsTr("Read the route from the drone")
         case PlanDialog.StartRoute:
-            return qsTr("Start the route")
+            return qsTr("Fly the route")
         default:
             return hasFence ? qsTr("Send the fence to the drone") : qsTr("Remove the fence from the drone")
         }
@@ -94,12 +94,13 @@ Dialog {
             text: {
                 switch (root.question) {
                 case PlanDialog.SendRoute:
-                    return qsTr("The route replaces the one stored in the drone. Nothing moves until you start it.")
+                    return qsTr("The route replaces the one stored in the drone. Nothing moves until you press “Fly the route…”.")
                 case PlanDialog.ReadRoute:
                     return qsTr("The route on the screen will be replaced.")
                 case PlanDialog.StartRoute:
                     return root.commands.canTakeOff
-                        ? qsTr("The motors start at once. Make sure that nobody is near the drone.")
+                        ? qsTr("The drone takes off by itself and flies from point to point. The motors start at once. Make "
+                               + "sure that nobody is near it.")
                         : qsTr("The drone goes on with its route from where it was interrupted, or from the beginning: "
                                + "this depends on its settings.")
                 default:
@@ -126,7 +127,7 @@ Dialog {
                 case PlanDialog.ReadRoute:
                     return qsTr("Read")
                 case PlanDialog.StartRoute:
-                    return qsTr("Start")
+                    return qsTr("Fly")
                 case PlanDialog.SendFence:
                     return root.hasFence ? qsTr("Send") : qsTr("Remove")
                 default:

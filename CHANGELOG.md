@@ -38,11 +38,11 @@ What changed for the user in each version. The latest version is at the top.
 - Pictures from the video with coordinates, one or a series over the site, for programs that build maps.
 - Coverage is calculated during the flight.
 - Warnings of a live flight stay until they are closed.
-- Commands for copters with ArduPilot: take off, fly to a place, stop, return. Off by default.
+- Commands for copters with ArduPilot: take off, fly the route, fly to a place, stop, return. Off by default.
 - Camera control: angles, straight down, keep looking at a place.
 - Manual control with two sticks on the screen. The drone stops when they are released or the window loses the focus.
 - Map from a folder with tiles, for work without internet.
-- Route: draw it on the map, send it to a copter, read it back and start it. The plan is checked against the fence
+- Route: draw it on the map, send it to a copter, read it back and fly it. The plan is checked against the fence
   and the height limit. The ways from the takeoff place and back are shown, counted and checked too.
 - Fence: an area that the drone must not leave.
 - Route over a site: parallel strips for the camera and the detail you need.

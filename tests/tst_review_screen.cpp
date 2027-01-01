@@ -126,6 +126,16 @@ public slots:
         m_hovering->obeysModes = true;
     }
 
+    // A copter that waits on the ground.
+    void stand(int port)
+    {
+        hover(port);
+        m_hovering->armed = false;
+        m_hovering->heightM = 0;
+        m_hovering->mode = COPTER_MODE_STABILIZE;
+    }
+    bool wasTold(int command) const { return m_hovering->commands.contains(command); }
+
     // The key next to Tab and Q with the Russian alphabet turned on.
     void pressCyrillicW(QQuickItem *item, bool pressed)
     {

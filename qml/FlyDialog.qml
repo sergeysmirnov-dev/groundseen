@@ -13,6 +13,7 @@ Dialog {
 
     required property DroneCommands commands
     required property int highestM
+    required property bool hasRoute
 
     property var place: QtPositioning.coordinate()
     property real distanceM: 0
@@ -66,6 +67,15 @@ Dialog {
                   ? qsTr("The motors start at once. Make sure that nobody is near the drone.")
                   : qsTr("The drone flies in a straight line. The program knows nothing about trees, buildings and hills.")
             color: Theme.warning
+            wrapMode: Text.Wrap
+            Layout.columnSpan: 2
+            Layout.fillWidth: true
+        }
+        Label {
+            objectName: "routeNote"
+            visible: root.takingOff && root.hasRoute
+            text: qsTr("The drone goes up and waits there. To fly the route, press “Fly the route…” instead: it takes "
+                       + "off by itself.")
             wrapMode: Text.Wrap
             Layout.columnSpan: 2
             Layout.fillWidth: true

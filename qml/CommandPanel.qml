@@ -7,17 +7,22 @@ import QtQuick.Layouts
 import GroundSeen.Models
 
 // Buttons for a live drone and the answer to the last command.
-ColumnLayout {
+GridLayout {
     id: root
 
     required property DroneCommands commands
+    // The route of the screen is in the drone and can be flown.
+    required property bool routeReady
 
     signal enableRequested()
     signal takeOffRequested()
+    signal routeRequested()
     signal cameraClosed()
     signal steeringRequested()
 
-    spacing: Theme.spacing / 2
+    columns: 1
+    rowSpacing: Theme.spacing / 2
+    columnSpacing: rowSpacing
 
     component CommandButton: IconButton {
         opacity: enabled ? 1 : 0.5
@@ -37,6 +42,14 @@ ColumnLayout {
         text: qsTr("Take off…")
         icon.source: "icons/arrow-up-from-line.svg"
         onClicked: root.takeOffRequested()
+    }
+    CommandButton {
+        objectName: "flyRouteButton"
+        visible: root.commands.enabled && root.routeReady
+        enabled: !root.commands.flyingRoute && (root.commands.canTakeOff || root.commands.canFly)
+        text: qsTr("Fly the route…")
+        icon.source: "icons/route.svg"
+        onClicked: root.routeRequested()
     }
     CommandButton {
         objectName: "stopButton"
@@ -87,8 +100,9 @@ ColumnLayout {
         color: root.commands.failed ? Theme.warning : Theme.text
         padding: 6
         wrapMode: Text.Wrap
+        Layout.columnSpan: root.columns
         Layout.fillWidth: true
-        Layout.maximumWidth: 200
+        Layout.maximumWidth: 200 * root.columns
         background: Rectangle {
             color: Theme.panel
         }
