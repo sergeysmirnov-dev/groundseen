@@ -80,6 +80,9 @@ It plays the video of a flight next to the map, plans the next flight and compar
 - Camera angles come from the log. If it has none, you have to confirm how the camera was pointed.
 - A zoomed camera has to report its new angle of view, otherwise the filmed area is calculated with the old one.
   The map and the report warn when the log shows a zoom without a new angle.
+- The `.srt` files of DJI drones differ from model to model. The route and height are read from files like those of the
+  Mavic 3. Files of the Air 2, Air 2S and Mavic 2 give only the route, and older kinds are not read. The flight logs of
+  the DJI apps (`.txt`) are encrypted and cannot be opened.
 
 ### What the hints can do
 
