@@ -14,6 +14,7 @@ class TestDroneCommands : public QObject
 private slots:
     void initTestCase() { QLocale::setDefault(QLocale::English); }
     void nothingIsSentBeforeTheConsent();
+    void saysThatThePositionIsMissing();
     void takeOffHasThreeSteps();
     void fliesToAPlace();
     void stopAndReturnChangeTheMode();
@@ -49,6 +50,17 @@ void TestDroneCommands::nothingIsSentBeforeTheConsent()
 
     station.commands.enable();
     QTRY_VERIFY(station.drone.stationHeartbeats > 0);
+}
+
+void TestDroneCommands::saysThatThePositionIsMissing()
+{
+    Station station;
+    station.drone.sendsPosition = false;
+    QVERIFY(station.hearDrone());
+    QVERIFY(!station.commands.isPositionMissing());
+    QTRY_VERIFY_WITH_TIMEOUT(station.commands.isPositionMissing(), 6'000);
+    station.drone.sendsPosition = true;
+    QTRY_VERIFY(!station.commands.isPositionMissing());
 }
 
 void TestDroneCommands::takeOffHasThreeSteps()

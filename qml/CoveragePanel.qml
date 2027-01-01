@@ -293,8 +293,8 @@ ScrollView {
             PanelNote {
                 objectName: "onlyWatchedNote"
                 visible: root.coverage.filming === FlightNotes.OnlyWatched
-                text: qsTr("Counts what was played on the screen, not faster than 2x. The rest inside the striped outline "
-                           + "was filmed, but nobody has looked at it.")
+                text: qsTr("The colors show what was played on the screen, not faster than 2x. The rest inside the striped "
+                           + "outline was filmed, but nobody has looked at it.")
             }
             PanelHeading {
                 visible: root.coverage.available && !root.hasSite

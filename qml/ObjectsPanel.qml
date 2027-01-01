@@ -168,6 +168,8 @@ ScrollView {
         PanelGroup {
             objectName: "markersGroup"
             title: qsTr("Markers of this flight")
+            foldable: true
+            summary: markerList.count > 0 ? qsTr("Markers: %1").arg(markerList.count) : ""
 
             PanelNote {
                 visible: markerList.count === 0
@@ -213,7 +215,10 @@ ScrollView {
         }
 
         PanelGroup {
+            objectName: "linesGroup"
             title: qsTr("Lines and areas")
+            foldable: true
+            summary: lineList.count > 0 ? qsTr("Lines and areas: %1").arg(lineList.count) : ""
 
             PanelNote {
                 visible: lineList.count === 0

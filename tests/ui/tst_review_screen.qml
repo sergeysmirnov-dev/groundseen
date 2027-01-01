@@ -1056,7 +1056,7 @@ Item {
             const panel = findChild(screen, "videoPanel")
             tryVerify(() => panel.player.loaded)
             verify(panel.visible)
-            const note = findChild(screen, "onlyVideoNote")
+            const note = findChild(screen, "nothingOnMapNote")
             verify(note.visible)
             verify(note.x >= 0 && note.x + note.width <= note.parent.width)
             verify(note.contentItem.width <= note.availableWidth && note.contentItem.lineCount > 1)
@@ -1195,6 +1195,20 @@ Item {
             tryCompare(coverageCheck, "busy", false)
             fuzzyCompare(filmedM2(), wholeM2, 1)
             flightNotes.filming = FlightNotes.NotChosen
+        }
+
+        function test_objectsAreFolded() {
+            clickItem("objectsTab")
+            for (const name of ["markersGroup", "linesGroup"]) {
+                const group = findChild(screen, name)
+                verify(group.open)
+                const button = findChild(group, "foldButton")
+                waitUntilArranged(button)
+                scrollTo(button)
+                mouseClick(button)
+                verify(!group.open)
+                unfold(name)
+            }
         }
 
         function test_watchedVideo() {

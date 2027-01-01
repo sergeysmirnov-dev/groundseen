@@ -782,14 +782,25 @@ FocusScope {
                         }
 
                         Pane {
-                            objectName: "onlyVideoNote"
+                            id: mapNote
+
+                            readonly property bool asksForData: root.link.active && droneCommands.supported
+                                                                && !droneCommands.enabled && droneCommands.positionMissing
+
+                            objectName: "nothingOnMapNote"
                             anchors.centerIn: parent
-                            visible: root.flight.onlyVideo && !root.flight.loading && root.flight.errorText === ""
+                            visible: (root.flight.onlyVideo || asksForData) && !root.flight.loading && root.flight.errorText === ""
                             padding: Theme.spacing
                             width: Math.min(320, map.width - 2 * Theme.spacing)
 
                             contentItem: Label {
-                                text: qsTr("This video has no telemetry, so nothing can be shown on the map. If there is "
+                                text: mapNote.asksForData
+                                    ? qsTr("The drone is heard, but it does not send its position. Press “Commands…”, and the "
+                                           + "program will ask for it.")
+                                    : root.flight.live
+                                    ? qsTr("The camera is on, but nothing comes from a drone on port %1, so nothing can "
+                                           + "be shown on the map.").arg(root.link.port)
+                                    : qsTr("This video has no telemetry, so nothing can be shown on the map. If there is "
                                            + "a log of the flight, open it and add the video to it.")
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap

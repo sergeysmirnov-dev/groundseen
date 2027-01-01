@@ -294,6 +294,10 @@
         <translation>Убрать</translation>
     </message>
     <message>
+        <source>The colors show what was played on the screen, not faster than 2x. The rest inside the striped outline was filmed, but nobody has looked at it.</source>
+        <translation>Цветом показано то, что проигрывалось на экране не быстрее 2x. Остальное внутри полосатого контура снято, но его никто не смотрел.</translation>
+    </message>
+    <message>
         <source>Reading the log…</source>
         <translation>Чтение записи…</translation>
     </message>
@@ -412,10 +416,6 @@
     <message>
         <source>The colors and the percentages count the whole flight. The striped outline on the map is what the added video shows.</source>
         <translation>Цвета и проценты считаются по всему полёту. Полосатый контур на карте показывает, что снято на добавленное видео.</translation>
-    </message>
-    <message>
-        <source>Counts what was played on the screen, not faster than 2x. The rest inside the striped outline was filmed, but nobody has looked at it.</source>
-        <translation>Считается то, что проиграно на экране не быстрее 2x. Остальное внутри полосатого контура снято, но никем не просмотрено.</translation>
     </message>
     <message>
         <source>Outline the survey area to see what was missed.</source>
@@ -1066,7 +1066,7 @@
     </message>
     <message>
         <source>Searched: %1%</source>
-        <translation>Просмотрено: %1%</translation>
+        <translation>Поиск: пройдено %1%</translation>
     </message>
     <message>
         <source>Can follow the camera while it films</source>
@@ -1074,7 +1074,7 @@
     </message>
     <message>
         <source>The whole video has been searched.</source>
-        <translation>Всё видео просмотрено.</translation>
+        <translation>Поиск прошёл по всему видео.</translation>
     </message>
     <message>
         <source>Stopped at %1%</source>
@@ -1092,7 +1092,7 @@
         <source>Looks at every picture in full size too: finds more people, above all small ones,
 but takes about five times as long. What was found before stays.</source>
         <translation>Смотрит каждый кадр ещё и в полном размере: находит больше людей, прежде всего мелких,
-но работает примерно впятеро дольше. Найденное раньше остаётся.</translation>
+но работает примерно в пять раз дольше. Найденное раньше остаётся.</translation>
     </message>
     <message>
         <source>The search will hardly find anyone here: the drone flew too high for this camera, and people are too small in the picture.</source>
@@ -1480,6 +1480,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Метки этого полёта</translation>
     </message>
     <message>
+        <source>Markers: %1</source>
+        <translation>Меток: %1</translation>
+    </message>
+    <message>
         <source>Click a place on the map to add a marker.</source>
         <translation>Чтобы добавить метку, щёлкните место на карте.</translation>
     </message>
@@ -1490,6 +1494,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>Name and note…</source>
         <translation>Название и заметка…</translation>
+    </message>
+    <message>
+        <source>Lines and areas: %1</source>
+        <translation>Линий и зон: %1</translation>
     </message>
     <message>
         <source>Area, %1</source>
@@ -1617,8 +1625,8 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Где создать папку с кадрами</translation>
     </message>
     <message>
-        <source>Saves pictures as JPEG files with the place, the height and the time. Programs such as OpenDroneMap build a map from them.</source>
-        <translation>Сохраняет кадры в JPEG с координатами, высотой и временем. Из них программы вроде OpenDroneMap собирают карту.</translation>
+        <source>Saves pictures as JPEG files with the place, the height and the time. Programs that make maps from photos can put them together.</source>
+        <translation>Сохраняет кадры в JPEG с координатами, высотой и временем. Из них можно собрать карту в программе для обработки аэрофотоснимков.</translation>
     </message>
     <message>
         <source>One picture every, m</source>
@@ -2309,6 +2317,14 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Земля считается ровной: на склонах ошибка может быть большой</translation>
     </message>
     <message>
+        <source>The drone is heard, but it does not send its position. Press “Commands…”, and the program will ask for it.</source>
+        <translation>Дрон слышен, но не присылает своё место. Нажмите «Команды…», и программа запросит его.</translation>
+    </message>
+    <message>
+        <source>The camera is on, but nothing comes from a drone on port %1, so nothing can be shown on the map.</source>
+        <translation>Камера включена, но от дрона на порту %1 ничего не приходит, поэтому на карте показать нечего.</translation>
+    </message>
+    <message>
         <source>This video has no telemetry, so nothing can be shown on the map. If there is a log of the flight, open it and add the video to it.</source>
         <translation>В этом видео нет телеметрии, поэтому на карте показать нечего. Если есть запись полёта, откройте её и добавьте к ней видео.</translation>
     </message>
@@ -2783,8 +2799,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Не просмотрено: %1%</translation>
     </message>
     <message>
-        <source>Go to the next part that was not played on this screen yet. Playing faster than 2x does not count.</source>
-        <translation>Перейти к следующей части, которую ещё не проигрывали. Просмотр быстрее 2x не считается.</translation>
+        <source>Go to the next part that was not played on this screen yet. Playing faster than 2x does not count.
+To see these places on the map: Coverage, “Only the video that was watched”.</source>
+        <translation>Перейти к следующей части, которую ещё не проигрывали на этом экране. Скорость больше 2x не считается.
+Увидеть эти места на карте: «Съёмка», «Только просмотренное видео».</translation>
     </message>
     <message>
         <source>Search for people…</source>

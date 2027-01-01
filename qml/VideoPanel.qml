@@ -445,7 +445,8 @@ Rectangle {
                 }
                 ToolTip.visible: watchedHover.hovered
                 ToolTip.text: qsTr("Go to the next part that was not played on this screen yet. "
-                                   + "Playing faster than 2x does not count.")
+                                   + "Playing faster than 2x does not count.\n"
+                                   + "To see these places on the map: Coverage, “Only the video that was watched”.")
             }
             Button {
                 objectName: "peopleButton"

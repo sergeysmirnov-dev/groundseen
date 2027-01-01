@@ -59,13 +59,13 @@ Rectangle {
 
         Readout {
             name: qsTr("Altitude")
-            value: root.known(root.flight.altitudeM, qsTr("%1 m").arg(root.flight.altitudeM.toFixed(0)))
+            value: root.known(root.flight.altitudeM, qsTr("%1 m").arg(Theme.whole(root.flight.altitudeM)))
         }
         Readout {
             name: qsTr("Above ground")
             // The narrowest window has no room for one more value next to a long name of a mode.
             visible: !isNaN(root.flight.heightAboveGroundM) && root.width >= 720
-            value: qsTr("%1 m").arg(root.flight.heightAboveGroundM.toFixed(0))
+            value: qsTr("%1 m").arg(Theme.whole(root.flight.heightAboveGroundM))
         }
         Readout {
             name: qsTr("Speed")

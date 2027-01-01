@@ -29,7 +29,7 @@ It plays the video of a flight next to the map, plans the next flight and compar
   the picture to find the place on the map, or select a place and see where it is in the picture. A video with telemetry
   inside, or with the `.srt` file of a DJI drone next to it, needs no log at all.
 - **Pictures for a map.** Save the picture on the screen or a series over the site as JPEG files with coordinates, height and
-  time, ready for OpenDroneMap and similar programs.
+  time in the tags that photogrammetry programs read.
 - **Hints for a search.** The program looks through the videos in the background and marks places where there may be a
   person: on the map, on the time line, in the picture and in a list with cut-outs. You decide about each one: a person, a
   clue or nothing. Everything runs on your computer, see [what the hints can do](#what-the-hints-can-do).

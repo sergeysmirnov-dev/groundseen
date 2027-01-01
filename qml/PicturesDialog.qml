@@ -42,8 +42,8 @@ Dialog {
         spacing: Theme.spacing
 
         Paragraph {
-            text: qsTr("Saves pictures as JPEG files with the place, the height and the time. Programs such as "
-                       + "OpenDroneMap build a map from them.")
+            text: qsTr("Saves pictures as JPEG files with the place, the height and the time. Programs that "
+                       + "make maps from photos can put them together.")
         }
         RowLayout {
             enabled: !root.pictures.running

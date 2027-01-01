@@ -61,6 +61,11 @@ QtObject {
         return value.toFixed(decimals).replace(".", decimalMark)
     }
 
+    // Without the minus of a rounded -0.3.
+    function whole(value: real): string {
+        return String(Math.round(value))
+    }
+
     function area(squareMeters: real): string {
         return squareMeters < 10000 ? qsTr("%1 m²").arg(Math.round(squareMeters))
                                     : qsTr("%1 ha").arg(number(squareMeters / 10000, 1))

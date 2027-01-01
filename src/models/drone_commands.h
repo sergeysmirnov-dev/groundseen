@@ -22,6 +22,9 @@ class DroneCommands : public QObject
     Q_PROPERTY(bool supported READ isSupported NOTIFY changed)
     Q_PROPERTY(bool enabled READ isEnabled NOTIFY changed)
 
+    // It is heard, but does not say where it is. Many drones wait until somebody asks.
+    Q_PROPERTY(bool positionMissing READ isPositionMissing NOTIFY changed)
+
     // What makes sense now, by the newest data and not by the time cursor.
     Q_PROPERTY(bool canTakeOff READ canTakeOff NOTIFY changed)
     Q_PROPERTY(bool canFly READ canFly NOTIFY changed)
@@ -71,6 +74,7 @@ public:
     void setLink(LiveLink *link);
     bool isSupported() const { return m_view.supported; }
     bool isEnabled() const { return m_enabled; }
+    bool isPositionMissing() const { return m_view.positionMissing; }
     bool canTakeOff() const { return m_view.canTakeOff; }
     bool canFly() const { return m_view.canFly; }
     bool canStop() const { return m_view.canStop; }
@@ -109,6 +113,7 @@ private:
 
     struct View {
         bool supported = false;
+        bool positionMissing = false;
         bool canTakeOff = false;
         bool canFly = false;
         bool canStop = false;

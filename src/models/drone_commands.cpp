@@ -118,6 +118,9 @@ void DroneCommands::updateView(std::int64_t nowUs)
         const double heightM = motion.empty() ? 0 : motion.back().altitudeAboveHomeM;
         m_motorsRunning = vehicle->heartbeats.samples().back().armed;
         view.supported = vehicle->kind == VehicleKind::ArduPilotCopter;
+        constexpr std::int64_t patienceUs = 3'000'000;
+        view.positionMissing = heard && motion.empty()
+            && nowUs - vehicle->packets.samples().front().timestampUs > patienceUs;
         if (m_enabled) {
             const bool flying = m_motorsRunning && heightM > kFlyingHeightM;
             view.canTakeOff = heard && !flying;
