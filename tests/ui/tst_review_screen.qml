@@ -133,6 +133,7 @@ Item {
             const now = findChild(screen, "nowButton")
             verify(!follow.visible)
             verify(!now.visible)
+            verify(findChild(screen, "liveMark").visible)
             mouseDrag(map, 400, 200, 120, 60)
             tryVerify(() => follow.visible)
             const center = copyOf(map.map.center)
@@ -166,6 +167,7 @@ Item {
 
             replay.finishLive()
             verify(!findChild(screen, "liveSign").visible)
+            verify(!findChild(screen, "liveMark").visible)
             verify(replay.loaded)
         }
 

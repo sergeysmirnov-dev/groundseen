@@ -146,11 +146,34 @@ Rectangle {
                 implicitHeight: 28
                 Layout.fillWidth: true
 
-                Label {
+                Row {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !nowButton.visible
-                    text: Theme.clock(root.flight.positionS) + " / " + Theme.clock(root.flight.durationS)
-                    font.pixelSize: Theme.fontNormal
+                    spacing: 6
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: liveMark.visible
+                        width: 8
+                        height: width
+                        radius: width / 2
+                        color: Theme.accent
+                    }
+                    Label {
+                        id: liveMark
+
+                        objectName: "liveMark"
+                        visible: root.flight.live && root.flight.following
+                        text: qsTr("Live")
+                        color: Theme.accent
+                        font.pixelSize: Theme.fontNormal
+                    }
+                    Label {
+                        // A live flight has no end yet.
+                        text: Theme.clock(root.flight.positionS)
+                              + (liveMark.visible ? "" : " / " + Theme.clock(root.flight.durationS))
+                        font.pixelSize: Theme.fontNormal
+                    }
                 }
                 IconButton {
                     id: nowButton

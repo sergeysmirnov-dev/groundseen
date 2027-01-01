@@ -116,12 +116,12 @@ Popup {
             ZoomButton {
                 objectName: "cameraZoomOutButton"
                 direction: -1
-                text: qsTr("− wider")
+                text: qsTr("− Zoom out")
             }
             ZoomButton {
                 objectName: "cameraZoomInButton"
                 direction: 1
-                text: qsTr("+ closer")
+                text: qsTr("+ Zoom in")
             }
         }
         Label {

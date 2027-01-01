@@ -78,12 +78,12 @@
         <translation>Зум</translation>
     </message>
     <message>
-        <source>− wider</source>
-        <translation>− Шире</translation>
+        <source>− Zoom out</source>
+        <translation>− Отдалить</translation>
     </message>
     <message>
-        <source>+ closer</source>
-        <translation>+ Ближе</translation>
+        <source>+ Zoom in</source>
+        <translation>+ Приблизить</translation>
     </message>
     <message>
         <source>The camera does not report its zoom, so the filmed area on the map may be wrong.</source>
@@ -2626,6 +2626,10 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>Play</source>
         <translation>Пуск</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation>Сейчас</translation>
     </message>
     <message>
         <source>Back to live</source>
