@@ -434,7 +434,8 @@ private:
             tr("Filmed with %1 cm per pixel or finer").arg(numberText(coverage.requiredCmPerPixel));
         drawPart(CoverageColors::detailed, detail, coverage.detailedM2);
         drawPart(CoverageColors::coarse, tr("Filmed with less detail"), coverage.coarseM2);
-        drawPart(CoverageColors::missed, tr("Never in the frame"), coverage.missedM2);
+        drawPart(CoverageColors::missed, coverage.onlyWatched ? tr("Not filmed or not watched") : tr("Never in the frame"),
+                 coverage.missedM2);
         m_y += mm(2);
 
         if (!coverage.gaps.isEmpty()) {

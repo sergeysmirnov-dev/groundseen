@@ -89,6 +89,15 @@ void WatchedVideo::clear()
         notes()->clearWatched(m_video->currentPath());
 }
 
+void WatchedVideo::clearAll()
+{
+    forget();
+    if (!m_video || !notes())
+        return;
+    for (const FlightNotes::Watched &watched : notes()->watched())
+        notes()->clearWatched(watched.path);
+}
+
 std::vector<TimeRange> WatchedVideo::rangesOf(const QString &path) const
 {
     const QList<FlightNotes::Watched> watched = notes() ? notes()->watched() : QList<FlightNotes::Watched>();

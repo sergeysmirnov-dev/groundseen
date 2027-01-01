@@ -35,6 +35,7 @@ QString ReportWriter::save(const QUrl &file) const
                     .detailedM2 = m_coverage->detailedM2(),
                     .coarseM2 = m_coverage->coarseM2(),
                     .missedM2 = m_coverage->missedM2(),
+                    .onlyWatched = m_coverage->filming() == FlightNotes::OnlyWatched,
                     .gaps = m_coverage->gaps(),
                     .withoutPositionS = m_coverage->withoutPositionS(),
                     .withoutAngleS = m_coverage->withoutAngleS(),

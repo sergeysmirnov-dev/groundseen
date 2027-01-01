@@ -95,9 +95,32 @@ QImage imageOf(const CoverageGrid &grid, double requiredCmPerPixel, bool showMis
     return image;
 }
 
+bool isFilmedAt(const CoverageGrid &grid, const GroundPoint &place)
+{
+    const double column = std::floor((place.eastM - grid.northWest.eastM) / grid.cellM);
+    const double row = std::floor((grid.northWest.northM - place.northM) / grid.cellM);
+    return column >= 0 && row >= 0 && column < grid.columns && row < grid.rows
+        && std::isfinite(grid.cmPerPixel[std::size_t(row) * std::size_t(grid.columns) + std::size_t(column)]);
+}
+
+// The filmed area that is not in the other grid.
+double areaOutsideM2(const CoverageGrid &grid, const CoverageGrid &other)
+{
+    std::size_t cells = 0;
+    for (int row = 0; row < grid.rows; ++row) {
+        for (int column = 0; column < grid.columns; ++column) {
+            const GroundPoint place = grid.centerOf(column, row);
+            if (isFilmedAt(grid, place) && !isFilmedAt(other, place))
+                ++cells;
+        }
+    }
+    return double(cells) * grid.cellM * grid.cellM;
+}
+
 // Darker than the map around it and with a white edge, readable on a light map and on photos. It has no
-// color of its own: every color already means something on the map.
-QImage zoneImageOf(const CoverageGrid &grid)
+// color of its own: every color already means something on the map. Places of the clear grid are not
+// darkened, their colors have to be seen.
+QImage zoneImageOf(const CoverageGrid &grid, const CoverageGrid &clear)
 {
     constexpr int borderCells = 2;
     const QRgb border = translucent(Qt::white, 255);
@@ -120,7 +143,7 @@ QImage zoneImageOf(const CoverageGrid &grid)
         auto *line = reinterpret_cast<QRgb *>(image.scanLine(row));
         for (int column = 0; column < grid.columns; ++column) {
             if (isFilmed(column, row))
-                line[column] = isBorder(column, row) ? border : inside;
+                line[column] = isBorder(column, row) ? border : isFilmedAt(clear, grid.centerOf(column, row)) ? 0 : inside;
         }
     }
     return image;
@@ -716,6 +739,7 @@ void CoverageCheck::startWorker()
     if (std::ranges::all_of(*m_tracks, isEmpty) && std::ranges::all_of(*m_videoTracks, isEmpty)) {
         m_grid = {};
         m_videoZone = {};
+        m_notWatchedM2 = 0;
         showGrid();
         return;
     }
@@ -736,7 +760,11 @@ void CoverageCheck::startWorker()
         } else if (!m_updatePending) {
             Grids grids = result.takeResult();
             m_grid = std::move(grids.counted);
-            m_videoZone = grids.video.cmPerPixel.empty() ? CoverageImage{} : placed(grids.video, zoneImageOf(grids.video));
+            // When the whole flight counts, all of it has a color, and the zone has to stand out.
+            const CoverageGrid clear = filming() == FlightNotes::WholeFlight ? CoverageGrid{} : m_grid;
+            m_videoZone = grids.video.cmPerPixel.empty() ? CoverageImage{}
+                                                         : placed(grids.video, zoneImageOf(grids.video, clear));
+            m_notWatchedM2 = filming() == FlightNotes::OnlyWatched ? areaOutsideM2(grids.video, m_grid) : 0;
             showGrid();
         }
         emit busyChanged();

@@ -89,6 +89,8 @@ class CoverageCheck : public QObject
     Q_PROPERTY(double detailedM2 READ detailedM2 NOTIFY coverageChanged)
     Q_PROPERTY(double coarseM2 READ coarseM2 NOTIFY coverageChanged)
     Q_PROPERTY(double missedM2 READ missedM2 NOTIFY coverageChanged)
+    // Only when the watched video counts: filmed, but nobody has looked at it. Also outside the site.
+    Q_PROPERTY(double notWatchedM2 READ notWatchedM2 NOTIFY coverageChanged)
     Q_PROPERTY(QList<GapItem> gaps READ gaps NOTIFY coverageChanged)
     Q_PROPERTY(double withoutPositionS READ withoutPositionS NOTIFY coverageChanged)
     Q_PROPERTY(double withoutAngleS READ withoutAngleS NOTIFY coverageChanged)
@@ -166,6 +168,7 @@ public:
     double detailedM2() const { return m_summary.detailedM2; }
     double coarseM2() const { return m_summary.coarseM2; }
     double missedM2() const { return m_summary.missedM2; }
+    double notWatchedM2() const { return m_notWatchedM2; }
     QList<GapItem> gaps() const { return m_gaps; }
     // Films only what is missing, beginning with the gap closest to the takeoff point. Nothing if it
     // would take too many strips.
@@ -266,6 +269,7 @@ private:
     groundseen::CoverageSummary m_summary;
     CoverageImage m_coverage;
     CoverageImage m_videoZone;
+    double m_notWatchedM2 = 0;
     QList<GapItem> m_gaps;
     QList<QGeoCoordinate> m_frame;
     PlaceItem m_place;

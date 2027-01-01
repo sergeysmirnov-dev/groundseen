@@ -269,6 +269,24 @@ void TestCoverageCheck::onlyVideoCountsWhenTheUserSaysSo()
     QVERIFY(std::abs(check.coverage.detailedM2() - (90 + 26) * 13.3) < 300);
     QVERIFY(check.coverage.cameraText().contains("Only the watched part of the video counts, 0:30 of 0:40."));
 
+    // Only what nobody has looked at stays dark.
+    const auto darkCells = [&check] {
+        const QImage &image = check.coverage.videoZone().image;
+        int count = 0;
+        for (int row = 0; row < image.height(); ++row) {
+            for (int column = 0; column < image.width(); ++column)
+                count += image.pixelColor(column, row).alpha() > 0 && image.pixelColor(column, row).alpha() < 255;
+        }
+        return count;
+    };
+    const int darkPart = darkCells();
+    const double notWatchedM2 = check.coverage.notWatchedM2();
+    QVERIFY(darkPart > 0 && notWatchedM2 > 0);
+    check.coverage.setWatchedSpans({});
+    // The watched part of the site, 116 of 13.3 m.
+    QTRY_VERIFY(check.coverage.notWatchedM2() > notWatchedM2 + 1200);
+    QVERIFY(darkCells() > darkPart);
+
     check.coverage.setVideoSpans({});
     QVERIFY(check.wait());
     QCOMPARE(check.coverage.detailedM2(), wholeM2);

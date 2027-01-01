@@ -20,6 +20,7 @@ struct CoverageReport {
     double detailedM2 = 0;
     double coarseM2 = 0;
     double missedM2 = 0;
+    bool onlyWatched = false; // what nobody has looked at is missed too
     QList<GapItem> gaps;
     double withoutPositionS = 0;
     double withoutAngleS = 0;

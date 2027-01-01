@@ -23,6 +23,8 @@ class WatchedVideo : public QObject
     Q_PROPERTY(QList<TimelineSpan> spans READ spans NOTIFY changed)
     // Of the current video, from 0 to 1.
     Q_PROPERTY(double part READ part NOTIFY changed)
+    // Something of any video was watched.
+    Q_PROPERTY(bool any READ any NOTIFY changed)
 
 public:
     // Faster than this nobody finds a person in a picture.
@@ -34,12 +36,14 @@ public:
     Q_INVOKABLE void showNext();
     // The current video counts as never watched.
     Q_INVOKABLE void clear();
+    Q_INVOKABLE void clearAll();
 
     FlightVideo *video() const { return m_video; }
     void setVideo(FlightVideo *video);
 
     QList<TimelineSpan> spans() const;
     double part() const;
+    bool any() const { return notes() && !notes()->watched().isEmpty(); }
 
 signals:
     void videoChanged();
