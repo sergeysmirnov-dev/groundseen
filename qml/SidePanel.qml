@@ -24,7 +24,11 @@ Rectangle {
     property string fileText: ""
 
     // Drawing and planning need no flight.
-    readonly property bool planOpen: tabs.currentIndex === 2 || tabs.currentIndex === 3
+    readonly property bool planOpen: current === 2 || current === 3
+
+    property int current: 0
+    // A click on the current tab leaves only the tabs, so that the map and the video are larger.
+    property bool open: true
 
     signal eventSelected(int index)
     signal gapSelected(int index)
@@ -55,32 +59,51 @@ Rectangle {
     signal addFlightRequested()
 
     function showPlan() {
-        tabs.currentIndex = 3
+        open = true
+        current = 3
     }
 
     function showObjects() {
-        tabs.currentIndex = 2
+        open = true
+        current = 2
     }
 
     // The groups of a tab lie on it.
     color: Theme.background
-    implicitWidth: 320
+    implicitWidth: columns.implicitWidth
 
-    component PanelTab: TabButton {
+    component PanelTab: Button {
         id: tab
 
+        required property int index
+
+        checked: root.open && root.current === index
         focusPolicy: Qt.TabFocus
-        leftPadding: 4
-        rightPadding: 4
-        contentItem: Label {
-            text: tab.text
-            font.pixelSize: Theme.fontNormal
-            font.bold: tab.checked
-            color: tab.checked ? Theme.text : Theme.textMuted
-            horizontalAlignment: Text.AlignHCenter
+        display: AbstractButton.TextUnderIcon
+        horizontalPadding: 2
+        spacing: 4
+        icon.width: 22
+        icon.height: 22
+        font.pixelSize: Theme.fontSmall
+        palette.buttonText: Theme.textMuted
+        palette.brightText: Theme.text
+        Accessible.role: Accessible.PageTab
+        Layout.fillWidth: true
+        Layout.preferredHeight: 58
+        onClicked: {
+            root.open = !checked
+            root.current = index
         }
+
         background: Rectangle {
-            color: tab.checked ? Theme.background : Theme.panel
+            color: tab.checked ? Theme.background : tab.hovered || tab.visualFocus ? Theme.panelRaised : Theme.panel
+
+            Rectangle {
+                width: 3
+                height: parent.height
+                visible: tab.checked
+                color: Theme.accent
+            }
         }
     }
 
@@ -92,46 +115,62 @@ Rectangle {
         wrapMode: Text.Wrap
     }
 
-    ColumnLayout {
+    RowLayout {
+        id: columns
+
         anchors.fill: parent
         spacing: 0
 
-        TabBar {
-            id: tabs
+        Rectangle {
+            color: Theme.panel
+            implicitWidth: 76
+            Layout.fillHeight: true
 
-            Layout.fillWidth: true
+            ColumnLayout {
+                width: parent.width
+                spacing: 0
 
-            PanelTab {
-                objectName: "eventsTab"
-                text: qsTr("Events")
-                // The words are long in Russian; the shortest one gets the rest.
-                width: implicitWidth
-            }
-            PanelTab {
-                objectName: "coverageTab"
-                text: qsTr("Coverage")
-                width: implicitWidth
-            }
-            PanelTab {
-                objectName: "objectsTab"
-                text: qsTr("Objects")
-                width: implicitWidth
-                onClicked: root.planOpened()
-            }
-            PanelTab {
-                objectName: "planTab"
-                text: qsTr("Plan")
-                onClicked: root.planOpened()
-            }
-            PanelTab {
-                objectName: "messagesTab"
-                text: qsTr("Messages")
-                width: implicitWidth
+                PanelTab {
+                    objectName: "eventsTab"
+                    index: 0
+                    text: qsTr("Events")
+                    icon.source: "icons/triangle-exclamation-point.svg"
+                }
+                PanelTab {
+                    objectName: "coverageTab"
+                    index: 1
+                    text: qsTr("Coverage")
+                    icon.source: "icons/scan.svg"
+                }
+                PanelTab {
+                    objectName: "objectsTab"
+                    index: 2
+                    text: qsTr("Objects")
+                    icon.source: "icons/map-pin.svg"
+                    onClicked: root.planOpened()
+                }
+                PanelTab {
+                    objectName: "planTab"
+                    index: 3
+                    text: qsTr("Plan")
+                    icon.source: "icons/route.svg"
+                    onClicked: root.planOpened()
+                }
+                PanelTab {
+                    objectName: "messagesTab"
+                    index: 4
+                    text: qsTr("Messages")
+                    icon.source: "icons/message-square-text.svg"
+                }
             }
         }
 
         StackLayout {
-            currentIndex: tabs.currentIndex
+            objectName: "tabPages"
+            visible: root.open
+            currentIndex: root.current
+            Layout.preferredWidth: 296
+            Layout.fillWidth: false
 
             ListView {
                 id: eventList
@@ -227,7 +266,7 @@ Rectangle {
                 onRouteOverRequested: corners => root.siteRouteRequested(corners)
                 onSiteChosen: corners => {
                     root.coverage.notes.site = corners
-                    tabs.currentIndex = 1
+                    root.current = 1
                 }
                 onEditingFinished: root.editingFinished()
             }

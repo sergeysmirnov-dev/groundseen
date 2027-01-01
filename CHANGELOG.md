@@ -10,6 +10,7 @@ What changed for the user in each version. The latest version is at the top.
   the log has them.
 - The main buttons have icons. In a narrow window all of them stay visible.
 - The whole track stays visible when the video is opened or closed next to the map, unless the map was moved by hand.
+- The tabs are a column of icons at the left edge. A click on the open tab hides its page: the map and the video get larger.
 
 ### Added
 

@@ -110,7 +110,8 @@ Item {
             options.coverageVisible = true
             options.tileUrl = ""
             speech.code = "en"
-            clickItem("eventsTab")
+            mouseClick(screen, 2, 2) // closes a dialog of the test before
+            openTab("eventsTab")
             tryCompare(coverageCheck, "busy", false)
             screen.forceActiveFocus()
         }
@@ -259,8 +260,22 @@ Item {
             verify(replay.playing)
         }
 
+        function test_pageOfATabIsHidden() {
+            const map = findChild(screen, "flightMap")
+            const list = findChild(screen, "eventList")
+            const width = map.width
+            clickItem("eventsTab")
+            verify(!list.visible)
+            tryVerify(() => map.width > width + 290)
+            clickItem("objectsTab")
+            verify(findChild(screen, "drawMarkerButton").visible)
+            clickItem("eventsTab")
+            verify(list.visible)
+            tryCompare(map, "width", width)
+        }
+
         function test_messagesFollowCursor() {
-            mouseClick(findChild(screen, "messagesTab"))
+            openTab("messagesTab")
             const list = findChild(screen, "messageList")
             tryVerify(() => list.itemAtIndex(1))
             replay.seek(300)
@@ -418,6 +433,12 @@ Item {
             mouseClick(item)
         }
 
+        // One more click on an open tab would hide its page.
+        function openTab(name: string) {
+            if (!findChild(screen, name).checked)
+                clickItem(name)
+        }
+
         // Moves a long panel until the item is visible.
         function scrollTo(item: Item) {
             let view = item.parent
@@ -461,7 +482,7 @@ Item {
         }
 
         function openCoverageTab() {
-            clickItem("coverageTab")
+            openTab("coverageTab")
             tryVerify(() => findChild(screen, "outlineButton").visible)
         }
 
@@ -509,7 +530,7 @@ Item {
         }
 
         function test_routeIsDrawnAndEdited() {
-            clickItem("planTab")
+            openTab("planTab")
             clickItem("drawRouteButton")
             clickMap(-100, 0)
             clickMap(0, 50)
@@ -565,7 +586,7 @@ Item {
         }
 
         function test_flightIsComparedWithThePlan() {
-            clickItem("planTab")
+            openTab("planTab")
             verify(!findChild(screen, "farthestButton").visible)
             // Along the first line of the flight, 100 metres south of home.
             flightPlan.routePath = [QtPositioning.coordinate(-35.364198, 149.1640),
@@ -613,7 +634,7 @@ Item {
         }
 
         function test_lineIsMeasured() {
-            clickItem("objectsTab")
+            openTab("objectsTab")
             clickItem("drawLineButton")
             clickMap(-100, 0)
             const length = findChild(screen, "drawnLength")
@@ -644,7 +665,7 @@ Item {
         }
 
         function test_lineBecomesAnArea() {
-            clickItem("objectsTab")
+            openTab("objectsTab")
             clickItem("drawLineButton")
             clickMap(-100, 0)
             clickMap(100, 0)
@@ -667,7 +688,7 @@ Item {
 
         function test_routeAlongALine() {
             flightPlan.addLine([mapPlace(-100, 0), mapPlace(0, 40), mapPlace(100, 0)], "Road")
-            clickItem("objectsTab")
+            openTab("objectsTab")
             mouseClick(findChild(findChild(screen, "lineList").itemAt(0), "actionsButton"))
             const overlay = screen.Overlay.overlay
             tryVerify(() => findChild(overlay, "routeAlongItem") !== null)
@@ -798,7 +819,7 @@ Item {
             wait(300)
             compare(map.map.center, center)
             replay.seek(0)
-            clickItem("objectsTab")
+            openTab("objectsTab")
             const list = findChild(screen, "markerList")
             tryVerify(() => list.itemAt(0) !== null)
             waitUntilArranged(list.itemAt(0))
@@ -818,7 +839,7 @@ Item {
         }
 
         function test_markerIsPlacedFromThePanel() {
-            clickItem("objectsTab")
+            openTab("objectsTab")
             clickItem("drawMarkerButton")
             verify(findChild(screen, "outlineBar").visible)
             clickMap(0, -100)
@@ -1044,6 +1065,7 @@ Item {
                 const panel = addVideo()
                 waitForRendering(screen)
                 verify(button.mapToItem(screen, button.width, 0).x <= 960)
+                verify(panel.mapToItem(screen, panel.width, 0).x <= 960)
                 clickItem("removeVideoButton")
             }
             speech.code = "en"
@@ -1231,7 +1253,7 @@ Item {
         }
 
         function test_objectsAreFolded() {
-            clickItem("objectsTab")
+            openTab("objectsTab")
             for (const name of ["markersGroup", "linesGroup"]) {
                 const group = findChild(screen, name)
                 verify(group.open)
