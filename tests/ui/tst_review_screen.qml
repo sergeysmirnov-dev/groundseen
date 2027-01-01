@@ -1169,7 +1169,7 @@ Item {
             verify(!box.visible)
             addVideo()
             verify(box.visible)
-            compare(box.currentIndex, 1)
+            compare(box.currentIndex, 2)
             verify(findChild(screen, "wholeFlightNote").visible)
             tryVerify(() => coverageCheck.videoZone.northWest.isValid)
             // The test video has few pixels, so the detail does not matter here.
@@ -1194,6 +1194,30 @@ Item {
             verify(!box.visible)
             tryCompare(coverageCheck, "busy", false)
             fuzzyCompare(filmedM2(), wholeM2, 1)
+            flightNotes.filming = FlightNotes.NotChosen
+        }
+
+        function test_watchedVideo() {
+            const panel = addVideo()
+            const button = findChild(screen, "notWatchedButton")
+            verify(button.visible)
+            const before = button.text
+            replay.seek(panel.video.startS + 1)
+            tryVerify(() => panel.video.atCursor)
+            replay.togglePlaying()
+            tryVerify(() => findChild(screen, "watchedLines").count === 1, 8000)
+            replay.togglePlaying()
+            tryVerify(() => button.text !== before)
+
+            openCoverageTab()
+            flightNotes.filming = FlightNotes.OnlyWatched
+            verify(findChild(screen, "onlyWatchedNote").visible)
+            tryVerify(() => !coverageCheck.busy && coverageCheck.detailedM2 + coverageCheck.coarseM2 > 0)
+
+            const watchedUntilS = panel.watched.spans[0].endS
+            replay.seek(panel.video.startS + 1)
+            clickItem("notWatchedButton")
+            verify(replay.positionS >= watchedUntilS - 0.1)
             flightNotes.filming = FlightNotes.NotChosen
         }
 

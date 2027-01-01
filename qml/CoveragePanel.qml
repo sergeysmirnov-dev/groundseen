@@ -264,8 +264,10 @@ ScrollView {
                 textRole: "text"
                 model: {
                     const choices = [{ text: qsTr("The whole flight, as video"), value: FlightNotes.WholeFlight }]
-                    if (root.coverage.videoSpans.length > 0)
-                        choices.unshift({ text: qsTr("Only what is on the added video"), value: FlightNotes.OnlyVideo })
+                    if (root.coverage.videoSpans.length > 0) {
+                        choices.unshift({ text: qsTr("Only the video that was watched"), value: FlightNotes.OnlyWatched },
+                                        { text: qsTr("Only what is on the added video"), value: FlightNotes.OnlyVideo })
+                    }
                     if (root.coverage.photoCount > 0)
                         choices.unshift({ text: qsTr("Only the photos: %1").arg(root.coverage.photoCount),
                                           value: FlightNotes.OnlyPhotos })
@@ -287,6 +289,12 @@ ScrollView {
                 visible: root.coverage.videoSpans.length > 0 && root.coverage.filming === FlightNotes.WholeFlight
                 text: qsTr("The colors and the percentages count the whole flight. The striped outline on the map is "
                            + "what the added video shows.")
+            }
+            PanelNote {
+                objectName: "onlyWatchedNote"
+                visible: root.coverage.filming === FlightNotes.OnlyWatched
+                text: qsTr("Counts what was played on the screen, not faster than 2x. The rest inside the striped outline "
+                           + "was filmed, but nobody has looked at it.")
             }
             PanelHeading {
                 visible: root.coverage.available && !root.hasSite

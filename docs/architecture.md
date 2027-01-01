@@ -214,6 +214,11 @@ video itself. By default the camera counts as on for the whole flight, because a
 When videos are added, the map shows the area that they cover, and the user may let only their time count. The program does
 not do that by itself: it cannot know whether all the videos were added.
 
+**Watched.** A place that was filmed is still a gap in a search while nobody has looked at it. `WatchedVideo` remembers
+which seconds of a video were played on the screen, not faster than 2x, and the user may let only them count. The seconds
+are those of the video, so they stay right when its start is corrected. The program knows what was on the screen, not
+where the operator was looking.
+
 1. **Views.** Five times a second the camera position and direction are taken from the log. Between two samples the
    position is interpolated; if they are more than three seconds apart, there is no view.
 2. **Grid.** The site is divided into square cells, at most 300 along a side. For each cell the finest detail

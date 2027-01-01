@@ -164,6 +164,18 @@ FocusScope {
         value: flightVideo.spans
     }
 
+    WatchedVideo {
+        id: watchedVideo
+
+        video: flightVideo
+        onScreen: videoPanel.visible && root.Window.visibility !== Window.Minimized
+    }
+    Binding {
+        target: root.coverage
+        property: "watchedSpans"
+        value: watchedVideo.spans
+    }
+
     HintSearch {
         id: hintSearch
 
@@ -845,6 +857,7 @@ FocusScope {
                         visible: open && flightVideo.any
                         flight: root.flight
                         video: flightVideo
+                        watched: watchedVideo
                         coverage: root.coverage
                         search: hintSearch
                         SplitView.preferredWidth: parent.width * (root.flight.onlyVideo ? 0.7 : 0.45)
@@ -881,6 +894,7 @@ FocusScope {
         Timeline {
             flight: root.flight
             videoSpans: flightVideo.spans
+            watchedSpans: watchedVideo.spans
             hints: hintSearch.hints
             Layout.fillWidth: true
         }

@@ -14,6 +14,8 @@ Rectangle {
     required property FlightReplay flight
     // Rows of the video that belongs to the flight.
     property list<timelineSpan> videoSpans
+    // Their parts that somebody has watched.
+    property list<timelineSpan> watchedSpans
     // Places where there may be a person.
     property list<hintItem> hints
     property bool allCharts: false
@@ -259,6 +261,21 @@ Rectangle {
                     width: 2
                     height: plot.height - y - timeMarks.height
                     color: modelData.warning ? Theme.warning : Theme.textMuted
+                }
+            }
+
+            Repeater {
+                objectName: "watchedLines"
+                model: videoRow.visible ? root.watchedSpans : []
+
+                Rectangle {
+                    required property timelineSpan modelData
+
+                    x: plot.xAt(modelData.startS)
+                    y: videoRow.y + videoRow.height - height
+                    width: Math.max(1, plot.xAt(modelData.endS) - x)
+                    height: 4
+                    color: Theme.accent
                 }
             }
 

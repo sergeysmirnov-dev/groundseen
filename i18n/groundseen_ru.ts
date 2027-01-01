@@ -183,6 +183,10 @@
         <translation>Считается только время, на которое есть видео: %1 полёта.</translation>
     </message>
     <message>
+        <source>Only the watched part of the video counts, %1 of %2.</source>
+        <translation>Считается только просмотренная часть видео, %1 из %2.</translation>
+    </message>
+    <message>
         <source>Only the photos count: %1. Photo %2, %3, %4.</source>
         <translation>Учтены только снимки: %1. Снимок %2, %3, %4.</translation>
     </message>
@@ -402,8 +406,16 @@
         <translation>Выберите, куда смотрела камера: без этого ничего не посчитать.</translation>
     </message>
     <message>
+        <source>Only the video that was watched</source>
+        <translation>Только просмотренное видео</translation>
+    </message>
+    <message>
         <source>The colors and the percentages count the whole flight. The striped outline on the map is what the added video shows.</source>
         <translation>Цвета и проценты считаются по всему полёту. Полосатый контур на карте показывает, что снято на добавленное видео.</translation>
+    </message>
+    <message>
+        <source>Counts what was played on the screen, not faster than 2x. The rest inside the striped outline was filmed, but nobody has looked at it.</source>
+        <translation>Считается то, что проиграно на экране не быстрее 2x. Остальное внутри полосатого контура снято, но никем не просмотрено.</translation>
     </message>
     <message>
         <source>Outline the survey area to see what was missed.</source>
@@ -2765,6 +2777,14 @@ Lower: fewer people are missed, more hints are wrong.</source>
     <message>
         <source>Pictures for a map…</source>
         <translation>Кадры для карты…</translation>
+    </message>
+    <message>
+        <source>Not watched: %1%</source>
+        <translation>Не просмотрено: %1%</translation>
+    </message>
+    <message>
+        <source>Go to the next part that was not played on this screen yet. Playing faster than 2x does not count.</source>
+        <translation>Перейти к следующей части, которую ещё не проигрывали. Просмотр быстрее 2x не считается.</translation>
     </message>
     <message>
         <source>Search for people…</source>

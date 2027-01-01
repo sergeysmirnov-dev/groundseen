@@ -18,7 +18,8 @@ It plays the video of a flight next to the map, plans the next flight and compar
 
 - **Coverage check.** Outline a site and see what was filmed with the detail you need, what was filmed with less
   and what was never in the frame, with a list of gaps. Works from telemetry, no video needed. For a drone that takes
-  photos, the photos are counted. With a video you choose what counts: the whole flight or only what was recorded.
+  photos, the photos are counted. With a video you choose what counts: the whole flight, only what was recorded,
+  or only what somebody has watched. So a place that was filmed but never looked at is still shown as open.
 - **When was this place filmed?** Click the map to get every moment when the place was in the frame, the finest
   detail first. Another click moves the replay there.
 - **Geo-referenced video.** Add one or several videos of a flight: they follow the same time cursor as the map and the

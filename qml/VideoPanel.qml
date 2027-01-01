@@ -16,6 +16,7 @@ Rectangle {
 
     required property FlightReplay flight
     required property FlightVideo video
+    required property WatchedVideo watched
     required property CoverageCheck coverage
     required property HintSearch search
     readonly property VideoPlayer player: video.player
@@ -423,6 +424,28 @@ Rectangle {
                 focusPolicy: Qt.TabFocus
                 text: qsTr("Pictures for a map…")
                 onClicked: root.saveSeriesRequested()
+            }
+            Button {
+                id: watchedButton
+
+                // Rounded so that 0 means really everything.
+                readonly property int leftPercent: Math.ceil((1 - root.watched.part) * 100 - 0.5)
+
+                objectName: "notWatchedButton"
+                visible: root.player.loaded && root.flight.loaded && leftPercent > 0
+                focusPolicy: Qt.TabFocus
+                text: qsTr("Not watched: %1%").arg(leftPercent)
+                onClicked: {
+                    root.watched.showNext()
+                    root.editingFinished()
+                }
+
+                HoverHandler {
+                    id: watchedHover
+                }
+                ToolTip.visible: watchedHover.hovered
+                ToolTip.text: qsTr("Go to the next part that was not played on this screen yet. "
+                                   + "Playing faster than 2x does not count.")
             }
             Button {
                 objectName: "peopleButton"

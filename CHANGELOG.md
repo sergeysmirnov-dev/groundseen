@@ -20,6 +20,8 @@ What changed for the user in each version. The latest version is at the top.
 - Several videos for one flight: the time cursor chooses the one to show.
 - The map shows the area that the videos cover, and the coverage check can count only the time that has a video. In the
   list of moments of a place those with a video are marked.
+- The program remembers which parts of a video were played. A button leads to the next part that nobody has watched, and
+  the coverage check can count only the watched ones.
 - Click the picture to find the place on the map. A selected place is marked in the picture.
 - A flight can be opened from its video alone: with telemetry inside the video or with the `.srt` file of a DJI drone.
 - A video without any telemetry can be opened too, to look for people in it. Nothing is shown on the map then.
