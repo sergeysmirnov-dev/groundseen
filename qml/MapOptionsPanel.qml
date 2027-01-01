@@ -76,7 +76,7 @@ Popup {
             Layer {
                 objectName: "videoLayerBox"
                 visible: root.hasVideo
-                text: qsTr("Filmed on video")
+                text: qsTr("Video area")
                 checked: root.options.videoZoneVisible
                 onToggled: root.options.videoZoneVisible = checked
 

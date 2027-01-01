@@ -1363,8 +1363,8 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Участок и съёмка</translation>
     </message>
     <message>
-        <source>Filmed on video</source>
-        <translation>Снятое на видео</translation>
+        <source>Video area</source>
+        <translation>Зона видео</translation>
     </message>
     <message>
         <source>The area inside the white line is on a video.
