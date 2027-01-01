@@ -108,10 +108,29 @@ BaseMap {
         map.center = coordinate
     }
 
+    // The path that fills the map, until somebody moves the map.
+    property var fittedPath: []
+    property var fittedCenter
+    property real fittedZoom: 0
+
     function showPath(path) {
-        if (path.length > 1)
-            map.fitViewportToGeoShape(QtPositioning.rectangle(path), 60)
+        if (path.length < 2)
+            return
+        map.fitViewportToGeoShape(QtPositioning.rectangle(path), 60)
+        fittedPath = path
+        fittedCenter = map.center
+        fittedZoom = map.zoomLevel
     }
+
+    // A panel next to the map was opened or closed.
+    function fitAgain() {
+        if (fittedPath.length > 1 && width > 120 && height > 120 && map.zoomLevel === fittedZoom
+                && map.center.distanceTo(fittedCenter) < 1)
+            showPath(fittedPath)
+    }
+
+    onWidthChanged: Qt.callLater(fitAgain)
+    onHeightChanged: Qt.callLater(fitAgain)
 
     // Qt Location has no dashed lines.
     function dashesOf(way) {

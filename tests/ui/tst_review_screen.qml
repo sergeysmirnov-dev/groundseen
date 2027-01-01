@@ -337,6 +337,24 @@ Item {
             }
         }
 
+        function test_trackFitsNextToTheVideo() {
+            const view = findChild(screen, "flightMap")
+            const width = view.width
+            addVideo()
+            tryVerify(() => view.width < width - 200)
+            wait(0) // the map follows its new size a moment later
+            checkTrackFits(view)
+
+            // A place that the user has chosen stays.
+            view.map.zoomLevel = 19
+            clickItem("closeVideoButton")
+            tryCompare(view, "width", width)
+            wait(0)
+            compare(view.map.zoomLevel, 19)
+            clickItem("videoButton")
+            clickItem("removeVideoButton")
+        }
+
         function checkTrackFits(view: Item) {
             let left = view.width
             let right = 0

@@ -9,6 +9,7 @@ What changed for the user in each version. The latest version is at the top.
 - The panels are divided into groups, from what is set up first to what comes next. The camera settings are folded when
   the log has them.
 - The main buttons have icons. In a narrow window all of them stay visible.
+- The whole track stays visible when the video is opened or closed next to the map, unless the map was moved by hand.
 
 ### Added
 
