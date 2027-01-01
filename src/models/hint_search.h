@@ -172,11 +172,11 @@ private:
         std::int64_t timeUs = 0; // from the beginning of the video
         const Found *found = nullptr;
         std::optional<groundseen::GroundPoint> place;
-    };
-    struct Track {
-        std::vector<Seen> seen;
+        std::size_t hint = 0; // number of the person on the map
         Verdict verdict = Unchecked;
     };
+    // One person as the pictures of one video show it, whatever the telemetry says.
+    using Track = std::vector<Seen>;
 
     FlightReplay *flight() const;
     QString usedModel() const;
@@ -194,8 +194,12 @@ private:
     void load();
     void save();
     static void addPicture(Searched &searched, const SearchedPicture &picture);
-    // Between two searched pictures the camera moves evenly.
-    static groundseen::Look lookAt(const std::vector<groundseen::Look> &looks, std::int64_t timeUs);
+    // Between two searched pictures the camera moves evenly. Empty when they show different places.
+    static std::optional<groundseen::Look> lookAt(const std::vector<groundseen::Look> &looks, std::int64_t timeUs);
+    // How far the ground has moved in the picture from one time to another, in widths of a picture.
+    static std::optional<groundseen::PicturePlace> groundShift(const std::vector<groundseen::Look> &looks,
+                                                               std::int64_t fromUs, std::int64_t toUs);
+    static bool showOtherPlaces(const std::vector<groundseen::Look> &looks, std::int64_t fromUs, std::int64_t toUs);
     void followCamera(const QVideoFrame &picture, double timeS);
     void followLiveId();
     void endRecordings();

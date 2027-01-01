@@ -23,20 +23,21 @@
 #include <cmath>
 #include <functional>
 #include <optional>
+#include <unordered_map>
 #include <utility>
 
 using namespace groundseen;
 
 namespace {
 
-// The frame of a finding stays on its place for this long before and after the picture.
+// The frame of a finding moves with the ground for this long before and after the picture.
 constexpr std::int64_t kMarkUs = 1'000'000;
-// On the picture of a camera a finding is always late, but the ground or the way of the camera tells where it is by now.
-constexpr std::int64_t kLiveMarkUs = 6'000'000;
 // So many pictures are searched at once while the camera films. Then the newest ones come first again.
 constexpr std::size_t kLivePart = 3;
 // Without telemetry the ground is followed only roughly.
 constexpr std::int64_t kRoughMarkUs = 500'000;
+// On the picture of a camera a finding is always late, so older pictures are needed too.
+constexpr std::int64_t kLiveLooksUs = 12'000'000;
 // Between two pictures of one person this close the frame moves evenly.
 constexpr std::int64_t kMarkPauseUs = 3'000'000;
 // Measured on open pictures: below this size there is nothing to rely on.
@@ -523,13 +524,7 @@ void HintSearch::search(const FlightVideo::Ready &video, std::vector<std::int64_
                     tools->before = smallPictureOf(dataOf(pictureAt(beforeUs)));
                 }
                 SmallPicture now = smallPictureOf(dataOf(image));
-                Look look{.timeUs = timeUs};
-                if (last) {
-                    // When the ground goes to the left, the camera goes to the right.
-                    const auto shift = shiftBetween(tools->before, now);
-                    look.right = last->right + (shift ? -shift->right : kOtherPlace);
-                    look.down = last->down - (shift ? shift->down : 0);
-                }
+                const Look look = last ? nextLook(*last, tools->before, now, timeUs) : Look{.timeUs = timeUs};
                 tools->before = std::move(now);
                 tools->beforePath = path;
                 tools->beforeUs = timeUs;
@@ -583,23 +578,46 @@ void HintSearch::addPicture(Searched &searched, const SearchedPicture &picture)
     }
 }
 
-Look HintSearch::lookAt(const std::vector<Look> &looks, std::int64_t timeUs)
+std::optional<Look> HintSearch::lookAt(const std::vector<Look> &looks, std::int64_t timeUs)
 {
     const auto next = std::ranges::lower_bound(looks, timeUs, {}, &Look::timeUs);
     if (next == looks.end())
-        return looks.empty() ? Look{} : looks.back();
-    if (next->timeUs == timeUs || next == looks.begin())
+        return std::nullopt;
+    if (next->timeUs == timeUs)
         return *next;
+    if (next == looks.begin())
+        return std::nullopt;
     const Look &last = *std::prev(next);
     const double part = double(timeUs - last.timeUs) / double(next->timeUs - last.timeUs);
-    if (std::abs(next->right - last.right) >= kOtherPlace)
-        return part < 0.5 ? last : *next;
-    return {timeUs, std::lerp(last.right, next->right, part), std::lerp(last.down, next->down, part)};
+    if (std::abs(next->right - last.right) >= kUnknownWay / 2)
+        return std::nullopt;
+    return Look{timeUs, std::lerp(last.right, next->right, part), std::lerp(last.down, next->down, part)};
+}
+
+std::optional<PicturePlace> HintSearch::groundShift(const std::vector<Look> &looks, std::int64_t fromUs, std::int64_t toUs)
+{
+    const std::optional<Look> from = lookAt(looks, fromUs);
+    const std::optional<Look> to = lookAt(looks, toUs);
+    if (!from || !to || std::abs(to->right - from->right) >= kUnknownWay / 2)
+        return std::nullopt;
+    return PicturePlace{from->right - to->right, from->down - to->down};
+}
+
+bool HintSearch::showOtherPlaces(const std::vector<Look> &looks, std::int64_t fromUs, std::int64_t toUs)
+{
+    const auto [firstUs, lastUs] = std::minmax(fromUs, toUs);
+    auto look = std::ranges::upper_bound(looks, firstUs, {}, &Look::timeUs);
+    if (look == looks.begin() && look != looks.end())
+        ++look;
+    for (; look != looks.end() && std::prev(look)->timeUs < lastUs; ++look) {
+        if (std::abs(look->right - std::prev(look)->right) >= (kUnknownWay + kOtherPlace) / 2)
+            return true;
+    }
+    return false;
 }
 
 void HintSearch::followCamera(const QVideoFrame &picture, double timeS)
 {
-    constexpr std::int64_t keptUs = 2 * kLiveMarkUs;
     if (!isRunning())
         return;
     if (m_livePath != m_video->currentPath() || !m_cameraPath) {
@@ -615,7 +633,7 @@ void HintSearch::followCamera(const QVideoFrame &picture, double timeS)
     if (m_measuring)
         return;
     m_measuring = true;
-    std::erase_if(m_liveLooks, [timeUs](const Look &look) { return look.timeUs < timeUs - keptUs; });
+    std::erase_if(m_liveLooks, [timeUs](const Look &look) { return look.timeUs < timeUs - kLiveLooksUs; });
     auto promise = std::make_shared<QPromise<Look>>();
     m_lookWatcher.setFuture(promise->future());
     QThreadPool::globalInstance()->start([promise, picture, timeUs, path = m_cameraPath] {
@@ -749,19 +767,25 @@ void HintSearch::updateHints()
             Found *found = nullptr;
             Seen seen;
         };
-        const auto addHint = [this](const std::vector<Picture> &pictures, const std::vector<std::size_t> &person) {
+        struct Known {
+            std::size_t hint = 0;
+            Verdict verdict = Unchecked;
+        };
+        std::unordered_map<const Found *, Known> known;
+        const auto addHint = [this, &known](const std::vector<Picture> &pictures, const std::vector<std::size_t> &person) {
             Hint hint{.startS = flight()->secondsAt(pictures[person.front()].timestampUs)};
             const Picture *best = nullptr;
-            Track track;
+            Verdict verdict = Unchecked;
             for (const std::size_t i : person) {
                 const Picture &picture = pictures[i];
                 if (!best || picture.found->confidence > best->found->confidence)
                     best = &picture;
                 hint.found.push_back(picture.found);
-                track.seen.push_back(picture.seen);
                 if (picture.found->verdict != Unchecked)
-                    track.verdict = picture.found->verdict;
+                    verdict = picture.found->verdict;
             }
+            for (const Found *found : hint.found)
+                known[found] = {.hint = m_hints.size(), .verdict = verdict};
             hint.item.timeS = flight()->secondsAt(best->timestampUs);
             hint.item.pictureCount = int(person.size());
             if (best->seen.place) {
@@ -769,7 +793,6 @@ void HintSearch::updateHints()
                 hint.item.coordinate = {geo.latitudeDeg, geo.longitudeDeg};
             }
             std::ranges::stable_sort(hint.found, std::greater{}, &Found::confidence);
-            m_tracks.push_back(std::move(track));
             m_hints.push_back(std::move(hint));
         };
 
@@ -780,12 +803,12 @@ void HintSearch::updateHints()
                 continue;
             std::ranges::sort(searched->pictures, {}, &SearchedPicture::timeUs);
             const double heightPart = double(video.index->pictureSize.height()) / std::max(video.index->pictureSize.width(), 1);
-            std::vector<Picture> withoutPlace;
+            std::vector<Picture> onStrip;
             std::vector<StripSighting> strip;
             for (SearchedPicture &picture : searched->pictures) {
                 const std::int64_t timestampUs = videoStartUs(video) + picture.timeUs;
                 const auto view = m_coverage->videoViewAt(timestampUs);
-                const Look look = lookAt(searched->looks, picture.timeUs);
+                const std::optional<Look> look = lookAt(searched->looks, picture.timeUs);
                 for (Found &found : picture.found) {
                     if (found.percent() < m_leastPercent)
                         continue;
@@ -793,18 +816,25 @@ void HintSearch::updateHints()
                     const Picture seen{.timestampUs = timestampUs,
                                        .found = &found,
                                        .seen = {.searched = searched, .timeUs = picture.timeUs, .found = &found, .place = ground}};
-                    if (ground) {
+                    if (ground)
                         onGround.push_back(seen);
-                        continue;
-                    }
-                    withoutPlace.push_back(seen);
+                    // Nothing else is there, so nothing is joined with it.
+                    const Look place = look.value_or(Look{.right = -kUnknownWay * double(onStrip.size() + 1)});
+                    onStrip.push_back(seen);
                     strip.push_back({.timeUs = picture.timeUs,
-                                     .box = {look.right + found.box.left, look.down + found.box.top * heightPart,
-                                             look.right + found.box.right, look.down + found.box.bottom * heightPart}});
+                                     .box = {place.right + found.box.left, place.down + found.box.top * heightPart,
+                                             place.right + found.box.right, place.down + found.box.bottom * heightPart}});
                 }
             }
-            for (const std::vector<std::size_t> &person : peopleOnStrip(strip))
-                addHint(withoutPlace, person);
+            for (std::vector<std::size_t> &person : peopleOnStrip(strip)) {
+                Track track;
+                for (const std::size_t i : person)
+                    track.push_back(onStrip[i].seen);
+                m_tracks.push_back(std::move(track));
+                std::erase_if(person, [&onStrip](std::size_t i) { return onStrip[i].seen.place.has_value(); });
+                if (!person.empty())
+                    addHint(onStrip, person);
+            }
         }
         std::ranges::stable_sort(onGround, {}, &Picture::timestampUs);
         std::vector<Sighting> sightings;
@@ -815,6 +845,12 @@ void HintSearch::updateHints()
         }
         for (const HintPlace &place : placesOf(sightings))
             addHint(onGround, place.sightings);
+        for (Track &track : m_tracks) {
+            for (Seen &seen : track) {
+                seen.hint = known[seen.found].hint;
+                seen.verdict = known[seen.found].verdict;
+            }
+        }
     }
 
     for (Hint &hint : m_hints) {
@@ -862,74 +898,98 @@ void HintSearch::updateDetail()
         emit hintsChanged();
 }
 
+// The pictures themselves tell how the ground moves. The telemetry of a video is late or early by a part of
+// a second, and in a turn a frame that follows it is next to the person.
 void HintSearch::updateMarks()
 {
-    QList<HintMarkItem> marks;
-    if (m_video && m_video->isAtCursor() && flight()) {
-        for (const FlightVideo::Ready &video : m_video->readyVideos()) {
-            const Searched *searched = video.path == m_video->currentPath() ? searchedOf(video) : nullptr;
-            if (!searched)
+    struct Mark {
+        HintMarkItem item;
+        std::size_t hint = 0;
+        std::int64_t awayUs = 0; // from the only picture that it is made of, or 0
+    };
+    std::vector<Mark> found;
+    const QList<FlightVideo::Ready> videos =
+        m_video && m_video->isAtCursor() && flight() ? m_video->readyVideos() : QList<FlightVideo::Ready>();
+    for (const FlightVideo::Ready &video : videos) {
+        const Searched *searched = video.path == m_video->currentPath() ? searchedOf(video) : nullptr;
+        if (!searched || searched->looks.empty())
+            continue;
+        const bool live = m_video->isLive();
+        if (live && (m_livePath != video.path || m_liveLooks.empty()))
+            continue;
+        const std::vector<Look> &looks = live ? m_liveLooks : searched->looks;
+        const std::int64_t nowUs =
+            live ? m_liveLooks.back().timeUs : std::llround((flight()->positionS() - video.startS) * 1e6);
+        const auto view = m_coverage->videoViewAt(videoStartUs(video) + nowUs);
+        const double heightPart = double(video.index->pictureSize.height()) / std::max(video.index->pictureSize.width(), 1);
+
+        const auto withPicture = [&](const Seen &seen) -> std::optional<PictureBox> {
+            const auto shift = seen.timeUs == nowUs ? PicturePlace{} : groundShift(looks, seen.timeUs, nowUs);
+            return shift ? std::optional(moved(seen.found->box, shift->right, shift->down / heightPart)) : std::nullopt;
+        };
+        // Water and even grass give nothing to compare.
+        const auto withTelemetry = [&](const Seen &seen) -> std::optional<PictureBox> {
+            if (showOtherPlaces(looks, seen.timeUs, nowUs))
+                return std::nullopt;
+            const auto feet = view && seen.place ? pictureOf(*view, *seen.place, m_coverage->ground()) : std::nullopt;
+            const PicturePlace old = feetOf(seen.found->box);
+            return feet ? std::optional(moved(seen.found->box, feet->right - old.right, feet->down - old.down)) : std::nullopt;
+        };
+
+        for (const Track &track : m_tracks) {
+            if (track.front().searched != searched || track.front().timeUs > nowUs + kMarkPauseUs
+                || track.back().timeUs < nowUs - kLiveLooksUs)
                 continue;
-            const std::int64_t nowUs = std::llround((flight()->positionS() - video.startS) * 1e6);
-            const auto now = m_coverage->videoViewAt(videoStartUs(video) + nowUs);
-            // Without telemetry the frame lies on the strip of pictures and stays there while the camera moves.
-            const double heightPart = double(video.index->pictureSize.height()) / std::max(video.index->pictureSize.width(), 1);
-            const Look cameraNow = lookAt(searched->looks, nowUs);
-            const auto boxNow = [&](const Seen &seen) {
-                const Look look = lookAt(searched->looks, seen.timeUs);
-                return moved(seen.found->box, look.right - cameraNow.right, (look.down - cameraNow.down) / heightPart);
-            };
-            for (const Track &track : m_tracks) {
-                // The pictures of this video around this moment.
-                const Seen *before = nullptr;
-                const Seen *after = nullptr;
-                for (const Seen &seen : track.seen) {
-                    if (seen.searched != searched)
-                        continue;
-                    if (seen.timeUs < nowUs)
-                        before = &seen;
-                    else if (!after)
-                        after = &seen;
+            const auto next = std::ranges::lower_bound(track, nowUs, {}, &Seen::timeUs);
+            const Seen *after = next != track.end() ? &*next : nullptr;
+            const Seen *before = next != track.begin() ? &*std::prev(next) : nullptr;
+            const Seen &closest =
+                !after || (before && nowUs - before->timeUs < after->timeUs - nowUs) ? *before : *after;
+            if (closest.verdict == Mistake)
+                continue;
+
+            std::int64_t awayUs = std::abs(closest.timeUs - nowUs);
+            std::optional<PictureBox> box = withPicture(closest);
+            if (live) {
+                // Only what the last searched picture has: people walk, and the camera may come closer.
+                if (closest.timeUs < searched->looks.back().timeUs)
+                    continue;
+                if (!box)
+                    box = withTelemetry(closest);
+            } else if (before && after && after->timeUs - before->timeUs <= kMarkPauseUs) {
+                const auto first = withPicture(*before);
+                const auto last = withPicture(*after);
+                if (first && last) {
+                    box = between(*first, *last, double(nowUs - before->timeUs) / double(after->timeUs - before->timeUs));
+                    awayUs = 0;
                 }
-                const Seen *closest = !after || (before && nowUs - before->timeUs < after->timeUs - nowUs) ? before : after;
-                if (track.verdict == Mistake || !closest)
-                    continue;
-                const std::int64_t awayUs = std::abs(closest->timeUs - nowUs);
-                PictureBox found = closest->found->box;
-                if (closest->place) {
-                    if (awayUs > (m_video->isLive() ? kLiveMarkUs : kMarkUs))
-                        continue;
-                    // Between two searched pictures the frame stays on the same place of the ground.
-                    const auto feet = now ? pictureOf(*now, *closest->place, m_coverage->ground()) : std::nullopt;
-                    if (awayUs > 0 && !feet)
-                        continue; // out of the picture
-                    if (awayUs > 0) {
-                        const PicturePlace old = feetOf(found);
-                        found = moved(found, feet->right - old.right, feet->down - old.down);
-                    }
-                } else if (m_video->isLive()) {
-                    // Only what the last searched picture has: people walk, and the camera may come closer.
-                    if (closest->timeUs < searched->looks.back().timeUs || m_livePath != video.path
-                        || m_liveLooks.empty() || closest->timeUs < m_liveLooks.front().timeUs)
-                        continue;
-                    const Look look = lookAt(m_liveLooks, closest->timeUs);
-                    const Look &last = m_liveLooks.back();
-                    found = moved(found, look.right - last.right, (look.down - last.down) / heightPart);
-                } else if (before && after && after->timeUs - before->timeUs <= kMarkPauseUs) {
-                    found = between(boxNow(*before), boxNow(*after),
-                                    double(nowUs - before->timeUs) / double(after->timeUs - before->timeUs));
-                } else if (awayUs > kRoughMarkUs) {
-                    continue;
-                } else {
-                    found = boxNow(*closest);
-                }
-                const PicturePlace middle = centerOf(found);
-                if (middle.right < 0 || middle.right > 1 || middle.down < 0 || middle.down > 1)
-                    continue;
-                const QRectF box(QPointF(found.left, found.top), QPointF(found.right, found.bottom));
-                marks.append({.box = box, .percent = closest->found->percent(), .verdict = track.verdict});
             }
+            if (!live && awayUs > 0) {
+                if (!box && awayUs <= kMarkUs)
+                    box = withTelemetry(closest);
+                else if (awayUs > kRoughMarkUs)
+                    continue;
+                if (!box && !view && awayUs <= kRoughMarkUs && !showOtherPlaces(looks, closest.timeUs, nowUs))
+                    box = closest.found->box;
+            }
+            const PicturePlace middle = box ? centerOf(*box) : PicturePlace{-1, -1};
+            if (middle.right < 0 || middle.right > 1 || middle.down < 0 || middle.down > 1)
+                continue;
+            found.push_back({.item = {.box = QRectF(QPointF(box->left, box->top), QPointF(box->right, box->bottom)),
+                                      .percent = closest.found->percent(),
+                                      .verdict = closest.verdict},
+                             .hint = closest.hint,
+                             .awayUs = live ? 0 : awayUs});
         }
+    }
+    QList<HintMarkItem> marks;
+    for (const Mark &mark : found) {
+        // One person whose pictures could not be joined, the telemetry says so.
+        const bool isRepeated = mark.awayUs > 0 && std::ranges::any_of(found, [&mark](const Mark &other) {
+            return other.hint == mark.hint && other.awayUs < mark.awayUs;
+        });
+        if (!isRepeated)
+            marks.append(mark.item);
     }
     if (m_marks == marks)
         return;

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <numeric>
 
 namespace groundseen {
 
@@ -103,6 +104,17 @@ SmallPicture smallPictureOf(const PictureData &picture)
 SmallPicture smallPictureOf(const std::uint8_t *gray, int widthPx, int heightPx, std::ptrdiff_t bytesPerLine)
 {
     return smallPictureOf(widthPx, heightPx, [gray, bytesPerLine](int x, int y) { return 4 * gray[y * bytesPerLine + x]; });
+}
+
+bool isPlain(const SmallPicture &picture)
+{
+    constexpr double leastSpread = 12; // of 255 levels of gray
+    const double count = std::max(double(picture.gray.size()), 1.0);
+    const double mean = std::accumulate(picture.gray.begin(), picture.gray.end(), 0.0) / count;
+    const double squares = std::accumulate(picture.gray.begin(), picture.gray.end(), 0.0, [mean](double sum, double gray) {
+        return sum + (gray - mean) * (gray - mean);
+    });
+    return std::sqrt(squares / count) < leastSpread;
 }
 
 std::optional<PictureShift> shiftBetween(const SmallPicture &before, const SmallPicture &after)

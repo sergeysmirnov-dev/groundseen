@@ -8,20 +8,19 @@
 
 namespace groundseen {
 
+Look nextLook(const Look &last, const SmallPicture &before, const SmallPicture &now, std::int64_t timeUs)
+{
+    // When the ground goes to the left, the camera goes to the right.
+    if (const auto shift = shiftBetween(before, now))
+        return {timeUs, last.right - shift->right, last.down - shift->down};
+    return {timeUs, last.right + (isPlain(before) || isPlain(now) ? kUnknownWay : kOtherPlace), last.down};
+}
+
 Look CameraPath::add(SmallPicture picture, std::int64_t timeUs)
 {
     constexpr double farAway = 0.15;
-    Look look{.timeUs = timeUs, .right = m_fromLook.right, .down = m_fromLook.down};
-    const bool isFirst = m_from.gray.empty();
-    const auto shift = isFirst ? std::nullopt : shiftBetween(m_from, picture);
-    // When the ground goes to the left, the camera goes to the right.
-    if (shift) {
-        look.right -= shift->right;
-        look.down -= shift->down;
-    } else if (!isFirst) {
-        look.right += kOtherPlace;
-    }
-    if (!shift || std::hypot(shift->right, shift->down) > farAway) {
+    const Look look = m_from.gray.empty() ? Look{.timeUs = timeUs} : nextLook(m_fromLook, m_from, picture, timeUs);
+    if (m_from.gray.empty() || std::hypot(look.right - m_fromLook.right, look.down - m_fromLook.down) > farAway) {
         m_from = std::move(picture);
         m_fromLook = look;
     }

@@ -119,6 +119,8 @@ private slots:
     void frameDoesNotSlideToAnotherThing();
     void searchesWhileTheCameraFilms_data();
     void searchesWhileTheCameraFilms();
+    void framesStayOnALivePicture();
+    void framesFollowThePictureAndNotTheDrone();
     void searchesACameraWithoutADrone();
     void explainsABadModel();
     void forgetsAnotherFlight();
@@ -465,6 +467,67 @@ void TestHintSearch::searchesWhileTheCameraFilms()
     QCOMPARE(screen.search.progress(), 1);
     QCOMPARE(screen.search.hints().size(), 2);
     QVERIFY(QFile::exists(FlightNotes::filePath(id).chopped(5) + ".hints.json"));
+}
+
+void TestHintSearch::framesStayOnALivePicture()
+{
+    Screen screen;
+    CameraStandIn stream(m_path, kVideoS);
+    LiveVideo camera;
+    camera.setProperty("address", stream.address());
+    camera.setProperty("folder", m_folder->filePath("with_drone"));
+    screen.video.setCamera(&camera);
+    // 10 m/s to the north. The newest message never has a next one.
+    QTimer drone;
+    double flownM = 0;
+    connect(&drone, &QTimer::timeout, &screen.flight, [&] {
+        const std::int64_t nowUs = QDateTime::currentMSecsSinceEpoch() * 1000;
+        std::vector<groundseen::ReceivedMessage> messages(3, {.timestampUs = nowUs});
+        mavlink_msg_heartbeat_pack(1, MAV_COMP_ID_AUTOPILOT1, &messages[0].message, MAV_TYPE_QUADROTOR,
+                                   MAV_AUTOPILOT_ARDUPILOTMEGA, 0, 0, MAV_STATE_ACTIVE);
+        mavlink_msg_attitude_pack(1, MAV_COMP_ID_AUTOPILOT1, &messages[1].message, 0, 0, 0, 0, 0, 0, 0);
+        messages[2].timestampUs = nowUs - 20'000;
+        std::swap(messages[1], messages[2]);
+        flownM += 1;
+        mavlink_msg_global_position_int_pack(1, MAV_COMP_ID_AUTOPILOT1, &messages[1].message, 0,
+                                             -353'633'000 + int(flownM * 89.9), 1'491'652'000, 634'000, 50'000, 1000, 0, 0, 0);
+        screen.flight.addLive(messages, nowUs);
+    });
+    screen.flight.startLive();
+    drone.start(100);
+    camera.start();
+    QTRY_VERIFY(screen.flight.isLoaded() && screen.video.isRecording());
+    screen.coverage.setVideoSize(screen.video.pictureSize());
+    screen.notes.setCameraDirection(FlightNotes::StraightDown);
+    screen.search.start();
+    QTRY_COMPARE_WITH_TIMEOUT(screen.search.marks().size(), 1, 10'000);
+    QVERIFY(screen.video.isLive());
+    QVERIFY(screen.search.hints().first().coordinate.isValid());
+    drone.stop();
+    camera.stop();
+    screen.flight.finishLive();
+}
+
+void TestHintSearch::framesFollowThePictureAndNotTheDrone()
+{
+    const QString path = m_folder->filePath("strange.mp4");
+    QVERIFY(writeVideo(path, {{.fromS = 2, .untilS = 4.9, .row = 1, .column = 7}}, false, true));
+    Screen screen;
+    // The drone of this log flew somewhere else, as if the times were wrong.
+    screen.flight.open(QUrl::fromLocalFile(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/survey_flight.tlog")));
+    QTRY_VERIFY(screen.flight.isLoaded());
+    screen.video.open(QUrl::fromLocalFile(path));
+    QTRY_VERIFY(screen.player.isLoaded());
+    screen.video.setStartS(100);
+    screen.coverage.setVideoSize(screen.video.pictureSize());
+    QVERIFY(screen.searchAll());
+    QVERIFY(screen.search.hints().first().coordinate.isValid());
+    for (const double timeS : {2.1, 2.5, 3.2, 3.7}) {
+        screen.flight.seek(100 + timeS);
+        QCOMPARE(screen.search.marks().size(), 1);
+        const double leftPx = screen.search.marks()[0].box.left() * screen.video.pictureSize().width();
+        QVERIFY2(std::abs(leftPx - (7 - timeS) * kSquarePx) < 8, qPrintable(QString("%1 s: %2").arg(timeS).arg(leftPx)));
+    }
 }
 
 void TestHintSearch::searchesACameraWithoutADrone()

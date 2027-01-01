@@ -280,6 +280,10 @@ void TestHints::followsTheCamera()
     QVERIFY2(std::abs(look.down + 800.0 / 1920) < 0.01, qPrintable(QString::number(look.down)));
     QCOMPARE(look.timeUs, 4'000'000);
     QVERIFY(path.add(groundFrom(5000, 9000, 1), 4'100'000).right > kOtherPlace);
+    // Nothing can be compared with water.
+    const SmallPicture water{.widthPx = 96, .heightPx = 54, .gray = std::vector<std::uint8_t>(96 * 54, 90)};
+    const double before = path.add(groundFrom(5000, 9000, 1), 4'200'000).right;
+    QCOMPARE(path.add(water, 4'300'000).right, before + kUnknownWay);
 }
 
 void TestHints::measuresAPersonInPixels()

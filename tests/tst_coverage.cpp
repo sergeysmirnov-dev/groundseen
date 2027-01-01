@@ -72,6 +72,7 @@ class TestCoverage : public QObject
 private slots:
     void trackNeedsCameraAngle();
     void positionIsFoundBetweenSamples();
+    void newestPositionStaysForAMoment();
     void gimbalYawAddsToHeading();
     void fixedCameraTiltsWithTheDrone();
     void zoomComesFromTheLog();
@@ -117,6 +118,16 @@ void TestCoverage::positionIsFoundBetweenSamples()
     const CameraTrack track = cameraTrackOf(vehicle, {.mount = CameraMount::StraightDown});
     QCOMPARE(track.views[2].timestampUs, 400'000);
     QVERIFY(near(track.views[2].position.northM, 4, 0.01));
+}
+
+void TestCoverage::newestPositionStaysForAMoment()
+{
+    const VehicleData vehicle = straightFlight(10);
+    const CameraSettings camera{.mount = CameraMount::StraightDown};
+    const auto view = viewAt(vehicle, camera, frameOf(vehicle), 10 * kSecondUs + 200'000);
+    QVERIFY(view);
+    QVERIFY(near(view->position.northM, 100, 0.1));
+    QVERIFY(!viewAt(vehicle, camera, frameOf(vehicle), 20 * kSecondUs));
 }
 
 void TestCoverage::gimbalYawAddsToHeading()

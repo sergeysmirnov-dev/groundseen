@@ -386,16 +386,17 @@ The program marks places in a video where there may be a person. It never says t
   edge of a square; such strips are dropped. A person cut by the edge is not a thin strip and stays.
 - **During a flight** the search takes the newest picture right from the camera, because the file has it only a second later. The
   pictures in between wait for a quiet moment or for the time after the flight.
-- **Frames on a live picture** are always a little late. If the direction of the camera is unknown, the program measures how
-  the picture moves and shifts them by as much. Only the findings of the last searched picture are shown: people walk, and an old
+- **Frames in the picture** follow the picture itself: the program measures how it moves and shifts them by as much. Telemetry
+  is late or early by a part of a second, and in a turn a frame that follows it is next to the person. It helps only where
+  there is nothing to compare, above water or snow. When the picture clearly shows another place, there is no frame.
+- **Frames on a live picture** are always a little late. Only the findings of the last searched picture are shown: people walk, and an old
   frame would be next to them. Without data from a drone the flight is as long as its video, so the search works for a
   camera alone too.
 - **Two sizes in the thorough search.** The full size finds small people and loses some large ones, which no longer look like
   a person in one square. So the thorough search looks at the same pictures in both sizes and joins what it finds. It takes
   about five times as long.
 - **A place, not a picture.** Findings are put on the ground with the camera angle, and those that a walking person can
-  connect become one hint. Two findings in one picture are always two hints. Between two searched pictures the frame on the
-  screen follows the ground, not the picture.
+  connect become one hint. Two findings in one picture are always two hints.
 - **Without telemetry** there is no ground to put a finding on. The program compares small grey copies of the searched pictures
   and learns how far the picture moved between them, so a person gets one hint while the camera follows. Turning and
   zooming are not measured: after a sharp turn the same person can get a second hint. Such hints have no coordinates.

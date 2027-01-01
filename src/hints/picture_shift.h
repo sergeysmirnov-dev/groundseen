@@ -33,4 +33,7 @@ struct PictureShift {
 // and changes of the height are not looked for: between two close pictures they are small.
 [[nodiscard]] std::optional<PictureShift> shiftBetween(const SmallPicture &before, const SmallPicture &after);
 
+// Water or even grass: nothing in it tells whether the camera has moved.
+[[nodiscard]] bool isPlain(const SmallPicture &picture);
+
 } // namespace groundseen

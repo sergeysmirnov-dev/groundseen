@@ -25,10 +25,13 @@ const Sample *freshAt(const TimeSeries<Sample> &series, std::int64_t timestampUs
     return sample && timestampUs - sample->timestampUs < kLinkTimeoutUs ? sample : nullptr;
 }
 
+// The newest message of a live flight has no next one yet.
+enum class AfterLast { Unknown, Stays };
+
 // Value between two neighbouring samples. A drone passes metres between two messages.
 template <typename Sample>
 std::optional<double> valueAt(const TimeSeries<Sample> &series, std::int64_t timestampUs,
-                              double Sample::*field)
+                              double Sample::*field, AfterLast afterLast = AfterLast::Unknown)
 {
     const Sample *before = series.latestAt(timestampUs);
     if (!before)
@@ -36,6 +39,8 @@ std::optional<double> valueAt(const TimeSeries<Sample> &series, std::int64_t tim
     if (before->timestampUs == timestampUs)
         return before->*field;
     const Sample *after = series.nextAfter(timestampUs);
+    if (!after && afterLast == AfterLast::Stays && timestampUs - before->timestampUs < kLinkTimeoutUs)
+        return before->*field;
     if (!after || after->timestampUs - before->timestampUs >= kLinkTimeoutUs)
         return std::nullopt;
     const double share = double(timestampUs - before->timestampUs)
@@ -53,23 +58,25 @@ struct GeoPlace {
     double heightAboveHomeM = 0;
 };
 
-std::optional<GeoPlace> geoPlaceAt(const VehicleData &vehicle, std::int64_t timestampUs)
+std::optional<GeoPlace> geoPlaceAt(const VehicleData &vehicle, std::int64_t timestampUs,
+                                   AfterLast afterLast = AfterLast::Unknown)
 {
     // Without a satellite fix the autopilot repeats an old position.
     const GpsSample *gps = vehicle.gps.latestAt(timestampUs);
     if (gps && !gps->hasFix)
         return std::nullopt;
-    const auto latitudeDeg = valueAt(vehicle.positions, timestampUs, &PositionSample::latitudeDeg);
-    const auto longitudeDeg = valueAt(vehicle.positions, timestampUs, &PositionSample::longitudeDeg);
-    const auto heightM = valueAt(vehicle.motion, timestampUs, &MotionSample::altitudeAboveHomeM);
+    const auto latitudeDeg = valueAt(vehicle.positions, timestampUs, &PositionSample::latitudeDeg, afterLast);
+    const auto longitudeDeg = valueAt(vehicle.positions, timestampUs, &PositionSample::longitudeDeg, afterLast);
+    const auto heightM = valueAt(vehicle.motion, timestampUs, &MotionSample::altitudeAboveHomeM, afterLast);
     if (!latitudeDeg || !longitudeDeg || !heightM)
         return std::nullopt;
     return GeoPlace{.position = {*latitudeDeg, *longitudeDeg}, .heightAboveHomeM = *heightM};
 }
 
-std::optional<Place> placeAt(const VehicleData &vehicle, const LocalFrame &frame, std::int64_t timestampUs)
+std::optional<Place> placeAt(const VehicleData &vehicle, const LocalFrame &frame, std::int64_t timestampUs,
+                             AfterLast afterLast = AfterLast::Unknown)
 {
-    const std::optional<GeoPlace> place = geoPlaceAt(vehicle, timestampUs);
+    const std::optional<GeoPlace> place = geoPlaceAt(vehicle, timestampUs, afterLast);
     if (!place)
         return std::nullopt;
     return Place{.position = frame.toGround(place->position), .heightAboveHomeM = place->heightAboveHomeM};
@@ -147,7 +154,7 @@ bool CameraSettings::isRecorded(std::int64_t timestampUs) const
 std::optional<CameraView> viewAt(const VehicleData &vehicle, const CameraSettings &settings,
                                  const LocalFrame &frame, std::int64_t timestampUs, const Ground &ground)
 {
-    const std::optional<Place> place = placeAt(vehicle, frame, timestampUs);
+    const std::optional<Place> place = placeAt(vehicle, frame, timestampUs, AfterLast::Stays);
     if (!place || !isInAir(*place, ground))
         return std::nullopt;
     const std::optional<CameraAxes> axes = axesAt(vehicle, settings.mount, timestampUs);

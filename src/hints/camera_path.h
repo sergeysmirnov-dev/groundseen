@@ -16,8 +16,13 @@ struct Look {
     double down = 0;
 };
 
-// Between two pictures that show different places. Nobody walks that far.
-inline constexpr double kOtherPlace = 100;
+// Between two pictures that could not be compared. Nobody walks that far.
+inline constexpr double kUnknownWay = 100;
+// Between two pictures that certainly show different places, like after a cut in a film.
+inline constexpr double kOtherPlace = 200;
+
+// The place of the next picture, when the one before is known.
+[[nodiscard]] Look nextLook(const Look &last, const SmallPicture &before, const SmallPicture &now, std::int64_t timeUs);
 
 // Follows a camera from picture to picture.
 class CameraPath
