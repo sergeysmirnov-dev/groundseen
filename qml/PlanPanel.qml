@@ -43,9 +43,7 @@ ScrollView {
     // Even an empty bar would take the clicks at the bottom of the panel.
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-    component PlanButton: Button {
-        focusPolicy: Qt.TabFocus
-        opacity: enabled ? 1 : 0.5
+    component PlanButton: PanelButton {
         Layout.fillWidth: true
     }
 
@@ -179,8 +177,7 @@ ScrollView {
                     RowLayout {
                         spacing: Theme.spacing / 2
 
-                        Button {
-                            focusPolicy: Qt.TabFocus
+                        PanelButton {
                             flat: true
                             text: pointRow.index + 1
                             Accessible.name: qsTr("Show point %1").arg(pointRow.index + 1)
@@ -201,9 +198,8 @@ ScrollView {
                             onValueModified: root.plan.setPointHeight(pointRow.index, value)
                             onFinished: root.editingFinished()
                         }
-                        ToolButton {
+                        PanelToolButton {
                             objectName: "removePointButton"
-                            focusPolicy: Qt.TabFocus
                             text: "✕"
                             Accessible.name: qsTr("Remove point %1").arg(pointRow.index + 1)
                             onClicked: root.plan.removePoint(pointRow.index)
@@ -297,10 +293,9 @@ ScrollView {
                 visible: !root.commands.enabled
                 text: qsTr("To send the plan, turn on the commands on the map.")
             }
-            GridLayout {
+            ColumnLayout {
                 visible: root.commands.enabled
-                columns: 2
-                uniformCellWidths: true
+                spacing: Theme.spacing / 2
 
                 PlanButton {
                     objectName: "sendRouteButton"

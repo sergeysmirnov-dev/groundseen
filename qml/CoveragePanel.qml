@@ -47,6 +47,7 @@ ScrollView {
             implicitHeight: 12
             radius: 2
             color: resultRow.swatch
+            border.color: resultRow.swatch === Theme.unwatched ? "white" : resultRow.swatch
         }
         Label {
             text: resultRow.name
@@ -89,7 +90,7 @@ ScrollView {
             PanelHeading {
                 text: qsTr("Where it looked")
             }
-            ComboBox {
+            PanelBox {
                 id: directionBox
 
                 objectName: "directionBox"
@@ -156,7 +157,7 @@ ScrollView {
                 visible: root.videoSizeUsed
                 text: qsTr("%1 x %2, from the video").arg(root.coverage.usedSize.width).arg(root.coverage.usedSize.height)
             }
-            ComboBox {
+            PanelBox {
                 id: sizeBox
 
                 visible: !root.videoSizeUsed
@@ -205,16 +206,14 @@ ScrollView {
                 text: qsTr("The ground that has to be filmed. The percentages and the gaps are counted inside it.")
             }
             RowLayout {
-                Button {
+                PanelButton {
                     objectName: "outlineButton"
-                    focusPolicy: Qt.TabFocus
                     text: root.hasSite ? qsTr("Outline again") : qsTr("Outline the area")
                     onClicked: root.outlineRequested()
                     Layout.fillWidth: true
                 }
-                Button {
+                PanelButton {
                     objectName: "clearSiteButton"
-                    focusPolicy: Qt.TabFocus
                     visible: root.hasSite
                     text: qsTr("Clear")
                     onClicked: root.coverage.notes.site = []
@@ -256,7 +255,7 @@ ScrollView {
                 visible: filmingBox.visible
                 text: qsTr("What counts as filmed")
             }
-            ComboBox {
+            PanelBox {
                 id: filmingBox
 
                 objectName: "filmingBox"
@@ -287,17 +286,17 @@ ScrollView {
             PanelNote {
                 objectName: "wholeFlightNote"
                 visible: root.coverage.videoSpans.length > 0 && root.coverage.filming === FlightNotes.WholeFlight
-                text: qsTr("The colors and the percentages count the whole flight. The striped outline on the map is "
-                           + "what the added video shows.")
+                text: qsTr("The colors and the percentages count the whole flight. The dark zone with a white outline "
+                           + "on the map is what the added video shows.")
             }
             PanelNote {
                 objectName: "onlyWatchedNote"
                 visible: root.coverage.filming === FlightNotes.OnlyWatched
-                text: qsTr("The colors show what was played on the screen, not faster than 2x. The rest inside the striped "
-                           + "outline was filmed, but nobody has looked at it.")
+                text: qsTr("The colors show what was played on the screen, not faster than 2x. The dark places inside the "
+                           + "white outline were filmed, but nobody has looked at them.")
             }
             PanelHeading {
-                visible: root.coverage.available && !root.hasSite
+                visible: (root.coverage.available || notWatchedRow.visible) && !root.hasSite
                 text: qsTr("Filmed area")
             }
             Rectangle {
@@ -333,8 +332,18 @@ ScrollView {
             ResultRow {
                 visible: root.coverage.available && root.hasSite
                 swatch: root.coverage.missedColor
-                name: qsTr("Never in the frame")
+                name: root.coverage.filming === FlightNotes.OnlyWatched ? qsTr("Not filmed or not watched")
+                                                                        : qsTr("Never in the frame")
                 areaM2: root.coverage.missedM2
+            }
+            ResultRow {
+                id: notWatchedRow
+
+                objectName: "notWatchedRow"
+                visible: root.coverage.notWatchedM2 > 0 && !root.hasSite
+                swatch: Theme.unwatched
+                name: qsTr("Filmed, but not watched")
+                areaM2: root.coverage.notWatchedM2
             }
             PanelNote {
                 visible: root.coverage.available && !root.hasSite
@@ -354,8 +363,9 @@ ScrollView {
             }
             PanelNote {
                 visible: root.coverage.available
-                text: root.onlyPhotos ? qsTr("Trees, shadows and blur are not known from telemetry.")
-                                      : qsTr("The camera is considered on for the whole flight. Trees, shadows and blur "
+                text: root.coverage.filming !== FlightNotes.WholeFlight
+                      ? qsTr("Trees, shadows and blur are not known from telemetry.")
+                      : qsTr("The camera is considered on for the whole flight. Trees, shadows and blur "
                                              + "are not known from telemetry.")
             }
         }
@@ -363,18 +373,15 @@ ScrollView {
             visible: root.hasSite
             title: qsTr("Next flight")
 
-            Button {
+            PanelButton {
                 objectName: "gapRouteButton"
-                focusPolicy: Qt.TabFocus
                 enabled: gapView.count > 0
-                opacity: enabled ? 1 : 0.5
                 text: qsTr("Film the gaps…")
                 onClicked: root.gapRouteRequested()
                 Layout.fillWidth: true
             }
-            Button {
+            PanelButton {
                 objectName: "siteRouteButton"
-                focusPolicy: Qt.TabFocus
                 visible: root.hasSite
                 text: qsTr("Route over the whole area…")
                 onClicked: root.siteRouteRequested()
@@ -468,18 +475,16 @@ ScrollView {
                             Layout.fillWidth: true
                         }
                     }
-                    ToolButton {
+                    PanelToolButton {
                         objectName: "removeFlightButton"
-                        focusPolicy: Qt.TabFocus
                         text: "✕"
                         Accessible.name: qsTr("Remove")
                         onClicked: root.coverage.removeFlight(addedRow.index)
                     }
                 }
             }
-            Button {
+            PanelButton {
                 objectName: "addFlightButton"
-                focusPolicy: Qt.TabFocus
                 text: qsTr("Add another flight…")
                 onClicked: root.addFlightRequested()
                 Layout.fillWidth: true

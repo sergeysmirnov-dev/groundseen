@@ -170,7 +170,7 @@ Rectangle {
             objectName: "tabPages"
             visible: root.open
             currentIndex: root.current
-            Layout.preferredWidth: 296
+            Layout.preferredWidth: 272
             Layout.fillWidth: false
 
             ListView {

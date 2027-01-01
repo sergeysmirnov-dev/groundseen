@@ -46,7 +46,7 @@ Popup {
     }
 
     // Zooms while it is held.
-    component ZoomButton: Button {
+    component ZoomButton: PanelButton {
         required property int direction
 
         focusPolicy: Qt.NoFocus
@@ -90,16 +90,14 @@ Popup {
         RowLayout {
             spacing: Theme.spacing / 2
 
-            Button {
+            PanelButton {
                 objectName: "cameraDownButton"
-                focusPolicy: Qt.TabFocus
                 text: qsTr("Down")
                 onClicked: root.aim(-90, 0)
                 Layout.fillWidth: true
             }
-            Button {
+            PanelButton {
                 objectName: "cameraForwardButton"
-                focusPolicy: Qt.TabFocus
                 text: qsTr("Forward")
                 onClicked: root.aim(0, 0)
                 Layout.fillWidth: true

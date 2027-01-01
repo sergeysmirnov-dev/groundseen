@@ -48,23 +48,20 @@ OverlayPane {
             font.bold: true
             Layout.rightMargin: Theme.spacing / 2
         }
-        Button {
-            focusPolicy: Qt.TabFocus
+        PanelButton {
             visible: !root.single
             text: qsTr("Undo")
             enabled: root.cornerCount > 0
             onClicked: root.undoRequested()
         }
-        Button {
+        PanelButton {
             objectName: "finishOutlineButton"
-            focusPolicy: Qt.TabFocus
             visible: !root.single
             text: qsTr("Done")
             enabled: root.complete
             onClicked: root.finishRequested()
         }
-        Button {
-            focusPolicy: Qt.TabFocus
+        PanelButton {
             text: qsTr("Cancel")
             onClicked: root.cancelRequested()
         }

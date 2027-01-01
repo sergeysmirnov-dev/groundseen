@@ -676,6 +676,9 @@ FocusScope {
                             visible: !map.outlining // in a narrow window the hint needs this place
                             text: qsTr("Map…")
                             icon.source: "icons/layers.svg"
+                            // In one column with the commands.
+                            width: commandPanel.visible ? commandPanel.buttonWidth : implicitWidth
+                            implicitHeight: 40
                             onClicked: mapPanel.visible ? mapPanel.close() : mapPanel.open()
 
                             MapOptionsPanel {
@@ -743,6 +746,7 @@ FocusScope {
                             anchors.top: mapButton.top
                             anchors.leftMargin: Theme.spacing / 2
                             visible: mapButton.visible && root.flight.live && !root.mapFollows
+                            implicitHeight: mapButton.implicitHeight
                             text: qsTr("Follow the drone")
                             icon.source: "icons/locate-fixed.svg"
                             onClicked: root.mapFollows = true

@@ -31,6 +31,7 @@ QtObject {
     // What is on a video: a white film. Colors already mean something else on the map.
     readonly property color film: "#dfe4ea"
     readonly property color filmText: "#14181d"
+    readonly property color unwatched: "#5b6168"
 
     // The same word in every language, like on other players.
     readonly property string live: "Live"
@@ -53,6 +54,7 @@ QtObject {
     }
 
     readonly property int spacing: 12
+    readonly property int controlHeight: 32
     readonly property int fontSmall: 12
     readonly property int fontNormal: 14
     readonly property int fontLarge: 18

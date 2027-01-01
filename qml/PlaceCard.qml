@@ -65,9 +65,8 @@ OverlayPane {
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
-            ToolButton {
+            PanelToolButton {
                 objectName: "closePlaceButton"
-                focusPolicy: Qt.TabFocus
                 text: "✕"
                 Accessible.name: qsTr("Close")
                 onClicked: root.coverage.clearPlace()
@@ -84,27 +83,24 @@ OverlayPane {
             Layout.fillWidth: true
         }
 
-        Button {
+        PanelButton {
             objectName: "addMarkerButton"
-            focusPolicy: Qt.TabFocus
             text: qsTr("Add a marker…")
             onClicked: root.markerRequested()
             Layout.fillWidth: true
         }
 
-        Button {
+        PanelButton {
             objectName: "flyButton"
             visible: root.canFly
-            focusPolicy: Qt.TabFocus
             text: qsTr("Fly here…")
             onClicked: root.flyRequested()
             Layout.fillWidth: true
         }
 
-        Button {
+        PanelButton {
             objectName: "watchButton"
             visible: root.canAim
-            focusPolicy: Qt.TabFocus
             text: qsTr("Keep the camera here")
             onClicked: root.watchRequested()
             Layout.fillWidth: true

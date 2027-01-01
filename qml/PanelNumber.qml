@@ -12,6 +12,7 @@ SpinBox {
     // The user has pressed Enter.
     signal finished()
 
+    implicitHeight: Theme.controlHeight
     editable: true
     Keys.onReturnPressed: root.finished()
     Keys.onEnterPressed: root.finished()

@@ -13,7 +13,7 @@ What changed for the user in each version. The latest version is at the top.
 - Manual control works with the keyboard too: W, A, S, D move, Q and E turn, C and Z change the height, the space bar
   stops the drone. Every direction is written on its stick.
 - The tabs are a column of icons at the left edge. A click on the open tab hides its page: the map and the video get larger.
-- Rare actions with a video are in the menu “More”. How much is not watched yet is always shown above the picture.
+- The panels are more compact. The actions with a video are in one row, and those that do not fit are in the menu “More”. How much is not watched yet is always shown above the picture.
 
 ### Added
 
@@ -27,7 +27,8 @@ What changed for the user in each version. The latest version is at the top.
 - The map shows the area that the videos cover, and the coverage check can count only the time that has a video. In the
   list of moments of a place those with a video are marked.
 - The program remembers which parts of a video were played. A button leads to the next part that nobody has watched, and
-  the coverage check can count only the watched ones. A video can be marked as not watched again.
+  the coverage check can count only the watched ones. Then the map darkens what was filmed but not watched. One video or
+  all of them can be marked as not watched again.
 - Click the picture to find the place on the map. A selected place is marked in the picture.
 - A flight can be opened from its video alone: with telemetry inside the video or with the `.srt` file of a DJI drone.
 - A video without any telemetry can be opened too, to look for people in it. Nothing is shown on the map then.

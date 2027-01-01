@@ -37,9 +37,7 @@ ScrollView {
     contentWidth: availableWidth
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-    component DrawButton: Button {
-        focusPolicy: Qt.TabFocus
-        opacity: enabled ? 1 : 0.5
+    component DrawButton: PanelButton {
         Layout.fillWidth: true
     }
 
@@ -99,11 +97,10 @@ ScrollView {
                     Layout.fillWidth: true
                 }
             }
-            ToolButton {
+            PanelToolButton {
                 id: actionsButton
 
                 objectName: "actionsButton"
-                focusPolicy: Qt.TabFocus
                 text: "⋮"
                 Accessible.name: qsTr("More")
                 onClicked: objectRow.actions.popup(actionsButton, 0, height)

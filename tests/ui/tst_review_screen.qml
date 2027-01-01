@@ -272,7 +272,7 @@ Item {
             const width = map.width
             clickItem("eventsTab")
             verify(!list.visible)
-            tryVerify(() => map.width > width + 290)
+            tryVerify(() => map.width > width + 266)
             clickItem("objectsTab")
             verify(findChild(screen, "drawMarkerButton").visible)
             clickItem("eventsTab")
@@ -373,7 +373,7 @@ Item {
             wait(0)
             compare(view.map.zoomLevel, 19)
             clickItem("videoButton")
-            chooseMore("removeVideoItem")
+            choose("removeVideo")
         }
 
         function checkTrackFits(view: Item) {
@@ -465,7 +465,13 @@ Item {
         }
 
         // Chooses from the menu under the video.
-        function chooseMore(name: string) {
+        // The button of an action, or its place in the menu when the row is too narrow.
+        function choose(action: string) {
+            if (findChild(screen, action + "Button").visible) {
+                clickItem(action + "Button")
+                return
+            }
+            const name = action + "Item"
             clickItem("moreButton")
             const overlay = screen.Overlay.overlay
             tryVerify(() => findChild(overlay, name)?.width > 0)
@@ -893,6 +899,7 @@ Item {
             liveLink.start()
             drone.stand(liveLink.port)
             tryVerify(() => findChild(screen, "enableCommandsButton").visible)
+            const column = findChild(screen, "enableCommandsButton").width
             clickItem("enableCommandsButton")
             confirm("acceptCommandsButton")
             tryVerify(() => findChild(screen, "takeOffButton").enabled)
@@ -934,6 +941,11 @@ Item {
             clickItem("flyRouteButton")
             confirm("confirmPlanButton")
             tryVerify(() => drone.wasTold(missionStart))
+
+            // The column keeps its width, whatever is in it.
+            verify(findChild(screen, "commandStatus").visible)
+            for (const name of ["mapButton", "takeOffButton", "flyRouteButton", "stopButton", "cameraButton"])
+                compare(findChild(screen, name).width, column, name)
 
             // The buttons fit into a low window, in two columns.
             tryVerify(() => findChild(overlay, "confirmPlanButton") === null)
@@ -1147,7 +1159,7 @@ Item {
             const sign = findChild(panel, "liveSign")
             tryVerify(() => sign.visible)
             compare(panel.video.alignment, FlightVideo.FromArrival)
-            verify(!findChild(panel, "removeVideoItem").enabled)
+            verify(!findChild(panel, "removeVideoButton").enabled)
             verify(findChild(screen, "videoButton").visible)
             tryVerify(() => panel.player.pictureTimeS > 2)
 
@@ -1185,7 +1197,7 @@ Item {
             screen.cameraAddress = ""
             replay.seek(panel.video.startS + 1)
             tryVerify(() => panel.showsPicture && panel.player.pictureTimeS > 0.9)
-            chooseMore("removeVideoItem")
+            choose("removeVideo")
         }
 
         function test_buttonsFitIntoANarrowWindow() {
@@ -1198,10 +1210,37 @@ Item {
                 waitForRendering(screen)
                 verify(button.mapToItem(screen, button.width, 0).x <= 960)
                 verify(panel.mapToItem(screen, panel.width, 0).x <= 960)
-                chooseMore("removeVideoItem")
+                choose("removeVideo")
             }
             speech.code = "en"
             screen.anchors.fill = screen.parent
+        }
+
+        function test_actionsThatDoNotFitAreInTheMenu() {
+            const panel = addVideo()
+            const names = ["savePicture", "people", "address", "addVideo", "saveSeries", "forgetWatched", "removeVideo"]
+            const buttons = () => names.filter(name => findChild(panel, name + "Button").visible)
+            const more = findChild(panel, "moreButton")
+            const offered = names.filter(name => name !== "address" && (name !== "people" || panel.search.available))
+            let before = -1
+            for (const width of [280, 420, 620, 1600]) {
+                screen.anchors.fill = undefined
+                screen.width = width + 700
+                panel.SplitView.preferredWidth = width
+                waitForRendering(screen)
+                const shown = buttons()
+                verify(shown.length > before, width + ": " + shown)
+                before = shown.length
+                compare(shown, offered.slice(0, shown.length))
+                compare(more.visible, shown.length < offered.length)
+                const last = more.visible ? more : findChild(panel, shown[shown.length - 1] + "Button")
+                verify(last.mapToItem(panel, last.width, 0).x <= panel.width)
+            }
+            compare(before, offered.length)
+            screen.anchors.fill = screen.parent
+            panel.SplitView.preferredWidth = 500
+            waitForRendering(screen)
+            choose("removeVideo")
         }
 
         function test_videoNextToTheMap() {
@@ -1230,7 +1269,7 @@ Item {
             clickItem("videoButton")
             verify(panel.visible)
 
-            chooseMore("removeVideoItem")
+            choose("removeVideo")
             verify(!panel.visible)
             compare(button.text, "Add video…")
             compare(replay.positionS, 304)
@@ -1248,7 +1287,7 @@ Item {
             verify(note.x >= 0 && note.x + note.width <= note.parent.width)
             verify(note.contentItem.width <= note.availableWidth && note.contentItem.lineCount > 1)
             verify(!findChild(panel, "alignmentNote").visible)
-            verify(!findChild(panel, "saveSeriesItem").enabled)
+            verify(!findChild(panel, "saveSeriesButton").enabled)
             replay.seek(1)
             tryVerify(() => Math.abs(panel.player.pictureTimeS - 1) < 0.05)
 
@@ -1344,7 +1383,7 @@ Item {
             compare(panel.video.spans.length, 2)
             replay.seek(302)
             compare(box.currentText, "survey_300.ts")
-            chooseMore("removeVideoItem")
+            choose("removeVideo")
             verify(panel.visible)
             verify(!box.visible)
             compare(findChild(panel, "videoName").text, "survey_500.ts")
@@ -1377,7 +1416,7 @@ Item {
             tryCompare(coverageCheck, "busy", false)
             verify(filmedM2() < wholeM2 / 10)
 
-            chooseMore("removeVideoItem")
+            choose("removeVideo")
             verify(!box.visible)
             tryCompare(coverageCheck, "busy", false)
             fuzzyCompare(filmedM2(), wholeM2, 1)
@@ -1414,6 +1453,8 @@ Item {
             flightNotes.filming = FlightNotes.OnlyWatched
             verify(findChild(screen, "onlyWatchedNote").visible)
             tryVerify(() => !coverageCheck.busy && coverageCheck.detailedM2 + coverageCheck.coarseM2 > 0)
+            verify(coverageCheck.notWatchedM2 > 0)
+            verify(findChild(screen, "notWatchedRow").visible)
 
             const watchedUntilS = panel.watched.spans[0].endS
             replay.seek(panel.video.startS + 1)
@@ -1422,7 +1463,7 @@ Item {
             flightNotes.filming = FlightNotes.NotChosen
 
             // Everything can be watched once more.
-            chooseMore("forgetWatchedItem")
+            choose("forgetWatched")
             const overlay = screen.Overlay.overlay
             tryVerify(() => findChild(overlay, "confirmForgetButton") !== null)
             const confirm = findChild(overlay, "confirmForgetButton")
@@ -1431,12 +1472,16 @@ Item {
             mouseClick(confirm)
             compare(panel.watched.spans.length, 0)
             compare(button.text, "Not watched: 100%")
-            verify(!findChild(panel, "forgetWatchedItem").enabled)
+            verify(!panel.watched.any)
+            verify(!findChild(panel, "forgetWatchedButton").enabled)
 
             // At the end the button stays and says so.
             drone.watchAll(panel.video)
             compare(button.text, "All watched")
             verify(button.visible && !button.enabled)
+            verify(panel.watched.any)
+            panel.watched.clearAll()
+            verify(!panel.watched.any)
         }
 
         function test_videoIsMovedByHand() {
@@ -1460,7 +1505,7 @@ Item {
             const panel = findChild(screen, "videoPanel")
             verify(panel.visible)
             tryVerify(() => panel.player.loaded)
-            verify(!findChild(panel, "removeVideoItem").enabled)
+            verify(!findChild(panel, "removeVideoButton").enabled)
             tryVerify(() => panel.player.pictureSize.width > 0)
             openCoverageTab()
             unfold("cameraGroup")

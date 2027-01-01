@@ -37,6 +37,13 @@
     </message>
 </context>
 <context>
+    <name>ActionRow</name>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+</context>
+<context>
     <name>AlertStrip</name>
     <message>
         <source>Close all</source>
@@ -330,10 +337,6 @@
         <translation>Убрать</translation>
     </message>
     <message>
-        <source>The colors show what was played on the screen, not faster than 2x. The rest inside the striped outline was filmed, but nobody has looked at it.</source>
-        <translation>Цветом показано то, что проигрывалось на экране не быстрее 2x. Остальное внутри полосатого контура снято, но его никто не смотрел.</translation>
-    </message>
-    <message>
         <source>Reading the log…</source>
         <translation>Чтение записи…</translation>
     </message>
@@ -370,6 +373,14 @@
         <translation>Снятая область</translation>
     </message>
     <message>
+        <source>The colors and the percentages count the whole flight. The dark zone with a white outline on the map is what the added video shows.</source>
+        <translation>Цвет и проценты считаются по всему полёту. Тёмная зона с белым контуром на карте показывает, что попало на добавленное видео.</translation>
+    </message>
+    <message>
+        <source>The colors show what was played on the screen, not faster than 2x. The dark places inside the white outline were filmed, but nobody has looked at them.</source>
+        <translation>Цветом показано то, что проигрывалось на экране не быстрее 2x. Тёмные места внутри белого контура сняты, но их никто не смотрел.</translation>
+    </message>
+    <message>
         <source>Filmed with this detail</source>
         <translation>Снято с этой подробностью</translation>
     </message>
@@ -378,8 +389,16 @@
         <translation>Снято хуже</translation>
     </message>
     <message>
+        <source>Not filmed or not watched</source>
+        <translation>Не снято или не просмотрено</translation>
+    </message>
+    <message>
         <source>Never in the frame</source>
         <translation>Не попало в кадр</translation>
+    </message>
+    <message>
+        <source>Filmed, but not watched</source>
+        <translation>Снято, но не просмотрено</translation>
     </message>
     <message>
         <source>Film the gaps…</source>
@@ -448,10 +467,6 @@
     <message>
         <source>Only the video that was watched</source>
         <translation>Только просмотренное видео</translation>
-    </message>
-    <message>
-        <source>The colors and the percentages count the whole flight. The striped outline on the map is what the added video shows.</source>
-        <translation>Цвета и проценты считаются по всему полёту. Полосатый контур на карте показывает, что снято на добавленное видео.</translation>
     </message>
     <message>
         <source>Outline the survey area to see what was missed.</source>
@@ -934,6 +949,10 @@
     <message>
         <source>Never in the frame</source>
         <translation>Не попало в кадр</translation>
+    </message>
+    <message>
+        <source>Not filmed or not watched</source>
+        <translation>Не снято или не просмотрено</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -2879,10 +2898,6 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Сохранить кадр…</translation>
     </message>
     <message>
-        <source>More</source>
-        <translation>Ещё</translation>
-    </message>
-    <message>
         <source>Pictures for a map…</source>
         <translation>Кадры для карты…</translation>
     </message>
@@ -2903,12 +2918,24 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Сбросить просмотренное</translation>
     </message>
     <message>
+        <source>The videos will count as not watched. The files themselves stay as they are.</source>
+        <translation>Видео будут считаться непросмотренными. Сами файлы не изменятся.</translation>
+    </message>
+    <message>
         <source>The whole video “%1” will count as not watched. The video itself stays as it is.</source>
         <translation>Всё видео «%1» снова будет считаться непросмотренным. Само видео не изменится.</translation>
     </message>
     <message>
         <source>Forget</source>
         <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Forget this video</source>
+        <translation>Сбросить это видео</translation>
+    </message>
+    <message>
+        <source>Forget all videos</source>
+        <translation>Сбросить все видео</translation>
     </message>
     <message>
         <source>Cancel</source>

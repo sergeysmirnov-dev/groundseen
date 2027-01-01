@@ -102,7 +102,7 @@ Popup {
             text: qsTr("Track color")
             Layout.topMargin: Theme.spacing / 2
         }
-        ComboBox {
+        PanelBox {
             objectName: "trackColorBox"
             textRole: "text"
             valueRole: "value"
@@ -127,13 +127,11 @@ Popup {
                 text: qsTr("Background")
                 Layout.fillWidth: true
             }
-            Button {
+            PanelButton {
                 objectName: "resetBackgroundButton"
-                focusPolicy: Qt.TabFocus
                 text: qsTr("Reset")
                 enabled: root.options.brightness !== 0 || root.options.contrast !== 0
                     || root.options.saturation !== 0
-                opacity: enabled ? 1 : 0.5
                 padding: 4
                 onClicked: {
                     root.options.brightness = 0
@@ -170,16 +168,14 @@ Popup {
                 onMoved: root.options.saturation = value
             }
         }
-        Button {
+        PanelButton {
             objectName: "serverButton"
-            focusPolicy: Qt.TabFocus
             text: qsTr("Map server…")
             onClicked: root.serverRequested()
             Layout.fillWidth: true
         }
-        Button {
+        PanelButton {
             objectName: "elevationButton"
-            focusPolicy: Qt.TabFocus
             text: qsTr("Ground heights…")
             onClicked: root.elevationRequested()
             Layout.fillWidth: true

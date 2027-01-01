@@ -14,6 +14,7 @@ qt_add_qml_module(groundseen_ui
     OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml_modules/GroundSeen
     QML_FILES
         AboutDialog.qml
+        ActionRow.qml
         AlertStrip.qml
         CameraPopup.qml
         CommandPanel.qml
@@ -37,16 +38,20 @@ qt_add_qml_module(groundseen_ui
         ObjectsPanel.qml
         OutlineBar.qml
         OverlayPane.qml
+        PanelBox.qml
+        PanelButton.qml
         PanelGroup.qml
         PanelHeading.qml
         PanelNote.qml
         PanelNumber.qml
+        PanelToolButton.qml
         PicturesDialog.qml
         PlaceCard.qml
         PlanDialog.qml
         PlanPanel.qml
         ReadoutBar.qml
         ReviewScreen.qml
+        RowAction.qml
         SidePanel.qml
         SiteRouteDialog.qml
         SteeringPanel.qml

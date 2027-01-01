@@ -5,8 +5,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 
 // The icon gets the color of the text.
-Button {
-    focusPolicy: Qt.TabFocus
+PanelButton {
     icon.width: 18
     icon.height: 18
 }

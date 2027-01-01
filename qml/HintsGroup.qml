@@ -24,7 +24,7 @@ PanelGroup {
     foldable: true
     summary: search.uncheckedCount > 0 ? qsTr("Not checked yet: %1").arg(search.uncheckedCount) : ""
 
-    component VerdictButton: Button {
+    component VerdictButton: PanelButton {
         id: verdictButton
 
         required property int verdict
@@ -33,7 +33,6 @@ PanelGroup {
         implicitWidth: implicitContentWidth + leftPadding + rightPadding
         implicitHeight: 28
         padding: 7
-        focusPolicy: Qt.TabFocus
         font.pixelSize: Theme.fontSmall
     }
 
@@ -46,10 +45,9 @@ PanelGroup {
         text: qsTr("The search needs a model: RF-DETR Nano as an ONNX file. It works on this computer, "
                    + "the pictures are not sent anywhere.")
     }
-    Button {
+    PanelButton {
         objectName: "chooseModelButton"
         visible: !root.search.modelFound
-        focusPolicy: Qt.TabFocus
         text: qsTr("Choose the model file…")
         onClicked: root.modelRequested()
     }
@@ -57,10 +55,9 @@ PanelGroup {
         visible: root.search.modelFound
         spacing: Theme.spacing
 
-        Button {
+        PanelButton {
             objectName: "searchPeopleButton"
             visible: root.search.running || root.search.progress < 1 || root.search.behindS >= 0
-            focusPolicy: Qt.TabFocus
             text: root.search.running ? qsTr("Stop") : root.search.progress > 0 ? qsTr("Go on") : qsTr("Search")
             onClicked: root.search.running ? root.search.stop() : root.search.start()
         }

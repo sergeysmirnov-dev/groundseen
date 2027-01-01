@@ -15,7 +15,7 @@ Rectangle {
     required property FlightReplay flight
 
     color: Theme.panel
-    implicitHeight: 60
+    implicitHeight: 52
 
     function known(value: real, text: string): string {
         return isNaN(value) ? "–" : text
@@ -51,11 +51,14 @@ Rectangle {
     }
 
     RowLayout {
-        anchors.fill: parent
+        // On a wide screen the values stay together.
+        width: Math.min(parent.width - 2 * Theme.spacing, 160 * visibleChildren.length)
         // Keeps the values in place while the numbers change.
         uniformCellSizes: true
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
         anchors.leftMargin: Theme.spacing
-        anchors.rightMargin: Theme.spacing
 
         Readout {
             name: qsTr("Altitude")

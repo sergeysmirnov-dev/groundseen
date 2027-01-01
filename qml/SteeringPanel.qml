@@ -96,12 +96,10 @@ OverlayPane {
                 text: qsTr("Stop (space)")
                 icon.source: "icons/circle-stop.svg"
                 enabled: root.commands.canStop
-                opacity: enabled ? 1 : 0.5
                 onClicked: root.commands.stop()
             }
-            ToolButton {
+            PanelToolButton {
                 objectName: "closeSteeringButton"
-                focusPolicy: Qt.TabFocus
                 text: "✕"
                 Accessible.name: qsTr("Close")
                 onClicked: root.closeRequested()
@@ -162,13 +160,12 @@ OverlayPane {
                 onAlongChanged: root.steer()
             }
         }
-        Button {
+        PanelButton {
             id: takeControlButton
 
             objectName: "takeControlButton"
             // In the place of the slider: the panel keeps its height.
             visible: root.commands.canFly && !root.commands.canSteer
-            focusPolicy: Qt.TabFocus
             text: qsTr("Take control")
             onClicked: root.commands.takeControl()
             Layout.fillWidth: true

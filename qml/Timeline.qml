@@ -131,7 +131,7 @@ Rectangle {
                     enabled: root.flight.loaded
                     onClicked: root.flight.togglePlaying()
                 }
-                ComboBox {
+                PanelBox {
                     objectName: "speedBox"
                     model: [1, 2, 5, 10, 20]
                     displayText: currentValue + "x"

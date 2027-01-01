@@ -72,17 +72,15 @@ Rectangle {
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
-                Button {
+                PanelButton {
                     objectName: "closeAlertsButton"
                     visible: row.index === 0 && list.count > 1
-                    focusPolicy: Qt.TabFocus
                     text: qsTr("Close all")
                     onClicked: root.alerts.closeAll()
                     Layout.preferredHeight: 30
                 }
-                Button {
+                PanelButton {
                     objectName: "closeAlertButton"
-                    focusPolicy: Qt.TabFocus
                     text: qsTr("Close")
                     onClicked: root.alerts.close(row.index)
                     Layout.preferredHeight: 30

@@ -39,7 +39,7 @@ Rectangle {
     }
 
     color: Theme.panel
-    implicitHeight: 52
+    implicitHeight: 44
 
     RowLayout {
         anchors.fill: parent
@@ -97,7 +97,6 @@ Rectangle {
             text: qsTr("Open log…")
             icon.source: "icons/folder-open.svg"
             enabled: !root.link.active
-            opacity: enabled ? 1 : 0.5
             onClicked: root.openRequested()
         }
         IconButton {
@@ -118,7 +117,6 @@ Rectangle {
             text: qsTr("PDF report…")
             icon.source: "icons/file-text.svg"
             enabled: root.flight.loaded && !root.flight.onlyVideo
-            opacity: enabled ? 1 : 0.5
             onClicked: root.reportRequested()
         }
         IconButton {
