@@ -36,6 +36,7 @@ qt_add_qml_module(groundseen_ui
         NameDialog.qml
         ObjectsPanel.qml
         OutlineBar.qml
+        OverlayPane.qml
         PanelGroup.qml
         PanelHeading.qml
         PanelNote.qml

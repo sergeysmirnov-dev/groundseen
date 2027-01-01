@@ -9,7 +9,7 @@ import QtQuick.Layouts
 import GroundSeen.Models
 
 // How well a place on the map was filmed, and all the moments when it was in the frame.
-Pane {
+OverlayPane {
     id: root
 
     required property CoverageCheck coverage

@@ -10,9 +10,12 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QKeyEvent>
 #include <QObject>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtQuickTest>
@@ -114,6 +117,19 @@ public slots:
         m_hovering->heightM = 30;
         m_hovering->mode = COPTER_MODE_AUTO;
         m_hovering->obeysModes = true;
+    }
+
+    // The key next to Tab and Q with the Russian alphabet turned on.
+    void pressCyrillicW(QQuickItem *item, bool pressed)
+    {
+#ifdef Q_OS_WIN
+        constexpr quint32 scanCode = 17;
+#else
+        constexpr quint32 scanCode = 25;
+#endif
+        QKeyEvent event(pressed ? QEvent::KeyPress : QEvent::KeyRelease, 0x426, Qt::NoModifier, scanCode, 0, 0,
+                        QStringLiteral("ц"));
+        QCoreApplication::sendEvent(item->window(), &event);
     }
 
     // Films for eight seconds. The address is empty when it cannot.

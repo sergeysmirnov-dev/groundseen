@@ -359,6 +359,8 @@ The drone has to stop when anything goes wrong:
   seconds. They are sent from the thread of the screen on purpose: if the screen freezes, the drone hears nothing more.
 - A stick ends its work when it is released, when the window loses the focus and when the panel closes. Then the
   program sends zero speeds several times, because one packet may be lost.
+- The keys let go also when a field or a dialog takes the keyboard: the release of a key would not be heard any more.
+  The letter on the key counts, and with another alphabet the key in the same place.
 - The sticks work only in the Guided mode. If the drone is in another mode, the user takes it over with a separate
   button. When the pilot changes the mode with the remote control, the sticks let go and have to be pressed again.
 - Any other command ends the steering without a zero speed, which would cancel the new command.

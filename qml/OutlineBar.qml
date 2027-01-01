@@ -6,7 +6,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 // Shown above the map while the user draws an area or a line.
-Pane {
+OverlayPane {
     id: root
 
     objectName: "outlineBar"

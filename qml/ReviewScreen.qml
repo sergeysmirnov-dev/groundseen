@@ -40,13 +40,20 @@ FocusScope {
     }
 
     // Buttons take focus only with Tab, so after a click these keys still control playback.
-    Keys.onSpacePressed: flight.togglePlaying()
+    Keys.onSpacePressed: event => {
+        if (!steeringPanel.visible)
+            flight.togglePlaying()
+        else if (!event.isAutoRepeat)
+            droneCommands.stop()
+    }
     Keys.onLeftPressed: flight.seek(flight.positionS - 5)
     Keys.onRightPressed: flight.seek(flight.positionS + 5)
 
+    Keys.onReleased: event => { event.accepted = steeringPanel.takeKey(event, false) }
     // While the site is being outlined, these keys edit the outline.
     Keys.onPressed: event => {
-        if (!map.outlining)
+        event.accepted = steeringPanel.takeKey(event, true)
+        if (event.accepted || !map.outlining)
             return
         event.accepted = true
         switch (event.key) {
@@ -689,6 +696,8 @@ FocusScope {
                         }
 
                         CommandPanel {
+                            id: commandPanel
+
                             anchors.left: mapButton.left
                             anchors.top: mapButton.bottom
                             anchors.topMargin: Theme.spacing / 2
@@ -697,7 +706,10 @@ FocusScope {
                             onEnableRequested: enableDialog.open()
                             onTakeOffRequested: flyDialog.takeOff()
                             onCameraClosed: root.takeFocus()
-                            onSteeringRequested: steeringPanel.open = !steeringPanel.open
+                            onSteeringRequested: {
+                                steeringPanel.open = !steeringPanel.open
+                                root.takeFocus()
+                            }
                         }
                         SteeringPanel {
                             id: steeringPanel
@@ -705,12 +717,17 @@ FocusScope {
                             property bool open: false
 
                             objectName: "steeringPanel"
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            // In the middle, but not over the commands when there is room.
+                            x: Math.max(0, Math.min(parent.width - width - Theme.spacing,
+                                                    Math.max((parent.width - width) / 2,
+                                                             commandPanel.x + commandPanel.width + Theme.spacing)))
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.spacing * 2
                             z: 1
+                            small: map.height < 370
                             visible: open && droneCommands.enabled
                             commands: droneCommands
+                            keysReady: focusHolder.activeFocus
                             onCloseRequested: {
                                 open = false
                                 root.takeFocus()

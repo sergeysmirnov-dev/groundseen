@@ -889,14 +889,25 @@ Item {
             compare(drone.speedCount(), 0)
 
             const middle = stick.width / 2
+            const map = findChild(screen, "flightMap").map
+            const center = copyOf(map.center)
+            const zoomLevel = map.zoomLevel
             mousePress(stick, middle + 30, middle)
             tryVerify(() => drone.speedCount() > 1)
             compare(drone.lastSpeeds().right, 0) // only the movement counts
             mouseMove(stick, middle + 30, middle - stick.height, -1, Qt.LeftButton)
             tryVerify(() => drone.lastSpeeds().forward > 2.9)
-            verify(!findChild(screen, "followButton").visible) // the map below stays
+            compare(map.center, center) // the map below stays
             mouseRelease(stick, middle + 30, middle - stick.height)
             tryVerify(() => drone.lastSpeeds().forward === 0)
+            mousePress(panel, 4, 4)
+            mouseMove(panel, 44, 44, -1, Qt.LeftButton)
+            mouseMove(panel, 84, 84, -1, Qt.LeftButton)
+            compare(map.center, center)
+            mouseRelease(panel, 84, 84)
+            mouseWheel(stick, middle, middle, 0, 120)
+            compare(map.zoomLevel, zoomLevel)
+            verify(!findChild(screen, "followButton").visible)
 
             // A window without focus must not fly the drone.
             const height = findChild(screen, "heightStick")
@@ -913,6 +924,42 @@ Item {
             mouseMove(height, middle, middle - 40, -1, Qt.LeftButton)
             verify(!height.held)
             mouseRelease(height, middle, middle)
+
+            // The keyboard. Two keys at once are not faster than one.
+            mouseClick(screen, 2, 2)
+            tryVerify(() => panel.keysReady)
+            keyPress(Qt.Key_W)
+            keyPress(Qt.Key_D)
+            tryVerify(() => Math.abs(drone.lastSpeeds().forward - drone.lastSpeeds().right) < 0.01
+                            && Math.abs(Math.hypot(drone.lastSpeeds().forward, drone.lastSpeeds().right) - 3) < 0.2)
+            keyRelease(Qt.Key_D)
+            tryVerify(() => drone.lastSpeeds().right === 0 && drone.lastSpeeds().forward > 2.9)
+            keyRelease(Qt.Key_W)
+            tryVerify(() => drone.lastSpeeds().forward === 0)
+            drone.pressCyrillicW(screen, true)
+            tryVerify(() => drone.lastSpeeds().forward > 2.9)
+            drone.pressCyrillicW(screen, false)
+            tryVerify(() => drone.lastSpeeds().forward === 0)
+            keyPress(Qt.Key_C)
+            tryVerify(() => drone.lastSpeeds().up > 1.9)
+            openMenuItem("aboutItem") // a dialog takes the keys
+            tryVerify(() => drone.lastSpeeds().up === 0)
+            verify(!height.held)
+            keyRelease(Qt.Key_C)
+            keyClick(Qt.Key_Escape)
+
+            // In a low window the button that stops the drone is still there.
+            screen.anchors.bottomMargin = screen.height - 600
+            tryVerify(() => panel.small && panel.y >= 0)
+            screen.anchors.bottomMargin = 0
+            tryVerify(() => !panel.small)
+
+            // The space bar stops the drone and does not touch the playback.
+            tryVerify(() => panel.keysReady)
+            const following = replay.following
+            keyClick(Qt.Key_Space)
+            tryVerify(() => !stick.enabled)
+            compare(replay.following, following)
 
             clickItem("closeSteeringButton")
             verify(!panel.visible)

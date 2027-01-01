@@ -42,9 +42,9 @@ It plays the video of a flight next to the map, plans the next flight and compar
   Tried with an RTSP server on one computer, not with a real camera yet.
 - **Warnings** of a live flight stay on the screen until you close them.
 - **Simple commands** for copters with ArduPilot: take off, fly to a place, stop, return, turn the camera. They are off
-  by default and show the answer of the autopilot. Tried only with a simple simulator so far.
-- **Manual control** with two sticks on the screen, for a mouse or a touch screen. The drone stops when you release
-  them.
+  by default and show the answer of the autopilot. Tried with the simulator of ArduPilot, not with a real aircraft.
+- **Manual control** with the keyboard (W, A, S, D, Q, E, C, Z) or two sticks on the screen, for a mouse or a touch
+  screen. The drone stops when you let go.
 - **Route and fence.** Draw them on the map, send them to the copter and start the flight. A site needs no drawing point
   by point: the program covers it with strips for your camera and tells the detail you will get. If a flight left gaps,
   another button makes a short route only over them.

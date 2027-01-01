@@ -2465,16 +2465,20 @@ Lower: fewer people are missed, more hints are wrong.</source>
 <context>
     <name>SteeringPanel</name>
     <message>
-        <source>Up</source>
-        <translation>Вверх</translation>
+        <source>Manual control</source>
+        <translation>Ручное управление</translation>
     </message>
     <message>
-        <source>Turn · Down · Turn</source>
-        <translation>Поворот · Вниз · Поворот</translation>
+        <source>Stop (space)</source>
+        <translation>Стоп (пробел)</translation>
     </message>
     <message>
-        <source>Drag a stick. Release it and the drone stops.</source>
-        <translation>Потяните рычаг. Отпустите, и дрон остановится.</translation>
+        <source>Hold the keys or drag a stick. Let go and the drone stops.</source>
+        <translation>Держите клавиши или тяните рычаг. Отпустите, и дрон остановится.</translation>
+    </message>
+    <message>
+        <source>Drag a stick. To use the keys, click the map first.</source>
+        <translation>Тяните рычаг. Чтобы управлять клавишами, сначала щёлкните по карте.</translation>
     </message>
     <message>
         <source>The drone is busy with another mode. It will leave it and hover.</source>
@@ -2489,20 +2493,52 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Взять управление</translation>
     </message>
     <message>
+        <source>Height and turn</source>
+        <translation>Высота и поворот</translation>
+    </message>
+    <message>
+        <source>Movement</source>
+        <translation>Движение</translation>
+    </message>
+    <message>
+        <source>up</source>
+        <translation>выше</translation>
+    </message>
+    <message>
+        <source>down</source>
+        <translation>ниже</translation>
+    </message>
+    <message>
+        <source>turn left</source>
+        <translation>налево</translation>
+    </message>
+    <message>
+        <source>turn right</source>
+        <translation>направо</translation>
+    </message>
+    <message>
+        <source>forward</source>
+        <translation>вперёд</translation>
+    </message>
+    <message>
+        <source>back</source>
+        <translation>назад</translation>
+    </message>
+    <message>
+        <source>left</source>
+        <translation>влево</translation>
+    </message>
+    <message>
+        <source>right</source>
+        <translation>вправо</translation>
+    </message>
+    <message>
         <source>Speed up to %1 m/s</source>
         <translation>Скорость до %1 м/с</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>Закрыть</translation>
-    </message>
-    <message>
-        <source>Forward</source>
-        <translation>Вперёд</translation>
-    </message>
-    <message>
-        <source>Left · Back · Right</source>
-        <translation>Влево · Назад · Вправо</translation>
     </message>
 </context>
 <context>
