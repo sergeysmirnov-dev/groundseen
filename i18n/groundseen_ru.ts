@@ -78,6 +78,10 @@
         <translation>Зум</translation>
     </message>
     <message>
+        <source>Zoom %1%</source>
+        <translation>Зум %1%</translation>
+    </message>
+    <message>
         <source>− Zoom out</source>
         <translation>− Отдалить</translation>
     </message>
@@ -221,6 +225,10 @@
     <message>
         <source>The recording has no heading, the direction of flight is used instead.</source>
         <translation>Курса в записи нет, вместо него взято направление полёта.</translation>
+    </message>
+    <message>
+        <source>The camera was zoomed, but its view angle after that is not known: the filmed area may be wrong.</source>
+        <translation>Камера меняла зум, но угол обзора после этого неизвестен: снятая область может быть неверной.</translation>
     </message>
     <message>
         <source>Photos without a camera angle, not counted: %1.</source>
@@ -2341,8 +2349,8 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Ошибка GPS, оценка приёмника</translation>
     </message>
     <message>
-        <source>The camera does not report its zoom: the area in the frame may be wrong</source>
-        <translation>Камера не сообщает о зуме: область в кадре может быть неверной</translation>
+        <source>The camera was zoomed and its view angle is not known: the filmed area may be wrong</source>
+        <translation>Камера меняла зум, угол обзора неизвестен: снятая область может быть неверной</translation>
     </message>
     <message>
         <source>Ground heights are usually exact to several metres</source>
@@ -2629,7 +2637,7 @@ Lower: fewer people are missed, more hints are wrong.</source>
     </message>
     <message>
         <source>Back to live</source>
-        <translation>К Live</translation>
+        <translation>К текущему</translation>
     </message>
     <message>
         <source>Fewer charts</source>

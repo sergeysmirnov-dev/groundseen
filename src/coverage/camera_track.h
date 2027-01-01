@@ -43,6 +43,10 @@ struct CameraTrack {
     double withoutAngleS = 0;
 };
 
+// The camera was zoomed, but the log has no view angle that follows it. What it filmed is then
+// calculated with a wrong angle.
+[[nodiscard]] bool isZoomNotReported(const VehicleData &vehicle);
+
 // The local frame of a flight begins at its first position.
 [[nodiscard]] LocalFrame frameOf(const VehicleData &vehicle);
 

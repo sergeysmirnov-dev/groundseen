@@ -107,8 +107,9 @@ Popup {
         }
         Label {
             objectName: "zoomText"
-            text: root.commands.viewAngleDeg > 0 ? qsTr("Zoom, the camera sees %1°").arg(root.commands.viewAngleDeg)
-                                                 : qsTr("Zoom")
+            text: root.commands.viewAngleDeg > 0 && !root.commands.zoomNotReported
+                  ? qsTr("Zoom, the camera sees %1°").arg(root.commands.viewAngleDeg)
+                  : root.commands.zoomPercent >= 0 ? qsTr("Zoom %1%").arg(root.commands.zoomPercent) : qsTr("Zoom")
         }
         RowLayout {
             spacing: Theme.spacing / 2

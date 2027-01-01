@@ -366,6 +366,11 @@ int CoverageCheck::photosWithoutAngle() const
                                  [](const CameraTrack &track) { return track.photosWithoutAngle; });
 }
 
+bool CoverageCheck::isZoomNotReported() const
+{
+    return vehicle() && groundseen::isZoomNotReported(*vehicle());
+}
+
 QString CoverageCheck::cameraText() const
 {
     QString direction;
@@ -403,6 +408,8 @@ QString CoverageCheck::cameraText() const
     }
     if (isHeadingCourse())
         text += tr("The recording has no heading, the direction of flight is used instead.");
+    if (isZoomNotReported())
+        text += tr("The camera was zoomed, but its view angle after that is not known: the filmed area may be wrong.");
     if (photosWithoutAngle() > 0)
         text += tr("Photos without a camera angle, not counted: %1.").arg(photosWithoutAngle());
     QStringList added;

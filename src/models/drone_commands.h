@@ -11,8 +11,6 @@
 #include <QPointer>
 #include <QtQml/qqmlregistration.h>
 
-#include <optional>
-
 // Simple commands for a live drone. Off until the user has read the warning, and off again
 // after every connection. Only copters with ArduPilot are supported.
 class DroneCommands : public QObject
@@ -40,6 +38,8 @@ class DroneCommands : public QObject
     Q_PROPERTY(int cameraYawDeg READ cameraYawDeg NOTIFY changed)
     // How wide the camera sees, 0 when it does not say.
     Q_PROPERTY(int viewAngleDeg READ viewAngleDeg NOTIFY changed)
+    // From 0 to 100, -1 when it does not say.
+    Q_PROPERTY(int zoomPercent READ zoomPercent NOTIFY changed)
     // It was zoomed and reports the same angle as before: the filmed area on the map is wrong.
     Q_PROPERTY(bool zoomNotReported READ isZoomNotReported NOTIFY changed)
 
@@ -92,6 +92,7 @@ public:
     int cameraPitchDeg() const { return m_view.cameraPitchDeg; }
     int cameraYawDeg() const { return m_view.cameraYawDeg; }
     int viewAngleDeg() const { return m_view.viewAngleDeg; }
+    int zoomPercent() const { return m_view.zoomPercent; }
     bool isZoomNotReported() const { return m_view.zoomNotReported; }
     bool canSteer() const { return m_view.canSteer; }
     bool isSteering() const { return m_steering; }
@@ -133,6 +134,7 @@ private:
         int cameraPitchDeg = 0;
         int cameraYawDeg = 0;
         int viewAngleDeg = 0;
+        int zoomPercent = -1;
         bool zoomNotReported = false;
         bool canSteer = false;
 
@@ -159,9 +161,6 @@ private:
     int m_requestCount = 0;
 
     int m_zoomDirection = 0;
-    std::optional<std::int64_t> m_zoomedAtUs; // for the first time
-    double m_angleBeforeZoomDeg = 0;
-    bool m_zoomReported = false;
 
     double m_steeringSpeedMps = 3;
     bool m_steering = false;

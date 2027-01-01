@@ -175,6 +175,26 @@ std::optional<PicturePose> poseAt(const VehicleData &vehicle, const CameraSettin
     return pose;
 }
 
+bool isZoomNotReported(const VehicleData &vehicle)
+{
+    constexpr double leastChangePercent = 1;
+    constexpr std::int64_t reportsWithinUs = 3'000'000;
+    const auto &zooms = vehicle.cameraZooms.samples();
+    const auto isKnown = [](const CameraZoomSample &zoom) { return !std::isnan(zoom.percent); };
+    const auto first = std::ranges::find_if(zooms, isKnown);
+    // A percentage tells more than an accepted command: the command may have changed nothing.
+    const auto change = first == zooms.end() ? zooms.begin() : std::find_if(first, zooms.end(), [&](const auto &zoom) {
+        return isKnown(zoom) && std::abs(zoom.percent - first->percent) > leastChangePercent;
+    });
+    if (change == zooms.end() || vehicle.packets.samples().empty()
+        || vehicle.packets.samples().back().timestampUs - change->timestampUs < reportsWithinUs)
+        return false;
+    const auto &fovs = vehicle.cameraFovs.samples();
+    return std::ranges::all_of(fovs, [&fovs](const CameraFovSample &fov) {
+        return fov.horizontalDeg == fovs.front().horizontalDeg;
+    });
+}
+
 LocalFrame frameOf(const VehicleData &vehicle)
 {
     if (vehicle.positions.samples().empty())

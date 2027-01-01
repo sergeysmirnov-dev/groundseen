@@ -135,6 +135,7 @@ private slots:
     void brokenGimbalAnglesAreIgnored();
     void mountPrefersYawFromNorth();
     void unknownCameraFovIsIgnored();
+    void zoomIsRead();
     void photoKeepsItsPlace();
     void otherCameraReportsAreNotPhotos();
     void textKeepsItsLevel();
@@ -316,6 +317,28 @@ void TestMessageDecoder::unknownCameraFovIsIgnored()
     const auto &samples = store.vehicle(kVehicleId).cameraFovs.samples();
     QCOMPARE(samples.size(), 1u);
     QCOMPARE(samples[0].horizontalDeg, 62.5);
+}
+
+void TestMessageDecoder::zoomIsRead()
+{
+    FlightStore store;
+    mavlink_message_t message{};
+    for (const float percent : {40.0F, std::numeric_limits<float>::quiet_NaN()}) {
+        mavlink_msg_camera_settings_pack(kVehicleId, MAV_COMP_ID_CAMERA, &message, 0, CAMERA_MODE_VIDEO, percent, 0,
+                                         0);
+        decodeMessage(kTimeUs, message, store);
+    }
+    const auto answer = [&](std::uint16_t command, std::uint8_t result) {
+        mavlink_msg_command_ack_pack(kVehicleId, MAV_COMP_ID_AUTOPILOT1, &message, command, result, 0, 0, 255, 0);
+        decodeMessage(kTimeUs + 1, message, store);
+    };
+    answer(MAV_CMD_SET_CAMERA_ZOOM, MAV_RESULT_UNSUPPORTED);
+    answer(MAV_CMD_NAV_TAKEOFF, MAV_RESULT_ACCEPTED);
+    answer(MAV_CMD_SET_CAMERA_ZOOM, MAV_RESULT_ACCEPTED);
+    const auto &samples = store.vehicle(kVehicleId).cameraZooms.samples();
+    QCOMPARE(samples.size(), 2u);
+    QCOMPARE(samples[0].percent, 40.0);
+    QVERIFY(std::isnan(samples[1].percent));
 }
 
 void TestMessageDecoder::photoKeepsItsPlace()

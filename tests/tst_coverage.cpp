@@ -75,6 +75,7 @@ private slots:
     void gimbalYawAddsToHeading();
     void fixedCameraTiltsWithTheDrone();
     void zoomComesFromTheLog();
+    void zoomWithoutAnAngleIsNoticed();
     void timeWithoutSatellitesIsSeparate();
     void dataGapIsNotFilledIn();
     void droneOnTheGroundFilmsNothing();
@@ -156,6 +157,31 @@ void TestCoverage::zoomComesFromTheLog()
 
     settings.fovFromLog = false;
     QCOMPARE(cameraTrackOf(vehicle, settings).views.back().focalPx, focalPxOf(70, 3840));
+}
+
+void TestCoverage::zoomWithoutAnAngleIsNoticed()
+{
+    constexpr std::int64_t secondUs = 1'000'000;
+    VehicleData vehicle;
+    vehicle.packets.append({.timestampUs = 20 * secondUs});
+    vehicle.cameraFovs.append({.timestampUs = 0, .horizontalDeg = 60});
+    QVERIFY(!isZoomNotReported(vehicle));
+
+    VehicleData commanded = vehicle;
+    commanded.cameraZooms.append({.timestampUs = 5 * secondUs, .percent = NAN});
+    QVERIFY(isZoomNotReported(commanded));
+    commanded.cameraFovs.append({.timestampUs = 6 * secondUs, .horizontalDeg = 30});
+    QVERIFY(!isZoomNotReported(commanded));
+
+    // The command changed nothing, and later the zoom did move.
+    vehicle.cameraZooms.append({.timestampUs = 1 * secondUs, .percent = 50});
+    vehicle.cameraZooms.append({.timestampUs = 2 * secondUs, .percent = NAN});
+    vehicle.cameraZooms.append({.timestampUs = 3 * secondUs, .percent = 50});
+    QVERIFY(!isZoomNotReported(vehicle));
+    vehicle.cameraZooms.append({.timestampUs = 19 * secondUs, .percent = 80});
+    QVERIFY(!isZoomNotReported(vehicle)); // the angle may still come
+    vehicle.packets.append({.timestampUs = 23 * secondUs});
+    QVERIFY(isZoomNotReported(vehicle));
 }
 
 void TestCoverage::timeWithoutSatellitesIsSeparate()

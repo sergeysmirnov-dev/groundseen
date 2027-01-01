@@ -62,6 +62,13 @@ struct CameraFovSample {
     double horizontalDeg = 0;
 };
 
+// How far the camera is zoomed in, from 0 to 100. This is not an angle: what 100 means depends on
+// the lens. NaN when only an accepted command says that the zoom has changed.
+struct CameraZoomSample {
+    std::int64_t timestampUs = 0;
+    double percent = 0;
+};
+
 // The autopilot took a photo here. The angles in its report are those of the drone.
 struct PhotoSample {
     std::int64_t timestampUs = 0;
@@ -105,6 +112,7 @@ struct VehicleData {
     TimeSeries<GpsSample> gps;
     TimeSeries<CameraAngleSample> cameraAngles;
     TimeSeries<CameraFovSample> cameraFovs;
+    TimeSeries<CameraZoomSample> cameraZooms;
     TimeSeries<PhotoSample> photos;
     TimeSeries<HeartbeatSample> heartbeats;
     TimeSeries<MessageSample> messages;

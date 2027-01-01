@@ -78,7 +78,8 @@ It plays the video of a flight next to the map, plans the next flight and compar
 - Trees, shadows and motion blur are not known from telemetry, so "filmed" does not mean that everything there can be
   seen.
 - Camera angles come from the log. If it has none, you have to confirm how the camera was pointed.
-- A zoomed camera has to report its new angle of view. During a live flight the map warns when it does not.
+- A zoomed camera has to report its new angle of view, otherwise the filmed area is calculated with the old one.
+  The map and the report warn when the log shows a zoom without a new angle.
 
 ### What the hints can do
 

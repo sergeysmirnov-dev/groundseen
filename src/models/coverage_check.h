@@ -66,6 +66,8 @@ class CoverageCheck : public QObject
     // The recording has no heading, the direction of flight stands for it.
     Q_PROPERTY(bool headingIsCourse READ isHeadingCourse NOTIFY flightChanged)
     Q_PROPERTY(bool fovInLog READ fovInLog NOTIFY flightChanged)
+    // It was zoomed and nobody knows its view angle after that.
+    Q_PROPERTY(bool zoomNotReported READ isZoomNotReported NOTIFY flightChanged)
     // The choice of the user or, without one, the angles from the log.
     Q_PROPERTY(FlightNotes::CameraDirection cameraDirection READ cameraDirection NOTIFY directionChanged)
 
@@ -173,6 +175,7 @@ public:
     int photosWithoutAngle() const;
     // Camera settings and the added flights in several sentences, for the report.
     QString cameraText() const;
+    bool isZoomNotReported() const;
 
     // Where the pictures of the video were taken. The site counts only when it is wanted and there is one.
     std::vector<groundseen::PicturePose> picturePoses(const groundseen::TimeRange &range, double stepM,

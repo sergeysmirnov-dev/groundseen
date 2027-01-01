@@ -926,7 +926,7 @@ Item {
             tryVerify(() => drone.zoomDirection() === 1)
             mouseRelease(zoomIn)
             tryVerify(() => drone.zoomDirection() === 0)
-            tryVerify(() => findChild(screen, "accuracyNote").text.includes("does not report its zoom"))
+            tryVerify(() => findChild(screen, "accuracyNote").text.includes("The camera was zoomed"))
             keyClick(Qt.Key_Escape)
 
             const missionStart = 300

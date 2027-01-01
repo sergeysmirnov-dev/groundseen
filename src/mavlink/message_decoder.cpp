@@ -164,6 +164,23 @@ void decodeCameraFov(std::int64_t timestampUs, const mavlink_message_t &message,
         vehicle.cameraFovs.append({.timestampUs = timestampUs, .horizontalDeg = data.hfov});
 }
 
+void decodeCameraSettings(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
+{
+    mavlink_camera_settings_t data;
+    mavlink_msg_camera_settings_decode(&message, &data);
+    if (data.zoomLevel >= 0 && data.zoomLevel <= 100)
+        vehicle.cameraZooms.append({.timestampUs = timestampUs, .percent = data.zoomLevel});
+}
+
+void decodeZoomAnswer(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
+{
+    mavlink_command_ack_t data;
+    mavlink_msg_command_ack_decode(&message, &data);
+    if (data.command == MAV_CMD_SET_CAMERA_ZOOM && data.result == MAV_RESULT_ACCEPTED)
+        vehicle.cameraZooms.append(
+            {.timestampUs = timestampUs, .percent = std::numeric_limits<double>::quiet_NaN()});
+}
+
 void decodePhoto(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
 {
     mavlink_camera_feedback_t data;
@@ -194,6 +211,10 @@ void decodeCameraMessage(std::int64_t timestampUs, const mavlink_message_t &mess
         decodeMount(timestampUs, message, store.vehicle(message.sysid));
     else if (message.msgid == MAVLINK_MSG_ID_CAMERA_FOV_STATUS && fromCamera)
         decodeCameraFov(timestampUs, message, store.vehicle(message.sysid));
+    else if (message.msgid == MAVLINK_MSG_ID_CAMERA_SETTINGS && fromCamera)
+        decodeCameraSettings(timestampUs, message, store.vehicle(message.sysid));
+    else if (message.msgid == MAVLINK_MSG_ID_COMMAND_ACK && fromCamera)
+        decodeZoomAnswer(timestampUs, message, store.vehicle(message.sysid));
 }
 
 MessageLevel levelOf(std::uint8_t mavSeverity)

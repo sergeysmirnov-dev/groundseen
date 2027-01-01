@@ -4,6 +4,7 @@
 #include "models/drone_commands.h"
 
 #include "core/link_quality.h"
+#include "coverage/camera_track.h"
 
 #include <algorithm>
 #include <array>
@@ -36,12 +37,6 @@ bool arrivesNow(const TimeSeries<Sample> &series, std::int64_t nowUs)
     return !series.samples().empty() && nowUs - series.samples().back().timestampUs < recentUs;
 }
 
-double lastViewAngleDeg(const VehicleData &vehicle)
-{
-    const auto &fovs = vehicle.cameraFovs.samples();
-    return fovs.empty() ? 0 : fovs.back().horizontalDeg;
-}
-
 } // namespace
 
 DroneCommands::DroneCommands(QObject *parent) : QObject(parent) {}
@@ -70,8 +65,6 @@ void DroneCommands::reset()
     m_camera = {};
     m_zoom = {};
     m_zoomDirection = 0;
-    m_zoomedAtUs.reset();
-    m_zoomReported = false;
     m_fence = {};
     emit changed();
 }
@@ -143,12 +136,11 @@ void DroneCommands::updateView(std::int64_t nowUs)
         }
         view.heightM = int(std::lround(heightM));
         view.canAim = m_enabled && heard && arrivesNow(vehicle->cameraAngles, nowUs);
-        const double viewAngleDeg = lastViewAngleDeg(*vehicle);
-        if (m_zoomedAtUs && viewAngleDeg != m_angleBeforeZoomDeg)
-            m_zoomReported = true;
-        view.viewAngleDeg = int(std::lround(viewAngleDeg));
-        constexpr std::int64_t reportsWithinUs = 3'000'000;
-        view.zoomNotReported = m_zoomedAtUs && !m_zoomReported && nowUs - *m_zoomedAtUs > reportsWithinUs;
+        if (const auto &fovs = vehicle->cameraFovs.samples(); !fovs.empty())
+            view.viewAngleDeg = int(std::lround(fovs.back().horizontalDeg));
+        if (const auto &zooms = vehicle->cameraZooms.samples(); !zooms.empty() && !std::isnan(zooms.back().percent))
+            view.zoomPercent = int(std::lround(zooms.back().percent));
+        view.zoomNotReported = groundseen::isZoomNotReported(*vehicle);
         if (view.canAim) {
             const CameraAngleSample &camera = vehicle->cameraAngles.samples().back();
             const auto &attitudes = vehicle->attitudes.samples();
@@ -186,6 +178,8 @@ void DroneCommands::requestMissingData(std::int64_t nowUs)
     request(arrivesNow(vehicle->gps, nowUs), MAVLINK_MSG_ID_GPS_RAW_INT, 1);
     request(arrivesNow(vehicle->cameraAngles, nowUs), MAVLINK_MSG_ID_GIMBAL_DEVICE_ATTITUDE_STATUS, 0.2);
     request(arrivesNow(vehicle->cameraFovs, nowUs), MAVLINK_MSG_ID_CAMERA_FOV_STATUS, 1);
+    // Without it a recording would not show that the camera was zoomed.
+    request(arrivesNow(vehicle->cameraZooms, nowUs), MAVLINK_MSG_ID_CAMERA_SETTINGS, 1);
 }
 
 void DroneCommands::run(Channel &channel, Action action, std::vector<Command> steps)
@@ -338,12 +332,6 @@ void DroneCommands::zoomCamera(int direction)
     if ((!m_view.canAim && direction != 0) || direction == m_zoomDirection)
         return;
     m_zoomDirection = direction;
-    // Zooming out may change nothing: the view may be the widest already.
-    if (direction > 0 && !m_zoomedAtUs) {
-        const VehicleData *vehicle = m_link->flight()->vehicle();
-        m_zoomedAtUs = vehicle->packets.samples().back().timestampUs;
-        m_angleBeforeZoomDeg = lastViewAngleDeg(*vehicle);
-    }
     std::vector<Command> steps{zoomCameraCommand(direction)};
     // The late answer to the start of the zoom looks like the answer to the first of them.
     if (direction == 0)

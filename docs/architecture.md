@@ -348,7 +348,8 @@ What the buttons allow depends on the newest data, not on the moment under the t
 - If the drone does not send its position, attitude, battery, GPS or camera angles, the program asks for them.
 - The camera zooms while a button is held, because not every camera can go to a given zoom. ArduPilot often reports the angle
   of view from its settings, and that number stays the same after zooming. The filmed area would then be too large without
-  anybody noticing, so the map warns when the reported angle does not follow the zoom.
+  anybody noticing, so the map and the report warn when the reported angle does not follow the zoom. The program asks for the
+  zoom percentage (`CAMERA_SETTINGS`) and keeps the answers to zoom commands, so the warning is there for a recording too.
 
 ### Manual control
 
