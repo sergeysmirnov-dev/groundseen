@@ -5,6 +5,7 @@
 
 #include "hints/person_finder.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -19,6 +20,8 @@ struct SmallPicture {
 };
 
 [[nodiscard]] SmallPicture smallPictureOf(const PictureData &picture);
+// Of a picture that has one byte for each point.
+[[nodiscard]] SmallPicture smallPictureOf(const std::uint8_t *gray, int widthPx, int heightPx, std::ptrdiff_t bytesPerLine);
 
 // How far the ground moved in the picture. Both are parts of the width of the picture.
 struct PictureShift {

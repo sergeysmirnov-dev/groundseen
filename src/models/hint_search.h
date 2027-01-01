@@ -5,6 +5,7 @@
 
 #include "core/geo.h"
 #include "hints/picture_tiles.h"
+#include "hints/camera_path.h"
 #include "models/coverage_check.h"
 #include "models/flight_video.h"
 #include "models/hint_items.h"
@@ -14,6 +15,7 @@
 #include <QPointer>
 #include <QString>
 #include <QUrl>
+#include <QVideoFrame>
 #include <QtQml/qqmlregistration.h>
 
 #include <cstdint>
@@ -137,12 +139,6 @@ private:
         std::int64_t timeUs = 0; // from the beginning of the video
         std::vector<Found> found;
     };
-    // Where a picture lies on the strip that all pictures of a video form, in widths of a picture.
-    struct Look {
-        std::int64_t timeUs = 0;
-        double right = 0;
-        double down = 0;
-    };
     // What is known about one video.
     struct Searched {
         QString path;
@@ -152,7 +148,7 @@ private:
         std::int64_t untilUs = 0;
         std::int64_t thoroughUntilUs = 0;
         std::vector<SearchedPicture> pictures; // only those with something in them
-        std::vector<Look> looks; // every picture that was searched, in the order of time
+        std::vector<groundseen::Look> looks; // every picture that was searched, in the order of time
         // The camera still films.
         bool growing = false;
         std::vector<std::int64_t> skippedUs; // left for later, because the computer could not keep up
@@ -160,7 +156,7 @@ private:
     // The worker sends one for every picture.
     struct Step {
         SearchedPicture picture;
-        std::optional<Look> look; // empty when it is known already
+        std::optional<groundseen::Look> look; // empty when it is known already
         std::int64_t untilUs = 0;
         bool thorough = false;
         QString error;
@@ -190,6 +186,7 @@ private:
     const Searched *searchedOf(const FlightVideo::Ready &video) const;
     bool isUpToDate(const Searched &searched) const;
     std::int64_t searchedUs(const FlightVideo::Ready &video) const;
+    std::vector<std::int64_t> timesOf(const FlightVideo::Ready &video, std::int64_t fromUs, std::int64_t untilUs) const;
 
     void followNotes();
     void followFlight();
@@ -198,11 +195,14 @@ private:
     void save();
     static void addPicture(Searched &searched, const SearchedPicture &picture);
     // Between two searched pictures the camera moves evenly.
-    static Look lookAt(const Searched &searched, std::int64_t timeUs);
+    static groundseen::Look lookAt(const std::vector<groundseen::Look> &looks, std::int64_t timeUs);
+    void followCamera(const QVideoFrame &picture, double timeS);
     void followLiveId();
     void endRecordings();
     void searchNext();
-    void search(const FlightVideo::Ready &video, std::vector<std::int64_t> times, std::int64_t untilUs);
+    // With a picture there is only one time, and nothing is read from the file.
+    void search(const FlightVideo::Ready &video, std::vector<std::int64_t> times, std::int64_t untilUs,
+                const QVideoFrame &picture = {});
     void takeSteps(int begin, int end);
     void finishVideo();
     void updateHints();
@@ -235,4 +235,14 @@ private:
     // Loading a model takes longer than using it, so parts of one search share it.
     struct Tools;
     std::shared_ptr<Tools> m_tools;
+
+    // The newest one. The file has it only a second later.
+    QVideoFrame m_livePicture;
+    std::int64_t m_livePictureUs = -1; // in the recording
+    // The search is still a little late. Until then the frames move together with the live picture.
+    std::shared_ptr<groundseen::CameraPath> m_cameraPath;
+    std::vector<groundseen::Look> m_liveLooks; // of the last seconds
+    QString m_livePath; // of the recording that they belong to
+    QFutureWatcher<groundseen::Look> m_lookWatcher;
+    bool m_measuring = false; // one picture at a time, the others are left out
 };

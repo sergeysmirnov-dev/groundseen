@@ -129,6 +129,8 @@ signals:
     void videoChanged();
     void progressChanged();
     void cursorChanged();
+    // The camera is on the screen now. The time is that of the current video.
+    void livePicture(const QVideoFrame &picture, double timeS);
 
 private:
     using Index = std::shared_ptr<const video::VideoIndex>;

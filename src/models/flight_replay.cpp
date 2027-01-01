@@ -218,6 +218,7 @@ void FlightReplay::finishLoading()
     m_errorText = flight.error;
     if (flight.error.isEmpty()) {
         setPlaying(false);
+        m_received = false;
         m_flight = std::move(flight);
         m_logName = m_loadingName;
         m_vehicle = m_flight.store.mainVehicle();
@@ -230,8 +231,10 @@ void FlightReplay::finishLoading()
 void FlightReplay::showFlight()
 {
     m_range = m_vehicle ? m_vehicle->timeRange().value_or(TimeRange{}) : TimeRange{};
-    if (isOnlyVideo())
-        m_range = {m_flight.video.startUs, m_flight.video.startUs + m_flight.video.index->durationUs};
+    if (isOnlyVideo()) {
+        const LoadedVideo &video = m_flight.video;
+        m_range = {video.startUs, video.startUs + (video.index ? video.index->durationUs : 0)};
+    }
     m_ground = {};
     m_positionUs = m_range.startUs;
     m_state = m_vehicle ? stateAt(*m_vehicle, m_positionUs) : VehicleState{};
@@ -280,7 +283,7 @@ void FlightReplay::startLive()
     m_errorText.clear();
     emit loadingChanged();
     setPlaying(false);
-    m_live = true;
+    m_live = m_received = true;
     emit liveChanged();
     m_flight = {};
     m_logName.clear();
@@ -297,7 +300,7 @@ void FlightReplay::addLive(const std::vector<ReceivedMessage> &messages, std::in
     for (const ReceivedMessage &received : messages)
         decodeMessage(received.timestampUs, received.message, m_flight.store);
 
-    const bool isFirst = !m_vehicle;
+    const bool isFirst = !m_liveVehicle;
     if (isFirst) {
         // The first drone stays even when another one sends more.
         for (const auto &[systemId, vehicle] : m_flight.store.vehicles()) {
@@ -307,7 +310,7 @@ void FlightReplay::addLive(const std::vector<ReceivedMessage> &messages, std::in
                 break;
             }
         }
-        if (!m_vehicle)
+        if (!m_liveVehicle)
             return;
     }
     m_liveVehicle->listenedUntilUs = nowUs;
@@ -326,9 +329,27 @@ void FlightReplay::addLive(const std::vector<ReceivedMessage> &messages, std::in
     m_nextRefreshUs = nowUs + kRefreshIntervalUs;
 }
 
+void FlightReplay::addLiveVideo(const TimeRange &filmed)
+{
+    // The end of a video is known a little after the end of the flight.
+    if (!m_received || (m_vehicle && !isOnlyVideo()))
+        return;
+    if (!m_vehicle) {
+        m_vehicle = &m_flight.store.vehicle(0);
+        m_flight.video.startUs = filmed.startUs;
+        showFlight();
+    }
+    m_range.endUs = std::max(m_range.endUs, filmed.endUs);
+    moveTo(m_following ? m_range.endUs : m_positionUs);
+    if (!m_live || filmed.endUs >= m_nextRefreshUs) {
+        emit dataChanged();
+        m_nextRefreshUs = filmed.endUs + kRefreshIntervalUs;
+    }
+}
+
 void FlightReplay::setLiveId(const QString &id)
 {
-    if (!m_live || m_flight.id == id)
+    if (!m_received || m_flight.id == id)
         return;
     m_flight.id = id;
     emit flightIdChanged();
@@ -341,7 +362,7 @@ void FlightReplay::finishLive()
     m_live = false;
     setFollowing(false);
     m_nextRefreshUs = 0;
-    if (m_vehicle) {
+    if (m_liveVehicle) {
         // From here on the flight is the same as after opening its log.
         m_liveVehicle->listenedUntilUs = silenceEndUs(*m_vehicle, m_liveVehicle->listenedUntilUs);
         m_liveVehicle = nullptr;
@@ -371,7 +392,9 @@ void FlightReplay::makeTexts()
         return;
     }
     // Many files do not say when they were made.
-    m_title = isOnlyVideo() ? m_logName : QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
+    m_title = isOnlyVideo() && !m_received
+        ? m_logName
+        : QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
     m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
     emit textsChanged();
 }

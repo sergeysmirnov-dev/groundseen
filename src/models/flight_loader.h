@@ -37,6 +37,8 @@ struct LoadedFlight {
 // so a flight has its id while it is still being recorded: UdpLink reports as many bytes.
 inline constexpr qsizetype kFlightIdBytes = 4096;
 [[nodiscard]] QString flightIdOf(QByteArrayView recording);
+// Of a video that is complete.
+[[nodiscard]] QString flightIdOf(const LoadedVideo &video);
 
 // Reads a telemetry log, a video with telemetry inside or a video with an .srt file next to it. A video
 // without telemetry gives a vehicle that has said nothing.

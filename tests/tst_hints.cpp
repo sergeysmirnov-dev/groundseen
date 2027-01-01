@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "hints/camera_path.h"
 #include "hints/hint_places.h"
 #include "hints/look_times.h"
 #include "hints/picture_shift.h"
@@ -94,6 +95,7 @@ private slots:
     void measuresHowThePictureMoved();
     void plainPictureDoesNotMove();
     void otherPlaceHasNoShift();
+    void followsTheCamera();
     void measuresAPersonInPixels();
     void judgesTheWholePicture();
     void looksSeldomAtAStillPicture();
@@ -265,6 +267,19 @@ void TestHints::otherPlaceHasNoShift()
 {
     QVERIFY(!shiftBetween(groundFrom(0, 0), groundFrom(5000, 9000, 1)));
     QVERIFY(!shiftBetween(groundFrom(0, 0), SmallPicture{}));
+}
+
+void TestHints::followsTheCamera()
+{
+    CameraPath path;
+    Look look;
+    for (int i = 0; i <= 40; ++i)
+        look = path.add(groundFrom(1000 + 45 * i, 1000 - 20 * i), i * 100'000);
+    // Almost a whole picture away, and the errors did not add up.
+    QVERIFY2(std::abs(look.right - 1800.0 / 1920) < 0.01, qPrintable(QString::number(look.right)));
+    QVERIFY2(std::abs(look.down + 800.0 / 1920) < 0.01, qPrintable(QString::number(look.down)));
+    QCOMPARE(look.timeUs, 4'000'000);
+    QVERIFY(path.add(groundFrom(5000, 9000, 1), 4'100'000).right > kOtherPlace);
 }
 
 void TestHints::measuresAPersonInPixels()

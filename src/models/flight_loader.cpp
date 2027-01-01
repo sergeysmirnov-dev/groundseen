@@ -61,15 +61,6 @@ bool readSubtitles(const QString &videoPath, LoadedFlight &flight)
     return false;
 }
 
-// Two videos of one camera begin with the same bytes, but the pictures in the middle are different.
-QString idOfPictures(const QString &path)
-{
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly) || !file.seek(file.size() / 2))
-        return {};
-    return flightIdOf(file.read(kFlightIdBytes));
-}
-
 LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress)
 {
     LoadedFlight flight;
@@ -80,18 +71,11 @@ LoadedFlight loadVideo(const QString &path, const video::IndexProgress &progress
     if (std::optional<VehicleData> vehicle = vehicleIn(*flight.video.index)) {
         flight.store.vehicle(1) = std::move(*vehicle);
         flight.video.startUs = firstPictureUs(*flight.video.index).value_or(0);
-        // The first bytes of two videos of one camera are often the same, their telemetry is not.
-        QByteArray start;
-        for (const video::DataPacket &data : flight.video.index->klvPackets) {
-            start += data.bytes;
-            if (start.size() >= kFlightIdBytes)
-                break;
-        }
-        flight.id = flightIdOf(start);
+        flight.id = flightIdOf(flight.video);
     } else if (!readSubtitles(path, flight)) {
         flight.video.startUs = flight.video.index->createdUs.value_or(0);
         flight.store.vehicle(1) = {};
-        flight.id = idOfPictures(path);
+        flight.id = flightIdOf(flight.video);
     }
     return flight;
 }
@@ -103,6 +87,24 @@ QString flightIdOf(QByteArrayView recording)
     const QByteArrayView start = recording.first(std::min(recording.size(), kFlightIdBytes));
     const QByteArray hash = QCryptographicHash::hash(start, QCryptographicHash::Sha256);
     return QString::fromLatin1(hash.first(16).toHex());
+}
+
+// The first bytes of two videos of one camera are often the same. Their telemetry is not, and neither
+// are the pictures in the middle.
+QString flightIdOf(const LoadedVideo &video)
+{
+    QByteArray start;
+    for (const video::DataPacket &data : video.index->klvPackets) {
+        start += data.bytes;
+        if (start.size() >= kFlightIdBytes)
+            break;
+    }
+    if (!start.isEmpty())
+        return flightIdOf(start);
+    QFile file(video.path);
+    if (!file.open(QIODevice::ReadOnly) || !file.seek(file.size() / 2))
+        return {};
+    return flightIdOf(file.read(kFlightIdBytes));
 }
 
 LoadedFlight loadFlight(const QString &path, const video::IndexProgress &progress)

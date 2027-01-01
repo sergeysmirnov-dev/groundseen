@@ -525,9 +525,10 @@ void TestFlightVideo::cameraMayBeThereBeforeTheDrone()
     screen.camera.start();
     QTRY_VERIFY(screen.shownNumber() > 25);
     QVERIFY(screen.video.isLive());
-    QVERIFY(!screen.flight.isLoaded());
+    QVERIFY(screen.flight.isOnlyVideo());
+    QTRY_VERIFY(isNear(screen.flight.positionS(), screen.player.pictureTimeS(), 0.1));
     screen.drone.start(100);
-    QTRY_VERIFY(screen.flight.isLoaded());
+    QTRY_VERIFY(!screen.flight.isOnlyVideo());
     screen.flight.setLiveId(QStringLiteral("live_with_an_early_camera"));
     QCOMPARE(screen.video.names().size(), 1);
     // The stand-in sends equal parts of the file, not of the time, so this is not exactly a second.

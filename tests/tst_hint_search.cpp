@@ -119,6 +119,7 @@ private slots:
     void frameDoesNotSlideToAnotherThing();
     void searchesWhileTheCameraFilms_data();
     void searchesWhileTheCameraFilms();
+    void searchesACameraWithoutADrone();
     void explainsABadModel();
     void forgetsAnotherFlight();
 
@@ -464,6 +465,38 @@ void TestHintSearch::searchesWhileTheCameraFilms()
     QCOMPARE(screen.search.progress(), 1);
     QCOMPARE(screen.search.hints().size(), 2);
     QVERIFY(QFile::exists(FlightNotes::filePath(id).chopped(5) + ".hints.json"));
+}
+
+void TestHintSearch::searchesACameraWithoutADrone()
+{
+    QString path;
+    {
+        Screen screen;
+        CameraStandIn stream(m_path, kVideoS);
+        LiveVideo camera;
+        camera.setProperty("address", stream.address());
+        camera.setProperty("folder", m_folder->filePath("no_drone"));
+        screen.video.setCamera(&camera);
+        screen.flight.startLive();
+        camera.start();
+        QTRY_VERIFY(screen.video.isRecording());
+        path = screen.video.currentPath();
+        screen.search.start();
+        QTRY_COMPARE_WITH_TIMEOUT(screen.search.hints().size(), 1, 10'000);
+        QVERIFY(screen.video.isLive());
+        screen.flight.seek(screen.search.hints().first().timeS);
+        QCOMPARE(screen.search.marks().size(), 1);
+        QTRY_VERIFY_WITH_TIMEOUT(!screen.video.isRecording(), 10'000);
+        camera.stop();
+        screen.flight.finishLive();
+        QTRY_VERIFY_WITH_TIMEOUT(!screen.search.isRunning(), 10'000);
+        QCOMPARE(screen.search.hints().size(), 2);
+    }
+    // They are there again when the recording is opened.
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QCOMPARE(screen.search.progress(), 1);
+    QCOMPARE(screen.search.hints().size(), 2);
 }
 
 void TestHintSearch::explainsABadModel()

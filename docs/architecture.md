@@ -378,8 +378,12 @@ The program marks places in a video where there may be a person. It never says t
 - **Tiles.** From the air a person is some tens of pixels long, and the model takes only 384 x 384 pixels. So the picture is
   made half as large and cut into squares that overlap by more than a person. The model likes to put a thin strip along the
   edge of a square; such strips are dropped. A person cut by the edge is not a thin strip and stays.
-- **During a flight** the search follows the camera in parts of a few pictures. When it is too slow, it takes some of the newest
-  pictures and leaves the others for later: for a quiet moment or for the time after the flight.
+- **During a flight** the search takes the newest picture right from the camera, because the file has it only a second later. The
+  pictures in between wait for a quiet moment or for the time after the flight.
+- **Frames on a live picture** are always a little late. If the direction of the camera is unknown, the program measures how
+  the picture moves and shifts them by as much. Only the findings of the last searched picture are shown: people walk, and an old
+  frame would be next to them. Without data from a drone the flight is as long as its video, so the search works for a
+  camera alone too.
 - **Two sizes in the thorough search.** The full size finds small people and loses some large ones, which no longer look like
   a person in one square. So the thorough search looks at the same pictures in both sizes and joins what it finds. It takes
   about five times as long.

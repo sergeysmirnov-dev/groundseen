@@ -4,6 +4,8 @@
 # Search for people in pictures: cutting the picture, asking the model and joining what was found.
 # Plain C++. Only person_finder.cpp knows the library that runs the model.
 add_library(groundseen_hints STATIC
+    camera_path.cpp
+    camera_path.h
     hint_places.cpp
     hint_places.h
     look_times.cpp

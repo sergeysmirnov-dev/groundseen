@@ -57,31 +57,30 @@ double topBetween(double left, double middle, double right)
     return bend < 0 ? std::clamp((left - right) / (2 * bend), -0.5, 0.5) : 0;
 }
 
-} // namespace
-
-SmallPicture smallPictureOf(const PictureData &picture)
+// The gray of a point is from 0 to 4 * 255.
+template <typename GrayAt>
+SmallPicture smallPictureOf(int widthPx, int heightPx, GrayAt grayAt)
 {
     SmallPicture small;
-    if (picture.widthPx < kWidthPx || picture.heightPx <= 0)
+    if (widthPx < kWidthPx || heightPx <= 0)
         return small;
     small.widthPx = kWidthPx;
-    small.heightPx = std::clamp(int(std::int64_t(picture.heightPx) * kWidthPx / picture.widthPx), 1, picture.heightPx);
+    small.heightPx = std::clamp(int(std::int64_t(heightPx) * kWidthPx / widthPx), 1, heightPx);
     small.gray.reserve(std::size_t(small.widthPx) * std::size_t(small.heightPx));
     // Some points of each square are enough, a large picture has hundreds of them.
-    const int stepX = std::max(picture.widthPx / kWidthPx / 8, 1);
-    const int stepY = std::max(picture.heightPx / small.heightPx / 8, 1);
+    const int stepX = std::max(widthPx / kWidthPx / 8, 1);
+    const int stepY = std::max(heightPx / small.heightPx / 8, 1);
     for (int y = 0; y < small.heightPx; ++y) {
-        const int top = int(std::int64_t(picture.heightPx) * y / small.heightPx);
-        const int bottom = int(std::int64_t(picture.heightPx) * (y + 1) / small.heightPx);
+        const int top = int(std::int64_t(heightPx) * y / small.heightPx);
+        const int bottom = int(std::int64_t(heightPx) * (y + 1) / small.heightPx);
         for (int x = 0; x < small.widthPx; ++x) {
-            const int left = int(std::int64_t(picture.widthPx) * x / small.widthPx);
-            const int right = int(std::int64_t(picture.widthPx) * (x + 1) / small.widthPx);
+            const int left = int(std::int64_t(widthPx) * x / small.widthPx);
+            const int right = int(std::int64_t(widthPx) * (x + 1) / small.widthPx);
             int sum = 0;
             int count = 0;
             for (int fromY = top; fromY < bottom; fromY += stepY) {
                 for (int fromX = left; fromX < right; fromX += stepX) {
-                    const std::uint8_t *point = picture.rgb + fromY * picture.bytesPerLine + fromX * 3;
-                    sum += point[0] + 2 * point[1] + point[2];
+                    sum += grayAt(fromX, fromY);
                     count += 4;
                 }
             }
@@ -89,6 +88,21 @@ SmallPicture smallPictureOf(const PictureData &picture)
         }
     }
     return small;
+}
+
+} // namespace
+
+SmallPicture smallPictureOf(const PictureData &picture)
+{
+    return smallPictureOf(picture.widthPx, picture.heightPx, [&picture](int x, int y) {
+        const std::uint8_t *point = picture.rgb + y * picture.bytesPerLine + x * 3;
+        return point[0] + 2 * point[1] + point[2];
+    });
+}
+
+SmallPicture smallPictureOf(const std::uint8_t *gray, int widthPx, int heightPx, std::ptrdiff_t bytesPerLine)
+{
+    return smallPictureOf(widthPx, heightPx, [gray, bytesPerLine](int x, int y) { return 4 * gray[y * bytesPerLine + x]; });
 }
 
 std::optional<PictureShift> shiftBetween(const SmallPicture &before, const SmallPicture &after)

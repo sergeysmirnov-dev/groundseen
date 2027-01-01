@@ -196,10 +196,10 @@ QString FlightNotes::filePath(const QString &flightId)
 
 void FlightNotes::followFlight()
 {
-    // The first notes of a live flight may be older than its first message and the id of its recording.
+    // The first notes of a live flight are older than the id of its recording.
     const bool hasNotes = !m_site.isEmpty() || m_cameraDirection != NotConfirmed || m_filming != NotChosen
         || !m_addedFlights.isEmpty() || !m_videos.isEmpty() || !m_markers.isEmpty();
-    if (m_flight->isLive() && m_flight->isLoaded() && hasNotes)
+    if (m_flight->isReceived() && m_flight->isLoaded() && hasNotes)
         save();
     else
         load();

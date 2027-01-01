@@ -103,6 +103,9 @@ public:
     void startLive();
     // Messages in the order of arrival. The time goes on also when there are none.
     void addLive(const std::vector<groundseen::ReceivedMessage> &messages, std::int64_t nowUs);
+    // A camera without a drone: the flight lasts as long as its video, until a drone sends something.
+    void addLiveVideo(const groundseen::TimeRange &filmed);
+    // May come after the end.
     void setLiveId(const QString &id);
     // MAVLink number of the drone, 0 before it was heard.
     std::uint8_t liveSystemId() const { return m_liveSystemId; }
@@ -127,6 +130,8 @@ public:
     // Tells one recording from another.
     QString flightId() const { return m_vehicle ? m_flight.id : QString(); }
     bool isLive() const { return m_live; }
+    // Received by this program, now or before, and not read from a file.
+    bool isReceived() const { return m_received; }
     bool isFollowing() const { return m_following; }
     // Conversion between seconds of the flight and time of the samples.
     std::int64_t timestampAt(double timeS) const;
@@ -137,7 +142,7 @@ public:
     QString errorText() const { return m_errorText; }
 
     bool isLoaded() const { return m_vehicle != nullptr; }
-    bool isOnlyVideo() const { return m_vehicle && m_flight.video.index && !m_vehicle->timeRange(); }
+    bool isOnlyVideo() const { return m_vehicle && !m_vehicle->timeRange(); }
     QString title() const { return m_title; }
     QString logName() const { return m_logName; }
     QDateTime startTime() const;
@@ -229,6 +234,7 @@ private:
     groundseen::GroundMap m_ground;
 
     bool m_live = false;
+    bool m_received = false;
     bool m_following = false;
     groundseen::VehicleData *m_liveVehicle = nullptr; // the same as m_vehicle
     std::uint8_t m_liveSystemId = 0;

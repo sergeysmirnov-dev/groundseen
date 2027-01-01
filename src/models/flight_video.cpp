@@ -99,11 +99,13 @@ void FlightVideo::takeRecording(const LiveVideo::Recording &recording)
 {
     if (!m_notes || !flight())
         return;
+    // The last word about a file of a flight that is not open any more, or that the user removed.
+    if (std::ranges::find(m_videos, recording.path, &Entry::path) == m_videos.end()
+        && (recording.finished || !flight()->isLive()))
+        return;
+    flight()->addLiveVideo({recording.startUs, recording.startUs + recording.index->durationUs});
     const auto known = std::ranges::find(m_videos, recording.path, &Entry::path);
     if (known == m_videos.end()) {
-        // The last word about a file of a flight that is not open any more, or that the user removed.
-        if (recording.finished || !flight()->isLive())
-            return;
         m_videos.append({.path = recording.path, .index = recording.index, .recordedUs = recording.startUs, .growing = true});
         QList<FlightNotes::Video> videos = m_notes->videos();
         videos.append({.path = recording.path, .recordedUs = recording.startUs});
@@ -119,8 +121,12 @@ void FlightVideo::takeRecording(const LiveVideo::Recording &recording)
     known->recordedUs = recording.startUs;
     known->growing = !recording.finished;
     align(*known);
-    if (recording.finished)
+    if (recording.finished) {
         saveSpans();
+        // The same id as after opening the file, so what was found is there again.
+        if (flight()->isOnlyVideo() && flight()->flightId().isEmpty())
+            flight()->setLiveId(flightIdOf(LoadedVideo{.path = recording.path, .index = recording.index}));
+    }
     if (m_player && recording.path == current().path)
         m_player->setIndex(recording.index);
     emit videoChanged();
@@ -128,8 +134,12 @@ void FlightVideo::takeRecording(const LiveVideo::Recording &recording)
 
 void FlightVideo::showLive(const QVideoFrame &picture, double timeS)
 {
-    if (m_live && m_player)
-        m_player->show(picture, timeS);
+    if (const auto video = std::ranges::find(m_videos, true, &Entry::growing); video != m_videos.end() && flight())
+        flight()->addLiveVideo({video->recordedUs, video->recordedUs + std::llround(timeS * 1e6)});
+    if (!m_live || !m_player)
+        return;
+    m_player->show(picture, timeS);
+    emit livePicture(picture, timeS);
 }
 
 void FlightVideo::open(const QUrl &file)
