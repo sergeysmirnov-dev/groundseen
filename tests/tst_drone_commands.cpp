@@ -4,6 +4,7 @@
 #include "fake_drone.h"
 
 #include <QLocale>
+#include <QSignalSpy>
 
 using namespace groundseen;
 
@@ -24,6 +25,7 @@ private slots:
     void otherVehiclesAreNotSupported();
     void consentEndsWithTheConnection();
     void missingDataIsRequested();
+    void restartedDroneIsAskedAgain();
     void cameraIsAimed();
     void cameraZooms();
     void zoomThatIsNotReportedIsNoticed();
@@ -138,6 +140,13 @@ void TestDroneCommands::refusalIsShown()
     station.commands.clearStatus();
     QVERIFY(!station.commands.hasFailed());
     QCOMPARE(station.commands.statusText(), QString());
+
+    // The reason is on the screen too, and what to do about it.
+    station.drone.complaint = "Arm: Need Position Estimate";
+    station.commands.takeOff(12);
+    QTRY_VERIFY(station.commands.statusText().contains("\nNeed Position Estimate\n"));
+    QVERIFY(station.commands.statusText().startsWith("Take off: refused\n"));
+    QVERIFY(station.commands.statusText().contains("try again"));
 }
 
 void TestDroneCommands::silenceIsShown()
@@ -182,8 +191,22 @@ void TestDroneCommands::missingDataIsRequested()
 {
     Station station;
     station.drone.sendsPosition = false;
-    QVERIFY(station.enable());
+    QVERIFY(station.hearDrone());
+    station.commands.enable();
     QTRY_VERIFY(station.drone.commands.count(MAV_CMD_SET_MESSAGE_INTERVAL) >= 4);
+    QVERIFY(!station.commands.canTakeOff()); // it may be in the air
+}
+
+void TestDroneCommands::restartedDroneIsAskedAgain()
+{
+    Station station;
+    QVERIFY(station.enable());
+    QSignalSpy restarted(&station.commands, &DroneCommands::restarted);
+    station.drone.restart();
+    QTRY_VERIFY(!station.commands.canTakeOff());
+    // Nobody but us asks it to send its position.
+    QTRY_VERIFY_WITH_TIMEOUT(station.commands.canTakeOff(), 6'000);
+    QCOMPARE(restarted.count(), 1);
 }
 
 void TestDroneCommands::cameraIsAimed()

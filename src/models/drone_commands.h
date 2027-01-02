@@ -106,6 +106,8 @@ public:
 
 signals:
     void linkChanged();
+    // The autopilot started again and has forgotten what it was asked for.
+    void restarted();
     void changed();
     void steeringChanged();
     void steeringSpeedMpsChanged();
@@ -119,6 +121,7 @@ private:
         groundseen::CommandRunner runner;
 
         bool hasFailed() const;
+        QString name() const;
         QString statusText() const;
     };
 
@@ -144,6 +147,8 @@ private:
     void reset();
     void receive(const std::vector<groundseen::ReceivedMessage> &messages, std::int64_t nowUs);
     void updateView(std::int64_t nowUs);
+    void noticeRestart(const std::vector<groundseen::ReceivedMessage> &messages);
+    void updateRefusal(std::int64_t nowUs);
     void requestMissingData(std::int64_t nowUs);
     void sendSteering();
     void endSteering(int stopMessages);
@@ -157,8 +162,16 @@ private:
     Channel m_camera;
     Channel m_zoom;
     Channel m_fence;
+    // Why the last flying command was refused, in the words of the autopilot.
+    QString m_refusal;
+    std::int64_t m_lastReceivedUs = 0;
+    std::int64_t m_flyingStartedUs = 0;
+    std::int64_t m_refusedUs = 0;
+
     std::int64_t m_nextRequestUs = 0;
     int m_requestCount = 0;
+    bool m_positionArrived = false;
+    std::uint32_t m_uptimeMs = 0;
 
     int m_zoomDirection = 0;
 

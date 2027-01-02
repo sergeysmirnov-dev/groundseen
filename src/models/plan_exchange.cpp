@@ -18,8 +18,14 @@ void PlanExchange::setCommands(DroneCommands *commands)
     if (m_commands)
         m_commands->disconnect(this);
     m_commands = commands;
-    if (m_commands)
+    if (m_commands) {
         connect(m_commands, &DroneCommands::linkChanged, this, &PlanExchange::followLink);
+        // It may have lost the route.
+        connect(m_commands, &DroneCommands::restarted, this, [this] {
+            if (!isBusy())
+                reset();
+        });
+    }
     emit commandsChanged();
     followLink();
 }

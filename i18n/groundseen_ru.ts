@@ -535,6 +535,18 @@
 <context>
     <name>DroneCommands</name>
     <message>
+        <source>The autopilot is still getting ready. Wait half a minute and try again.</source>
+        <translation>Автопилот ещё готовится. Подождите полминуты и повторите.</translation>
+    </message>
+    <message>
+        <source>The battery is empty: change it and start the drone again.</source>
+        <translation>Батарея разряжена: замените её и запустите дрон заново.</translation>
+    </message>
+    <message>
+        <source>%1: refused</source>
+        <translation>%1: отказ</translation>
+    </message>
+    <message>
         <source>Take off</source>
         <translation>Взлёт</translation>
     </message>

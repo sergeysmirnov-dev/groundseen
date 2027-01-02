@@ -722,6 +722,7 @@ FocusScope {
                             anchors.topMargin: Theme.spacing / 2
                             visible: root.link.active && droneCommands.supported
                             columns: map.height < 400 ? 2 : 1
+                            availableWidth: map.width - 2 * mapButton.x
                             commands: droneCommands
                             routeReady: planExchange.routeInDrone
                             onEnableRequested: enableDialog.open()
@@ -742,7 +743,7 @@ FocusScope {
                             // In the middle, but not over the commands when there is room.
                             x: Math.max(0, Math.min(parent.width - width - Theme.spacing,
                                                     Math.max((parent.width - width) / 2,
-                                                             commandPanel.x + commandPanel.width + Theme.spacing)))
+                                                             commandPanel.x + commandPanel.buttonsWidth + Theme.spacing)))
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.spacing * 2
                             z: 1

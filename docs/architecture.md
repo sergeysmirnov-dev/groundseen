@@ -348,7 +348,10 @@ What the buttons allow depends on the newest data, not on the moment under the t
 - "Stop" switches to Brake and not to Loiter: Brake needs no pilot, while Loiter follows the sticks of a remote control.
 - "Fly here" sends the coordinates as whole numbers (`COMMAND_INT`). The other form of the command would round them to a
   metre or two.
-- If the drone does not send its position, attitude, battery, GPS or camera angles, the program asks for them.
+- If the drone does not send its position, attitude, battery, GPS or camera angles, the program asks for them. An autopilot
+  that has started again forgets this, so it is asked again when the position stops coming. Until the position is there,
+  a takeoff is not offered: with an old height the drone could be in the air.
+- When a takeoff is refused, the reason comes as a separate text message. It is shown with the answer, next to the buttons.
 - The camera zooms while a button is held, because not every camera can go to a given zoom. ArduPilot often reports the angle
   of view from its settings, and that number stays the same after zooming. The filmed area would then be too large without
   anybody noticing, so the map and the report warn when the reported angle does not follow the zoom. The program asks for the

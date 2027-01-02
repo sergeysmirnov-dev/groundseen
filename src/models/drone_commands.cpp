@@ -5,6 +5,7 @@
 
 #include "core/link_quality.h"
 #include "coverage/camera_track.h"
+#include "mavlink/message_decoder.h"
 
 #include <algorithm>
 #include <array>
@@ -37,6 +38,23 @@ bool arrivesNow(const TimeSeries<Sample> &series, std::int64_t nowUs)
     return !series.samples().empty() && nowUs - series.samples().back().timestampUs < recentUs;
 }
 
+bool isHeard(const VehicleData &vehicle, std::int64_t nowUs)
+{
+    return !vehicle.packets.samples().empty()
+        && nowUs - vehicle.packets.samples().back().timestampUs <= kLinkTimeoutUs;
+}
+
+// What the operator can do about it, for the reasons that come up most often.
+QString adviceFor(const QString &reasons)
+{
+    if (reasons.contains(QLatin1String("Position Estimate")) || reasons.contains(QLatin1String("waiting for home"))
+        || reasons.contains(QLatin1String("inconsistent")))
+        return DroneCommands::tr("The autopilot is still getting ready. Wait half a minute and try again.");
+    if (reasons.contains(QLatin1String("Battery")) && reasons.contains(QLatin1String("failsafe")))
+        return DroneCommands::tr("The battery is empty: change it and start the drone again.");
+    return {};
+}
+
 } // namespace
 
 DroneCommands::DroneCommands(QObject *parent) : QObject(parent) {}
@@ -66,6 +84,9 @@ void DroneCommands::reset()
     m_zoom = {};
     m_zoomDirection = 0;
     m_fence = {};
+    m_refusal.clear();
+    m_positionArrived = false;
+    m_uptimeMs = 0;
     emit changed();
 }
 
@@ -82,6 +103,8 @@ void DroneCommands::enable()
 
 void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::int64_t nowUs)
 {
+    m_lastReceivedUs = nowUs;
+    noticeRestart(messages);
     const auto states = [this] {
         return std::array{m_flying.runner.state(), m_camera.runner.state(), m_zoom.runner.state(),
                           m_fence.runner.state()};
@@ -107,8 +130,57 @@ void DroneCommands::receive(const std::vector<ReceivedMessage> &messages, std::i
     }
     if (states() != before)
         emit changed();
+    updateRefusal(nowUs);
     updateView(nowUs);
     sendSteering();
+}
+
+void DroneCommands::noticeRestart(const std::vector<ReceivedMessage> &messages)
+{
+    constexpr std::uint32_t lateMs = 5'000; // packets may come in another order
+    for (const ReceivedMessage &received : messages) {
+        const std::optional<std::uint32_t> uptime = uptimeMs(received.message);
+        if (!uptime || received.message.sysid != m_link->flight()->liveSystemId())
+            continue;
+        const bool isRestarted = *uptime + lateMs < m_uptimeMs;
+        if (!isRestarted && *uptime < m_uptimeMs)
+            continue;
+        m_uptimeMs = *uptime;
+        if (isRestarted) {
+            clearStatus();
+            emit restarted();
+        }
+    }
+}
+
+// The reason comes as a text, usually right after the answer.
+void DroneCommands::updateRefusal(std::int64_t nowUs)
+{
+    constexpr std::int64_t patienceUs = 2'000'000;
+    constexpr int maxReasons = 3;
+    if (m_flying.runner.state() != CommandState::Rejected || !m_link->flight()->vehicle())
+        return;
+    if (m_refusedUs == 0)
+        m_refusedUs = nowUs;
+    if (nowUs - m_refusedUs > patienceUs)
+        return;
+    QStringList reasons;
+    for (const MessageSample &message : m_link->flight()->vehicle()->messages.samples()) {
+        if (message.timestampUs < m_flyingStartedUs || message.level == MessageLevel::Info)
+            continue;
+        QString reason = QString::fromStdString(message.text).simplified();
+        for (const QLatin1String prefix : {QLatin1String("Arm: "), QLatin1String("PreArm: ")}) {
+            if (reason.startsWith(prefix))
+                reason.remove(0, prefix.size());
+        }
+        if (!reasons.contains(reason) && reasons.size() < maxReasons)
+            reasons.append(reason);
+    }
+    const QString refusal = reasons.join(QLatin1Char('\n'));
+    if (m_refusal == refusal)
+        return;
+    m_refusal = refusal;
+    emit changed();
 }
 
 void DroneCommands::updateView(std::int64_t nowUs)
@@ -117,17 +189,21 @@ void DroneCommands::updateView(std::int64_t nowUs)
     const VehicleData *vehicle = m_link->flight() ? m_link->flight()->vehicle() : nullptr;
     m_motorsRunning = false;
     if (vehicle && !vehicle->heartbeats.samples().empty() && !vehicle->packets.samples().empty()) {
-        const bool heard = nowUs - vehicle->packets.samples().back().timestampUs <= kLinkTimeoutUs;
+        const bool heard = isHeard(*vehicle, nowUs);
         const auto &motion = vehicle->motion.samples();
         const double heightM = motion.empty() ? 0 : motion.back().altitudeAboveHomeM;
         m_motorsRunning = vehicle->heartbeats.samples().back().armed;
         view.supported = vehicle->kind == VehicleKind::ArduPilotCopter;
-        constexpr std::int64_t patienceUs = 3'000'000;
-        view.positionMissing = heard && motion.empty()
-            && nowUs - vehicle->packets.samples().front().timestampUs > patienceUs;
+        // A position that came before may only be late.
+        constexpr std::int64_t firstPatienceUs = 3'000'000;
+        constexpr std::int64_t patienceUs = 10'000'000;
+        view.positionMissing = heard
+            && (motion.empty() ? nowUs - vehicle->packets.samples().front().timestampUs > firstPatienceUs
+                               : nowUs - motion.back().timestampUs > patienceUs);
         if (m_enabled) {
             const bool flying = m_motorsRunning && heightM > kFlyingHeightM;
-            view.canTakeOff = heard && !flying;
+            // With an old height it could be in the air already.
+            view.canTakeOff = heard && !flying && arrivesNow(vehicle->motion, nowUs);
             view.canFly = heard && flying;
             view.canSteer = view.canFly && vehicle->heartbeats.samples().back().modeName == "GUIDED";
             // Worth trying even when nothing is heard: the drone may still hear the station.
@@ -157,13 +233,22 @@ void DroneCommands::updateView(std::int64_t nowUs)
     emit changed();
 }
 
-// An autopilot that is alone on the link sends little until it is asked.
+// An autopilot that is alone on the link sends little until it is asked, and after a restart it has to be
+// asked again.
 void DroneCommands::requestMissingData(std::int64_t nowUs)
 {
     constexpr std::int64_t pauseUs = 5'000'000;
     constexpr int maxRequests = 3;
     const VehicleData *vehicle = m_link->flight()->vehicle();
-    if (!vehicle || m_requestCount >= maxRequests || nowUs < m_nextRequestUs)
+    if (!vehicle || !isHeard(*vehicle, nowUs))
+        return;
+    if (arrivesNow(vehicle->motion, nowUs)) {
+        m_positionArrived = true;
+    } else if (std::exchange(m_positionArrived, false)) {
+        m_requestCount = 0;
+        m_nextRequestUs = 0;
+    }
+    if (m_requestCount >= maxRequests || nowUs < m_nextRequestUs)
         return;
     m_nextRequestUs = nowUs + pauseUs;
     ++m_requestCount;
@@ -187,8 +272,12 @@ void DroneCommands::run(Channel &channel, Action action, std::vector<Command> st
     if (!m_enabled)
         return;
     // Speeds sent after another command would cancel it.
-    if (&channel == &m_flying)
+    if (&channel == &m_flying) {
         endSteering(0);
+        m_refusal.clear();
+        m_flyingStartedUs = m_lastReceivedUs;
+        m_refusedUs = 0;
+    }
     channel.action = action;
     channel.runner.start(std::move(steps));
     emit changed();
@@ -345,6 +434,7 @@ void DroneCommands::clearStatus()
     m_camera = {};
     m_zoom = {};
     m_fence = {};
+    m_refusal.clear();
     emit changed();
 }
 
@@ -356,6 +446,8 @@ bool DroneCommands::hasFailed() const
 QString DroneCommands::statusText() const
 {
     QStringList lines{m_flying.statusText()};
+    if (m_flying.runner.state() == CommandState::Rejected && !m_refusal.isEmpty())
+        lines = {tr("%1: refused").arg(m_flying.name()), m_refusal, adviceFor(m_refusal)};
     // A camera that turns is an answer by itself.
     if (m_camera.hasFailed())
         lines.append(m_camera.statusText());
@@ -371,41 +463,36 @@ bool DroneCommands::Channel::hasFailed() const
     return runner.state() == CommandState::Rejected || runner.state() == CommandState::NoAnswer;
 }
 
-QString DroneCommands::Channel::statusText() const
+QString DroneCommands::Channel::name() const
 {
-    QString name;
     switch (action) {
     case Action::None:
-        return {};
+        break;
     case Action::TakeOff:
-        name = tr("Take off");
-        break;
+        return tr("Take off");
     case Action::Fly:
-        name = tr("Fly to the place");
-        break;
+        return tr("Fly to the place");
     case Action::Stop:
-        name = tr("Stop");
-        break;
+        return tr("Stop");
     case Action::Return:
-        name = tr("Return");
-        break;
+        return tr("Return");
     case Action::TakeControl:
-        name = tr("Manual control");
-        break;
+        return tr("Manual control");
     case Action::StartRoute:
-        name = tr("Fly the route");
-        break;
+        return tr("Fly the route");
     case Action::Fence:
-        name = tr("Fence");
-        break;
+        return tr("Fence");
     case Action::AimCamera:
-        name = tr("Camera");
-        break;
+        return tr("Camera");
     case Action::Zoom:
-        name = tr("Zoom");
-        break;
+        return tr("Zoom");
     }
+    return {};
+}
 
+QString DroneCommands::Channel::statusText() const
+{
+    const QString name = this->name();
     switch (runner.state()) {
     case CommandState::Idle:
         return {};

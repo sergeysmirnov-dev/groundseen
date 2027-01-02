@@ -993,7 +993,10 @@ Item {
             tryVerify(() => drone.wasTold(missionStart))
 
             // The column keeps its width, whatever is in it.
-            verify(findChild(screen, "commandStatus").visible)
+            const answer = findChild(screen, "commandStatus")
+            verify(answer.visible)
+            // Next to the buttons: below them it would leave the map.
+            verify(answer.mapToItem(screen, 0, 0).x >= findChild(screen, "stopButton").mapToItem(screen, column, 0).x)
             for (const name of ["mapButton", "takeOffButton", "flyRouteButton", "stopButton", "cameraButton"])
                 compare(findChild(screen, name).width, column, name)
 

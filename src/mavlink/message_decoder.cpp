@@ -282,4 +282,15 @@ void decodeMessage(std::int64_t timestampUs, const mavlink_message_t &message, F
     }
 }
 
+std::optional<std::uint32_t> uptimeMs(const mavlink_message_t &message)
+{
+    if (message.compid != MAV_COMP_ID_AUTOPILOT1)
+        return std::nullopt;
+    if (message.msgid == MAVLINK_MSG_ID_ATTITUDE)
+        return mavlink_msg_attitude_get_time_boot_ms(&message);
+    if (message.msgid == MAVLINK_MSG_ID_GLOBAL_POSITION_INT)
+        return mavlink_msg_global_position_int_get_time_boot_ms(&message);
+    return std::nullopt;
+}
+
 } // namespace groundseen

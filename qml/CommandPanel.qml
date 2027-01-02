@@ -8,8 +8,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import GroundSeen.Models
 
-// Buttons for a live drone and the answer to the last command.
-ColumnLayout {
+// Buttons for a live drone, and next to them the answer to the last command.
+RowLayout {
     id: root
 
     required property DroneCommands commands
@@ -23,6 +23,9 @@ ColumnLayout {
     signal steeringRequested()
 
     property int columns: 1
+    // For the buttons and the answer.
+    property real availableWidth: 600
+    readonly property real buttonsWidth: buttons.width
     // The widest of all buttons, also of the hidden ones: the column keeps its width when they come and go.
     readonly property real buttonWidth: Math.max(...buttons.children.map(button => button.implicitWidth))
 
@@ -39,6 +42,7 @@ ColumnLayout {
         columns: root.columns
         rowSpacing: root.spacing
         columnSpacing: root.spacing
+        Layout.alignment: Qt.AlignTop
 
         CommandButton {
             objectName: "enableCommandsButton"
@@ -112,7 +116,8 @@ ColumnLayout {
         color: root.commands.failed ? Theme.warning : Theme.text
         padding: 6
         wrapMode: Text.Wrap
-        Layout.maximumWidth: root.buttonWidth * root.columns
+        Layout.alignment: Qt.AlignTop
+        Layout.maximumWidth: Math.max(120, Math.min(280, root.availableWidth - buttons.width - root.spacing))
         background: Rectangle {
             color: Theme.panel
         }

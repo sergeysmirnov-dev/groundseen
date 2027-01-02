@@ -51,6 +51,7 @@ private slots:
     void refusalIsShown();
     void routeInTheAirIsNotReplaced();
     void connectionEndsTheExchange();
+    void restartedDroneNeedsTheRouteAgain();
 };
 
 void TestPlanExchange::initTestCase()
@@ -65,6 +66,18 @@ void TestPlanExchange::initTestCase()
 void TestPlanExchange::cleanupTestCase()
 {
     QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
+}
+
+void TestPlanExchange::restartedDroneNeedsTheRouteAgain()
+{
+    Exchange station;
+    station.plan.setRoutePath(kPath);
+    QVERIFY(station.enable());
+    station.exchange.sendRoute();
+    QTRY_VERIFY(station.exchange.isRouteInDrone());
+    station.drone.restart();
+    QTRY_VERIFY_WITH_TIMEOUT(!station.exchange.isRouteInDrone(), 6'000);
+    QCOMPARE(station.exchange.statusText(), QString());
 }
 
 void TestPlanExchange::nothingIsSentBeforeTheConsent()

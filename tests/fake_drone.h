@@ -39,6 +39,9 @@ public:
     QList<double> modes;
     int stationHeartbeats = 0;
     bool sendsPosition = true;
+    bool isAsked = true; // for the position
+    std::uint32_t uptimeMs = 100'000;
+    QByteArray complaint; // sent with every refusal
     bool hasGimbal = false;
     double cameraPitchDeg = 0;
     double viewAngleDeg = 0; // 0 is not sent
@@ -53,6 +56,14 @@ public:
     QList<Speeds> speeds;
     PlanStorage route{MAV_MISSION_TYPE_MISSION};
     PlanStorage fence{MAV_MISSION_TYPE_FENCE};
+
+    void restart()
+    {
+        armed = false;
+        heightM = 0;
+        uptimeMs = 0;
+        isAsked = false;
+    }
 
     FakeDrone()
     {
@@ -89,9 +100,10 @@ private:
                                                float(viewAngleDeg), 35, 0, 0);
             send(message);
         }
-        if (!sendsPosition)
+        uptimeMs += 100;
+        if (!sendsPosition || !isAsked)
             return;
-        mavlink_msg_global_position_int_pack(7, MAV_COMP_ID_AUTOPILOT1, &message, 0, -353633000, 1491652000, 584000,
+        mavlink_msg_global_position_int_pack(7, MAV_COMP_ID_AUTOPILOT1, &message, uptimeMs, -353633000, 1491652000, 584000,
                                              std::int32_t(heightM * 1000), 0, 0, 0, 0);
         send(message);
     }
@@ -133,6 +145,8 @@ private:
                 modes.append(double(data.param2));
             if (command == MAV_CMD_DO_SET_MODE && obeysModes)
                 mode = std::uint32_t(data.param2);
+            if (command == MAV_CMD_SET_MESSAGE_INTERVAL && data.param1 == float(MAVLINK_MSG_ID_GLOBAL_POSITION_INT))
+                isAsked = true;
             if (command == MAV_CMD_NAV_TAKEOFF)
                 takeOffHeightM = double(data.param7);
             if (command == MAV_CMD_DO_FENCE_ENABLE)
@@ -155,6 +169,11 @@ private:
         mavlink_msg_command_ack_pack(7, MAV_COMP_ID_AUTOPILOT1, &reply, std::uint16_t(command),
                                      std::uint8_t(*answer), 0, 0, 255, 0);
         send(reply);
+        if (*answer != MAV_RESULT_ACCEPTED && !complaint.isEmpty()) {
+            mavlink_msg_statustext_pack(7, MAV_COMP_ID_AUTOPILOT1, &reply, MAV_SEVERITY_CRITICAL,
+                                        complaint.leftJustified(50, '\0').constData(), 0, 0);
+            send(reply);
+        }
     }
 
     QUdpSocket m_socket;
