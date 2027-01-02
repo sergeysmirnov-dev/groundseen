@@ -282,15 +282,19 @@ BaseMap {
         line.color: Theme.route
     }
 
-    MapItemView {
+    // In the air the way to the first point begins at the drone and changes all the time.
+    CountedItemView {
         id: wayView
 
-        model: root.dashesOf(root.wayThere).concat(root.dashesOf(root.wayBack))
-        delegate: MapPolyline {
-            required property var modelData
+        readonly property var dashes: root.dashesOf(root.wayThere).concat(root.dashesOf(root.wayBack))
 
-            path: modelData
-            visible: routeItem.visible
+        count: dashes.length
+        delegate: MapPolyline {
+            required property int index
+
+            objectName: "wayDash"
+            path: wayView.dashes[index] ?? []
+            visible: routeItem.visible && path.length > 0
             line.width: 3
             line.color: Theme.route
         }

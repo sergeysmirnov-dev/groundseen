@@ -615,8 +615,18 @@ Item {
             verify(findChild(screen, "homeSign").visible)
             verify(!coverageCheck.place.coordinate.isValid)
 
-            // Only the dragged point moves, and the map stays.
+            // The dashes move with the drone. New ones would appear a moment later, and the line would blink.
             const map = findChild(screen, "flightMap")
+            const dashes = () => map.map.mapItems.filter(item => item.objectName === "wayDash")
+            tryVerify(() => dashes().length === 24)
+            const before = dashes()
+            const places = before.map(dash => dash.path[0].longitude)
+            flightPlan.start = replay.takeoffCoordinate.atDistanceAndAzimuth(100, 90)
+            verify(before.some((dash, i) => dash.path[0].longitude !== places[i]))
+            verify(dashes().every((dash, i) => dash === before[i]))
+            flightPlan.start = Qt.binding(() => replay.routeStart)
+
+            // Only the dragged point moves, and the map stays.
             const center = copyOf(map.map.center)
             const last = flightPlan.route[2].coordinate
             const from = mapPoint(0, 50)
