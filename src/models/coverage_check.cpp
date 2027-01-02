@@ -198,8 +198,7 @@ double lengthS(std::vector<TimeRange> ranges)
 
 QString lengthText(const std::vector<TimeRange> &ranges)
 {
-    const int seconds = int(std::lround(lengthS(ranges)));
-    return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
+    return clockText(std::round(lengthS(ranges)));
 }
 
 } // namespace

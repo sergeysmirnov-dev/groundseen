@@ -44,16 +44,6 @@ constexpr double mm(double value)
 
 constexpr double kMarkRadius = mm(2.2);
 
-QString clockText(double seconds)
-{
-    const auto whole = qint64(seconds);
-    const QString minutesAndSeconds = QStringLiteral("%1:%2")
-        .arg(whole / 60 % 60, whole >= 3600 ? 2 : 1, 10, QLatin1Char('0'))
-        .arg(whole % 60, 2, 10, QLatin1Char('0'));
-    return whole >= 3600 ? QStringLiteral("%1:%2").arg(whole / 3600).arg(minutesAndSeconds)
-                         : minutesAndSeconds;
-}
-
 QString distanceText(double meters)
 {
     return meters < 1000 ? ReportText::tr("%1 m").arg(numberText(meters, 0))

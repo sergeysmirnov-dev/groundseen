@@ -379,7 +379,7 @@ Item {
             const label = findChild(screen, "hoverTime")
             mouseMove(area, area.width / 2, 40)
             tryVerify(() => label.visible)
-            compare(label.text, "9:21")
+            compare(label.text, "0:09:21")
             compare(replay.positionS, 0)
             mouseMove(screen, 5, 5)
             tryVerify(() => !label.visible)
@@ -1400,7 +1400,7 @@ Item {
             const credit = findChild(screen, "attribution").parent
             verify(note.x + note.width <= credit.x || note.y + note.height <= credit.y)
             verify(findChild(panel, "alignmentNote").text.includes("telemetry"))
-            verify(findChild(panel, "videoStatus").text.includes("5:00 – 5:08"))
+            verify(findChild(panel, "videoStatus").text.includes("0:05:00 – 0:05:08"))
 
             clickItem("goToVideoButton")
             fuzzyCompare(replay.positionS, 300, 0.01)

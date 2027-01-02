@@ -2525,6 +2525,14 @@ The white band along the track shows where the drone flew at that time.</source>
 <context>
     <name>SidePanel</name>
     <message>
+        <source>From the start of the recording: hours, minutes, seconds.</source>
+        <translation>От начала записи: часы, минуты, секунды.</translation>
+    </message>
+    <message>
+        <source>Time of day: %1</source>
+        <translation>Время суток: %1</translation>
+    </message>
+    <message>
         <source>Events</source>
         <translation>События</translation>
     </message>

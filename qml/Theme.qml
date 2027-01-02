@@ -83,13 +83,12 @@ QtObject {
         return meters < 10000 ? qsTr("%1 m").arg(Math.round(meters)) : qsTr("%1 km").arg(number(meters / 1000, 1))
     }
 
+    // Always with hours: 12:31 alone could mean minutes too.
     function clock(seconds: real): string {
         if (seconds <= -1) // a video may begin before the flight
             return "−" + clock(-seconds)
         const whole = Math.max(Math.floor(seconds), 0)
-        const hours = Math.floor(whole / 3600)
-        const minutes = Math.floor(whole / 60) % 60
-        const start = hours > 0 ? hours + ":" + String(minutes).padStart(2, "0") : String(minutes)
-        return start + ":" + String(whole % 60).padStart(2, "0")
+        const twoDigits = number => String(number % 60).padStart(2, "0")
+        return Math.floor(whole / 3600) + ":" + twoDigits(Math.floor(whole / 60)) + ":" + twoDigits(whole)
     }
 }

@@ -73,6 +73,7 @@ void TestFlightReplay::opensSurveyFlight()
     QVERIFY(replay.isLoaded());
     QCOMPARE(replay.errorText(), QString());
     QCOMPARE(replay.title(), QStringLiteral("12 May 2026, 10:30 UTC"));
+    QCOMPARE(replay.dayTimeAt(65), QStringLiteral("10:31:05 UTC"));
     QVERIFY(std::abs(replay.durationS() - 1122) < 0.1);
     QCOMPARE(replay.skippedBytes(), 0.0);
     QVERIFY(replay.track().size() > 1'000);
@@ -444,6 +445,7 @@ void TestFlightReplay::liveFlightReplacesTheOpenOne()
     replay.startLive();
     QVERIFY(!replay.isLoaded());
     QCOMPARE(replay.title(), QString());
+    QCOMPARE(replay.dayTimeAt(1), QString());
     QVERIFY(replay.events().isEmpty());
     QVERIFY(replay.messages().isEmpty());
     QCOMPARE(replay.positionS(), 0.0);

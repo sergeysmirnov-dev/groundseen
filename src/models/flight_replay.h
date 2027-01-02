@@ -140,6 +140,8 @@ public:
     // Conversion between seconds of the flight and time of the samples.
     std::int64_t timestampAt(double timeS) const;
     double secondsAt(std::int64_t timestampUs) const;
+    // Empty when nobody knows when a video was made.
+    Q_INVOKABLE QString dayTimeAt(double timeS) const;
 
     bool isLoading() const { return m_loading; }
     double loadingPart() const { return m_watcher.progressValue() / 100.0; }
@@ -212,6 +214,7 @@ signals:
     void timeScaleChanged();
 
 private:
+    bool isDateKnown() const;
     void finishLoading();
     void stopLoading();
     void showFlight();

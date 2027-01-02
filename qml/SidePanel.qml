@@ -112,6 +112,24 @@ Rectangle {
         }
     }
 
+    component Moment: Label {
+        id: moment
+
+        required property real timeS
+        readonly property string dayTime: root.flight.dayTimeAt(timeS)
+
+        text: Theme.clock(timeS)
+        color: Theme.textMuted
+        Layout.alignment: Qt.AlignTop
+
+        HoverHandler {
+            id: momentHover
+        }
+        ToolTip.visible: momentHover.hovered
+        ToolTip.text: qsTr("From the start of the recording: hours, minutes, seconds.")
+                      + (dayTime === "" ? "" : "\n" + qsTr("Time of day: %1").arg(dayTime))
+    }
+
     component EmptyHint: Label {
         visible: false
         width: parent.width
@@ -235,10 +253,8 @@ Rectangle {
                                 Layout.fillWidth: true
                             }
                         }
-                        Label {
-                            text: Theme.clock(row.modelData.timeS)
-                            color: Theme.textMuted
-                            Layout.alignment: Qt.AlignTop
+                        Moment {
+                            timeS: row.modelData.timeS
                         }
                     }
                 }
@@ -346,10 +362,8 @@ Rectangle {
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
                         }
-                        Label {
-                            text: Theme.clock(messageRow.modelData.timeS)
-                            color: Theme.textMuted
-                            Layout.alignment: Qt.AlignTop
+                        Moment {
+                            timeS: messageRow.modelData.timeS
                         }
                     }
                 }

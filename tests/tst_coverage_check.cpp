@@ -300,7 +300,7 @@ void TestCoverageCheck::onlyVideoCountsWhenTheUserSaysSo()
     // so only 13.3 m of the width count. One row of cells is 230 m2.
     QVERIFY(std::abs(check.coverage.detailedM2() - (90 + 26 + 30 + 26) * 13.3) < 300);
     QVERIFY(check.coverage.missedM2() > wholeM2 / 2);
-    QVERIFY(check.coverage.cameraText().contains("Only the time with a video counts, 0:40 of the flight."));
+    QVERIFY(check.coverage.cameraText().contains("Only the time with a video counts, 0:00:40 of the flight."));
 
     // Only the first part of it was looked at.
     check.coverage.setWatchedSpans({{.name = "a.mp4", .startS = 150, .endS = 180}});
@@ -309,7 +309,7 @@ void TestCoverageCheck::onlyVideoCountsWhenTheUserSaysSo()
     check.notes.setFilming(FlightNotes::OnlyWatched);
     QVERIFY(check.wait());
     QVERIFY(std::abs(check.coverage.detailedM2() - (90 + 26) * 13.3) < 300);
-    QVERIFY(check.coverage.cameraText().contains("Only the watched part of the video counts, 0:30 of 0:40."));
+    QVERIFY(check.coverage.cameraText().contains("Only the watched part of the video counts, 0:00:30 of 0:00:40."));
 
     // Only what nobody has looked at stays dark.
     const auto darkCells = [&check] {

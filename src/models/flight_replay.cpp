@@ -395,7 +395,7 @@ void FlightReplay::makeTexts()
         return;
     }
     // Many files do not say when they were made.
-    m_title = isOnlyVideo() && !m_received
+    m_title = !isDateKnown()
         ? m_logName
         : QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
     m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
@@ -410,6 +410,19 @@ void FlightReplay::retranslate()
         return;
     makeTexts();
     findEvents();
+}
+
+bool FlightReplay::isDateKnown() const
+{
+    return m_vehicle && (!isOnlyVideo() || m_received);
+}
+
+QString FlightReplay::dayTimeAt(double timeS) const
+{
+    if (!isDateKnown() || std::isnan(timeS))
+        return {};
+    const QDateTime moment = QDateTime::fromMSecsSinceEpoch(timestampAt(timeS) / 1000, QTimeZone::UTC);
+    return QLocale().toString(moment, QStringLiteral("HH:mm:ss 'UTC'"));
 }
 
 QDateTime FlightReplay::startTime() const
