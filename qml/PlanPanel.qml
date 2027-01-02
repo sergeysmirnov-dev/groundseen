@@ -334,7 +334,7 @@ ScrollView {
                 objectName: "exchangeStatus"
                 visible: text !== ""
                 text: root.exchange.statusText
-                color: root.exchange.failed ? Theme.warning : Theme.text
+                color: root.exchange.failed ? Theme.warning : root.exchange.busy ? Theme.accent : Theme.success
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }

@@ -444,6 +444,11 @@ bool DroneCommands::hasFailed() const
     return m_flying.hasFailed() || m_camera.hasFailed() || m_zoom.hasFailed() || m_fence.hasFailed();
 }
 
+bool DroneCommands::isWaiting() const
+{
+    return m_flying.runner.state() == CommandState::Waiting || m_fence.runner.state() == CommandState::Waiting;
+}
+
 QString DroneCommands::statusText() const
 {
     QStringList lines{m_flying.statusText()};

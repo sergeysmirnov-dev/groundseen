@@ -113,7 +113,7 @@ RowLayout {
         objectName: "commandStatus"
         visible: text !== ""
         text: root.commands.statusText
-        color: root.commands.failed ? Theme.warning : Theme.text
+        color: root.commands.failed ? Theme.warning : root.commands.waiting ? Theme.accent : Theme.success
         padding: 6
         wrapMode: Text.Wrap
         Layout.alignment: Qt.AlignTop

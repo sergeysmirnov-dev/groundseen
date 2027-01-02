@@ -19,6 +19,7 @@ QtObject {
     // Orange is reserved for warnings.
     readonly property color accent: "#4aa8ff"
     readonly property color warning: "#ffab3d"
+    readonly property color success: "#4cc38a"
     readonly property color past: "#3a2c14" // behind numbers that are not the present ones
 
     // The plan of the next flight on the map.

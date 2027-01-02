@@ -154,7 +154,13 @@ void PlanExchange::finish()
 bool PlanExchange::hasFailed() const
 {
     return m_transfer.state() == PlanState::Rejected || m_transfer.state() == PlanState::NoAnswer
-        || m_skippedCount > 0;
+        || m_skippedCount > 0 || hasReadNothing();
+}
+
+bool PlanExchange::hasReadNothing() const
+{
+    // The home position alone is not a route.
+    return m_transfer.state() == PlanState::Done && m_action == Action::ReadRoute && m_transfer.totalCount() < 2;
 }
 
 QString PlanExchange::statusText() const
@@ -180,7 +186,7 @@ QString PlanExchange::statusText() const
     case Action::SendRoute:
         return tr("The route is stored in the drone.");
     case Action::ReadRoute:
-        if (m_transfer.totalCount() < 2) // the home position alone is not a route
+        if (hasReadNothing())
             return tr("The drone has no route.");
         return m_skippedCount == 0
             ? tr("The route was read from the drone.")

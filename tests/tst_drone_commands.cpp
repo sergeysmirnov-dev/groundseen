@@ -156,7 +156,9 @@ void TestDroneCommands::silenceIsShown()
     QVERIFY(station.enable());
     station.drone.answer.reset();
     station.commands.returnHome();
+    QVERIFY(station.commands.isWaiting());
     QTRY_COMPARE_WITH_TIMEOUT(station.commands.statusText(), QStringLiteral("Return: no answer from the drone"), 8'000);
+    QVERIFY(!station.commands.isWaiting());
     QCOMPARE(station.drone.modes.size(), 3);
     QCOMPARE(station.drone.highestConfirmation, 2);
 }

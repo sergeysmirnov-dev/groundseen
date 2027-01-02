@@ -101,6 +101,7 @@ void TestPlanExchange::routeIsStoredInTheDrone()
     station.exchange.sendRoute();
     QVERIFY(station.exchange.isBusy());
     QTRY_COMPARE(station.exchange.statusText(), QStringLiteral("The route is stored in the drone."));
+    QVERIFY(!station.exchange.hasFailed());
     QVERIFY(station.exchange.isRouteInDrone());
     QCOMPARE(routeOf(station.drone.route.stored).route, station.plan.plannedRoute());
     QVERIFY(station.drone.fence.stored.empty());
@@ -164,6 +165,7 @@ void TestPlanExchange::droneWithoutARoute()
     QVERIFY(station.enable());
     station.exchange.readRoute();
     QTRY_COMPARE(station.exchange.statusText(), QStringLiteral("The drone has no route."));
+    QVERIFY(station.exchange.hasFailed());
     QVERIFY(!station.exchange.isRouteInDrone());
 }
 

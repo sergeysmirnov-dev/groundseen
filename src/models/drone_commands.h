@@ -55,6 +55,8 @@ class DroneCommands : public QObject
     // The last command and the answer of the autopilot.
     Q_PROPERTY(QString statusText READ statusText NOTIFY changed)
     Q_PROPERTY(bool failed READ hasFailed NOTIFY changed)
+    // The status text speaks of a command that has no answer yet.
+    Q_PROPERTY(bool waiting READ isWaiting NOTIFY changed)
 
 public:
     explicit DroneCommands(QObject *parent = nullptr);
@@ -101,6 +103,7 @@ public:
     void setSteeringSpeedMps(double speedMps);
     QString statusText() const;
     bool hasFailed() const;
+    bool isWaiting() const;
 
     // Follows after the fence has been stored in the drone.
     void setFenceActive(bool active);

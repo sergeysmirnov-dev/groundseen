@@ -55,6 +55,7 @@ private:
     void followLink();
     void reset();
     bool canStart() const;
+    bool hasReadNothing() const;
     void begin(Action action);
     void receive(const std::vector<groundseen::ReceivedMessage> &messages, std::int64_t nowUs);
     void finish();
