@@ -34,6 +34,7 @@ private slots:
     void unknownCameraDirectionHasToBeConfirmed();
     void enteredViewAngleReplacesTheLog();
     void frameFollowsTheTimeCursor();
+    void frameNeedsNoFinishedCalculation();
     void placeKnowsItsMoments();
     void onlyPhotosCountWhenThereAreAny();
     void onlyVideoCountsWhenTheUserSaysSo();
@@ -192,6 +193,19 @@ void TestCoverageCheck::frameFollowsTheTimeCursor()
 
     check.flight.seek(255); // no satellites
     QVERIFY(check.coverage.frame().isEmpty());
+}
+
+void TestCoverageCheck::frameNeedsNoFinishedCalculation()
+{
+    Check check;
+    QList<QGeoCoordinate> frame;
+    connect(&check.flight, &FlightReplay::flightChanged, this, [&] {
+        check.flight.seek(300);
+        frame = check.coverage.frame();
+    });
+    QVERIFY(check.open(kSurveyFlight));
+    QCOMPARE(frame.size(), 4);
+    QVERIFY(std::abs(frame[0].distanceTo(frame[1]) - 46.6) < 0.3);
 }
 
 void TestCoverageCheck::placeKnowsItsMoments()

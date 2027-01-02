@@ -887,11 +887,12 @@ void CoverageCheck::updateFrame()
     QList<QGeoCoordinate> corners;
     if (vehicle() && cameraDirection() != FlightNotes::NotConfirmed) {
         const FlightReplay &flight = *m_notes->flight();
-        const auto view = viewAt(*vehicle(), camera(), localFrame(), flight.timestampAt(flight.positionS()),
+        const LocalFrame frame = flightFrame(); // the calculation may still wait for the heights of the ground
+        const auto view = viewAt(*vehicle(), camera(), frame, flight.timestampAt(flight.positionS()),
                                  *m_ground);
         if (view) {
             for (const GroundPoint &corner : footprintOf(*view, *m_ground))
-                corners.append(coordinateOf(localFrame().toGeo(corner)));
+                corners.append(coordinateOf(frame.toGeo(corner)));
         }
     }
     updatePicturePlace();
@@ -939,7 +940,7 @@ std::optional<CameraView> CoverageCheck::videoView() const
     if (!vehicle() || m_videoSize.isEmpty() || cameraDirection() == FlightNotes::NotConfirmed)
         return std::nullopt;
     const FlightReplay &flight = *m_notes->flight();
-    return viewAt(*vehicle(), videoCamera(), localFrame(), flight.timestampAt(flight.positionS()), *m_ground);
+    return viewAt(*vehicle(), videoCamera(), flightFrame(), flight.timestampAt(flight.positionS()), *m_ground);
 }
 
 std::optional<CameraView> CoverageCheck::videoViewAt(std::int64_t timestampUs) const
@@ -953,7 +954,7 @@ QGeoCoordinate CoverageCheck::coordinateAt(const QPointF &picturePlace) const
 {
     const auto view = videoView();
     const auto place = view ? groundOf(*view, {picturePlace.x(), picturePlace.y()}, *m_ground) : std::nullopt;
-    return place ? coordinateOf(localFrame().toGeo(*place)) : QGeoCoordinate();
+    return place ? coordinateOf(flightFrame().toGeo(*place)) : QGeoCoordinate();
 }
 
 void CoverageCheck::updatePicturePlace()
@@ -962,7 +963,7 @@ void CoverageCheck::updatePicturePlace()
     if (m_place.coordinate.isValid()) {
         const auto view = videoView();
         const auto seen =
-            view ? pictureOf(*view, groundPointOf(localFrame(), m_place.coordinate), *m_ground) : std::nullopt;
+            view ? pictureOf(*view, groundPointOf(flightFrame(), m_place.coordinate), *m_ground) : std::nullopt;
         if (seen)
             point = QPointF(seen->right, seen->down);
     }
