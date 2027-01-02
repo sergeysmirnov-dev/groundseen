@@ -152,7 +152,7 @@ OverlayPane {
             implicitHeight: contentHeight
             Layout.fillWidth: true
             Layout.fillHeight: true
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: PanelScrollBar {}
 
             delegate: ItemDelegate {
                 id: row

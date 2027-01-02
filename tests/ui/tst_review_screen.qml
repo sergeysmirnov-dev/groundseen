@@ -330,6 +330,27 @@ Item {
             tryCompare(map, "width", width)
         }
 
+        function test_longListShowsThatItGoesOn() {
+            openTab("eventsTab")
+            const list = findChild(screen, "eventList")
+            tryVerify(() => list.itemAtIndex(1))
+            screen.anchors.bottomMargin = screen.height - 500
+            tryVerify(() => list.contentHeight > list.height)
+            const bar = list.ScrollBar.vertical
+            verify(bar.visible && bar.contentItem.opacity === 1)
+            list.contentY = 60
+            const count = replay.events.length
+            // A new event must not take the reader back to the beginning.
+            replay.batteryLimitPercent = 1
+            compare(replay.events.length, count - 1)
+            compare(list.contentY, 60)
+            replay.batteryLimitPercent = 20
+            compare(replay.events.length, count)
+            compare(list.contentY, 60)
+            screen.anchors.bottomMargin = 0
+            tryVerify(() => !bar.visible || list.contentHeight > list.height)
+        }
+
         function test_messagesFollowCursor() {
             openTab("messagesTab")
             const list = findChild(screen, "messageList")

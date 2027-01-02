@@ -42,6 +42,11 @@ ScrollView {
     contentWidth: availableWidth
     // Even an empty bar would take the clicks at the bottom of the panel.
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ScrollBar.vertical: PanelScrollBar {
+        parent: root
+        x: root.width - width
+        height: root.height
+    }
 
     component PlanButton: PanelButton {
         Layout.fillWidth: true

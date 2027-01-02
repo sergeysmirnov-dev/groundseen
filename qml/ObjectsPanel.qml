@@ -36,6 +36,11 @@ ScrollView {
 
     contentWidth: availableWidth
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ScrollBar.vertical: PanelScrollBar {
+        parent: root
+        x: root.width - width
+        height: root.height
+    }
 
     component DrawButton: PanelButton {
         Layout.fillWidth: true

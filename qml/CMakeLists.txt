@@ -23,6 +23,7 @@ qt_add_qml_module(groundseen_ui
         EnableCommandsDialog.qml
         FlyDialog.qml
         CountedItemView.qml
+        CountedModel.qml
         CoveragePanel.qml
         DiskStrip.qml
         EventIcon.qml
@@ -52,6 +53,7 @@ qt_add_qml_module(groundseen_ui
         PanelHeading.qml
         PanelNote.qml
         PanelNumber.qml
+        PanelScrollBar.qml
         PanelToolButton.qml
         PicturesDialog.qml
         PlaceCard.qml

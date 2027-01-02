@@ -29,7 +29,7 @@ Rectangle {
         clip: true
         model: root.alerts.alerts
 
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: PanelScrollBar {}
 
         delegate: Item {
             id: row

@@ -12,6 +12,7 @@ QtObject {
     readonly property color panel: "#1c2229"
     readonly property color panelRaised: "#28303a"
     readonly property color border: "#343d48"
+    readonly property color scrollBar: "#5a6675"
 
     readonly property color text: "#e6eaef"
     readonly property color textMuted: "#98a4b3"

@@ -28,6 +28,9 @@ Rectangle {
     readonly property bool routeOpen: open && current === 3
 
     property int current: 0
+    // For a row whose event or message has just gone.
+    property eventItem noEvent
+    property messageItem noMessage
     // A click on the current tab leaves only the tabs, so that the map and the video are larger.
     property bool open: true
 
@@ -179,7 +182,10 @@ Rectangle {
 
                 objectName: "eventList"
                 clip: true
-                model: root.flight.events
+                model: CountedModel {
+                    rows: root.flight.events.length
+                }
+                ScrollBar.vertical: PanelScrollBar {}
 
                 EmptyHint {
                     visible: root.flight.loaded && eventList.count === 0
@@ -190,7 +196,7 @@ Rectangle {
                     id: row
 
                     required property int index
-                    required property eventItem modelData
+                    readonly property eventItem modelData: root.flight.events[index] ?? root.noEvent
                     readonly property bool isNow: root.flight.positionS >= modelData.timeS
                                                   && root.flight.positionS <= modelData.endS
 
@@ -301,9 +307,12 @@ Rectangle {
 
                 objectName: "messageList"
                 clip: true
-                model: root.flight.messages
+                model: CountedModel {
+                    rows: root.flight.messages.length
+                }
                 currentIndex: root.flight.currentMessage
                 highlightMoveDuration: 0
+                ScrollBar.vertical: PanelScrollBar {}
 
                 EmptyHint {
                     visible: root.flight.loaded && messageList.count === 0
@@ -314,7 +323,7 @@ Rectangle {
                     id: messageRow
 
                     required property int index
-                    required property messageItem modelData
+                    readonly property messageItem modelData: root.flight.messages[index] ?? root.noMessage
 
                     width: ListView.view.width
                     padding: Theme.spacing / 2
