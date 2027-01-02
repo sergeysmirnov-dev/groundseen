@@ -101,6 +101,7 @@ public:
         std::shared_ptr<const video::VideoIndex> index;
         double startS = 0;
         bool growing = false; // still being recorded
+        bool fromArrival = false; // the start is not exact
     };
     QList<Ready> readyVideos() const;
     QString currentPath() const { return current().path; }

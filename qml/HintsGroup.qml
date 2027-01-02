@@ -16,17 +16,13 @@ PanelGroup {
     // False for a video without telemetry: there no hint has a place, and the map says so.
     property bool placesKnown: true
 
-    signal hintSelected(int index)
+    signal hintSelected(int number)
     signal modelRequested()
 
     title: qsTr("People in the video")
     badge: qsTr("experimental")
     foldable: true
     summary: search.uncheckedCount > 0 ? qsTr("Not checked yet: %1").arg(search.uncheckedCount) : ""
-
-    // The group whose hints are shown one by one, and the one of them that is looked at.
-    property string openedGroup
-    property int chosen: 0
 
     PanelNote {
         text: qsTr("These are only hints. No hint does not mean that nobody is there.")
@@ -142,49 +138,37 @@ PanelGroup {
 
     Repeater {
         objectName: "hintList"
-        // A number, not the list: rows must not be made anew while the search goes on.
-        model: root.search.groups.length
+        model: root.search.groups
 
-        delegate: ColumnLayout {
-            id: groupRow
+        delegate: Loader {
+            id: row
 
-            required property int index
-            property hintGroupItem noGroup
-            property hintItem noHint
-            readonly property hintGroupItem group: root.search.groups[index] ?? noGroup
-            readonly property bool many: group.count > 1
-            readonly property bool opened: many && root.openedGroup === group.id
-            readonly property int chosen: Math.min(root.chosen, group.count - 1)
-            readonly property int hintIndex: group.first + (opened ? chosen : 0)
+            required property hintGroupItem group
 
-            spacing: 4
+            sourceComponent: group.count > 1 ? several : single
+            Layout.fillWidth: true
 
-            HintGroupRow {
-                objectName: "hintGroupRow"
-                visible: groupRow.many
-                search: root.search
-                group: groupRow.group
-                opened: groupRow.opened
-                chosen: groupRow.chosen
-                onClicked: {
-                    root.openedGroup = groupRow.opened ? "" : groupRow.group.id
-                    root.chosen = groupRow.group.best - groupRow.group.first
-                    if (groupRow.opened)
-                        root.hintSelected(groupRow.group.best)
+            Component {
+                id: several
+
+                HintGroupRow {
+                    objectName: "hintGroupRow"
+                    search: root.search
+                    group: row.group
+                    placesKnown: root.placesKnown
+                    onHintSelected: number => root.hintSelected(number)
                 }
-                onHintChosen: number => {
-                    root.chosen = number
-                    root.hintSelected(groupRow.group.first + number)
-                }
-                onVerdictGiven: verdict => Qt.callLater(root.search.judgeGroup, groupRow.index, verdict)
             }
-            HintRow {
-                objectName: "hintRow"
-                visible: !groupRow.many || groupRow.opened
-                hint: root.search.hints[groupRow.hintIndex] ?? groupRow.noHint
-                placesKnown: root.placesKnown
-                onClicked: root.hintSelected(groupRow.hintIndex)
-                onVerdictGiven: verdict => Qt.callLater(root.search.judge, groupRow.hintIndex, verdict)
+            Component {
+                id: single
+
+                HintRow {
+                    objectName: "hintRow"
+                    hint: row.group.best
+                    placesKnown: root.placesKnown
+                    onClicked: root.hintSelected(hint.number)
+                    onVerdictGiven: verdict => Qt.callLater(root.search.judge, hint.number, verdict)
+                }
             }
         }
     }
@@ -193,8 +177,8 @@ PanelGroup {
         text: root.search.checkedCount > 0 ? qsTr("All hints are checked.") : qsTr("Nothing that looks like a person.")
     }
     PanelNote {
-        visible: root.search.hints.length < root.search.uncheckedCount
-        text: qsTr("Only the surest ones are shown, %1 of %2.").arg(root.search.hints.length).arg(root.search.uncheckedCount)
+        visible: root.search.hiddenGroupCount > 0
+        text: qsTr("Only the surest are in the list. Groups that are not shown: %1.").arg(root.search.hiddenGroupCount)
     }
     CheckBox {
         objectName: "showCheckedBox"

@@ -17,7 +17,7 @@ Rectangle {
     // Their parts that somebody has watched.
     property list<timelineSpan> watchedSpans
     // Places where there may be a person.
-    property list<hintGroupItem> hintGroups
+    property HintGroupList hintGroups
     property bool allCharts: false
 
     color: Theme.panel
@@ -313,12 +313,12 @@ Rectangle {
 
             Repeater {
                 objectName: "hintTicks"
-                model: videoRow.visible ? root.hintGroups : []
+                model: videoRow.visible ? root.hintGroups : null
 
                 Rectangle {
-                    required property hintGroupItem modelData
+                    required property hintGroupItem group
 
-                    x: plot.xAt(Math.max(modelData.timeS, 0)) - 3 // a video may begin earlier
+                    x: plot.xAt(Math.max(group.timeS, 0)) - 3 // a video may begin earlier
                     y: videoRow.y
                     width: 6
                     height: videoRow.height

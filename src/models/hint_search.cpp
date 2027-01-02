@@ -4,9 +4,9 @@
 #include "models/hint_search.h"
 
 #include "hints/camera_path.h"
-#include "hints/hint_places.h"
 #include "hints/look_times.h"
 #include "hints/person_finder.h"
+#include "hints/person_size.h"
 #include "models/json_file.h"
 #include "video/video_file.h"
 
@@ -22,9 +22,8 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <iterator>
 #include <optional>
-#include <tuple>
-#include <unordered_map>
 #include <utility>
 
 using namespace groundseen;
@@ -141,6 +140,7 @@ int HintSearch::Found::percent() const
 
 HintSearch::HintSearch(QObject *parent) : QObject(parent)
 {
+    m_writer.setMaxThreadCount(1);
     connect(&m_watcher, &QFutureWatcherBase::resultsReadyAt, this, &HintSearch::takeSteps);
     connect(&m_watcher, &QFutureWatcherBase::finished, this, &HintSearch::finishVideo);
     connect(&m_lookWatcher, &QFutureWatcherBase::finished, this, [this] {
@@ -155,8 +155,7 @@ HintSearch::~HintSearch()
     m_watcher.disconnect(this);
     m_lookWatcher.disconnect(this);
     m_watcher.cancel();
-    if (m_unsaved)
-        save();
+    finishWriting();
 }
 
 bool HintSearch::isAvailable()
@@ -273,7 +272,7 @@ void HintSearch::setLeastPercent(int percent)
         return;
     m_leastPercent = percent;
     emit leastPercentChanged();
-    updateHints();
+    placeAll();
 }
 
 void HintSearch::setShowChecked(bool show)
@@ -282,7 +281,7 @@ void HintSearch::setShowChecked(bool show)
         return;
     m_showChecked = show;
     emit showCheckedChanged();
-    updateHints();
+    showHints();
 }
 
 // The video may begin before the flight.
@@ -420,12 +419,16 @@ void HintSearch::searchNext()
         if (!isNew && fromUs >= endUs && (!known || known->skippedUs.empty()))
             continue;
         if (!known || !isUpToDate(*known)) {
-            std::erase_if(m_searched, [&video](const Searched &old) { return old.path == video.path; });
+            m_openedGroup = m_chosenHint = -1;
+            const auto old = std::erase_if(m_searched, [&video](const Searched &one) { return one.path == video.path; });
             m_searched.push_back({.path = video.path,
                                   .bytes = QFileInfo(video.path).size(),
                                   .model = nameOfModel(usedModel()),
-                                  .growing = video.growing});
-            updateHints();
+                                  .growing = video.growing,
+                                  .number = ++m_searchedCount,
+                                  .startS = video.startS});
+            if (old > 0)
+                placeAll();
         }
         Searched &searched = *searchedOf(video);
 
@@ -515,7 +518,7 @@ void HintSearch::search(const FlightVideo::Ready &video, std::vector<std::int64_
                 error = file && !file->errorText().isEmpty() ? file->errorText() : tr("The video is damaged.");
                 break;
             }
-            Step step{.picture = {.timeUs = timeUs},
+            Step step{.timeUs = timeUs,
                       .untilUs = untilUs > 0 && i + 1 < times.size() ? times[i + 1] : untilUs,
                       .thorough = thorough};
 
@@ -541,7 +544,7 @@ void HintSearch::search(const FlightVideo::Ready &video, std::vector<std::int64_
                 findings = withoutRepeats(std::move(findings));
             }
             for (const Finding &finding : findings) {
-                step.picture.found.push_back({.box = {finding.box.left / image.width(), finding.box.top / image.height(),
+                step.found.push_back({.box = {finding.box.left / image.width(), finding.box.top / image.height(),
                                                       finding.box.right / image.width(),
                                                       finding.box.bottom / image.height()},
                                               .confidence = finding.confidence,
@@ -559,24 +562,21 @@ void HintSearch::search(const FlightVideo::Ready &video, std::vector<std::int64_
 }
 
 // The thorough search adds to what is known about a picture. The verdicts stay.
-void HintSearch::addPicture(Searched &searched, const SearchedPicture &picture)
+std::deque<HintSearch::Found> &HintSearch::addPicture(Searched &searched, const Step &step)
 {
-    const auto known = std::ranges::find(searched.pictures, picture.timeUs, &SearchedPicture::timeUs);
-    if (known == searched.pictures.end()) {
-        searched.pictures.push_back(picture);
-        return;
-    }
-    for (const Found &found : picture.found) {
+    std::deque<Found> &known = searched.pictures[step.timeUs];
+    for (const Found &found : step.found) {
         const auto same = std::ranges::find_if(
-            known->found, [&found](const Found &old) { return isSameThing(old.box, found.box); });
-        if (same == known->found.end()) {
-            known->found.push_back(found);
+            known, [&found](const Found &old) { return isSameThing(old.box, found.box); });
+        if (same == known.end()) {
+            known.push_back(found);
         } else if (found.confidence > same->confidence) {
-            const Verdict verdict = same->verdict;
-            *same = found;
-            same->verdict = verdict;
+            same->box = found.box;
+            same->confidence = found.confidence;
+            same->jpeg = found.jpeg;
         }
     }
+    return known;
 }
 
 std::optional<Look> HintSearch::lookAt(const std::vector<Look> &looks, std::int64_t timeUs)
@@ -649,6 +649,8 @@ void HintSearch::takeSteps(int begin, int end)
     const auto searched = std::ranges::find(m_searched, m_searchedPath, &Searched::path);
     if (!isRunning() || searched == m_searched.end())
         return;
+    const QList<FlightVideo::Ready> videos = m_video->readyVideos();
+    const auto video = std::ranges::find(videos, m_searchedPath, &FlightVideo::Ready::path);
     bool found = false;
     for (int i = begin; i < end; ++i) {
         const Step step = m_watcher.resultAt(i);
@@ -661,14 +663,14 @@ void HintSearch::takeSteps(int begin, int end)
             searched->thoroughUntilUs = std::max(searched->thoroughUntilUs, step.untilUs);
         if (step.look)
             searched->looks.push_back(*step.look);
-        if (!step.picture.found.empty()) {
-            addPicture(*searched, step.picture);
+        if (!step.found.empty() && video != videos.end()) {
+            place(*video, *searched, step.timeUs, addPicture(*searched, step));
             found = true;
         }
         m_unsaved = true;
     }
     if (found)
-        updateHints();
+        showHints();
     else
         updateMarks();
     emit progressChanged();
@@ -689,51 +691,52 @@ void HintSearch::finishVideo()
     emit progressChanged();
 }
 
-void HintSearch::judge(int index, Verdict verdict)
+void HintSearch::judge(int hint, Verdict verdict)
 {
-    if (index < 0 || index >= int(m_hints.size()))
+    if (hint < 0 || hint >= int(m_hints.size()))
         return;
-    Hint &hint = m_hints[index];
     // One marker of a group stands for all of it, so the others still need one.
-    std::vector<Hint *> others;
-    const auto group = std::ranges::find_if(m_groups, [index](const HintGroupItem &item) {
-        return index >= item.first && index < item.first + item.count;
-    });
-    for (int i = group->first; i < group->first + group->count && markerOf(hint.item); ++i) {
-        if (i != index && m_hints[i].item.verdict == hint.item.verdict)
-            others.push_back(&m_hints[i]);
+    const Verdict before = Verdict(m_hints[hint].item.verdict);
+    if (markerOf(m_hints[hint].item)) {
+        std::vector<int> others;
+        for (const std::size_t other : m_book.groups()[m_book.hints()[hint].group].hints) {
+            if (int(other) != hint && m_hints[other].item.verdict == before)
+                others.push_back(int(other));
+        }
+        if (!others.empty()
+            && std::ranges::none_of(others, [this](int other) { return markerOf(m_hints[other].item).has_value(); }))
+            addMarker(others, before);
     }
-    if (!others.empty() && std::ranges::none_of(others, [this](const Hint *other) { return markerOf(other->item).has_value(); }))
-        addMarker(others, Verdict(hint.item.verdict));
-    judge(std::vector{&hint}, verdict);
+    judge(std::vector{hint}, verdict);
 }
 
 void HintSearch::judgeGroup(int group, Verdict verdict)
 {
-    if (group < 0 || group >= m_groups.size())
+    if (group < 0 || group >= int(m_book.groups().size()))
         return;
-    std::vector<Hint *> hints;
-    for (int i = m_groups[group].first; i < m_groups[group].first + m_groups[group].count; ++i) {
-        if ((m_hints[i].item.verdict == Unchecked) != (verdict == Unchecked))
-            hints.push_back(&m_hints[i]);
+    std::vector<int> hints;
+    for (const std::size_t hint : m_book.groups()[group].hints) {
+        if ((m_hints[hint].item.verdict == Unchecked) != (verdict == Unchecked))
+            hints.push_back(int(hint));
     }
     if (!hints.empty())
         judge(hints, verdict);
 }
 
-void HintSearch::judge(const std::vector<Hint *> &hints, Verdict verdict)
+void HintSearch::judge(const std::vector<int> &hints, Verdict verdict)
 {
-    for (const Hint *hint : hints) {
-        for (Found *found : hint->found)
-            found->verdict = Unchecked;
-        hint->found.front()->verdict = verdict;
-        if (const auto marker = markerOf(hint->item))
+    for (const int number : hints) {
+        Hint &hint = m_hints[number];
+        if (const auto marker = markerOf(hint.item))
             m_coverage->notes()->removeMarker(int(*marker));
+        for (Found *found : hint.found)
+            found->verdict = found == hint.shown ? verdict : Unchecked;
+        updateHint(hint);
     }
     if (verdict == Person || verdict == Clue)
         addMarker(hints, verdict);
     m_unsaved = true;
-    updateHints();
+    showHints();
     if (!isRunning())
         save();
 }
@@ -759,9 +762,10 @@ std::optional<qsizetype> HintSearch::markerOf(const HintItem &hint) const
 }
 
 // One marker for all of them, at the surest one.
-void HintSearch::addMarker(const std::vector<Hint *> &hints, Verdict verdict)
+void HintSearch::addMarker(const std::vector<int> &hints, Verdict verdict)
 {
-    const HintItem &best = (*std::ranges::max_element(hints, {}, [](const Hint *hint) { return hint->item.percent; }))->item;
+    const HintItem &best =
+        m_hints[*std::ranges::max_element(hints, {}, [this](int hint) { return m_hints[hint].item.percent; })].item;
     const QGeoCoordinate coordinate = markerPlaceOf(best);
     if (!coordinate.isValid())
         return;
@@ -797,201 +801,259 @@ void HintSearch::requestUpdate()
                 if (m_waiting)
                     searchNext();
             }
+            if (isPlacedAnew())
+                placeAll();
             updateDetail();
-            updateHints();
             emit progressChanged();
         },
         Qt::QueuedConnection);
 }
 
-void HintSearch::updateHints()
+HintSearch::PlaceSource HintSearch::placeSource() const
 {
+    if (!m_coverage || !flight() || !flight()->vehicle())
+        return {};
+    // During a flight more and more of the same ground is read. What was found already stays where it is.
+    const void *ground = &m_coverage->ground();
+    if (flight()->isReceived())
+        ground = m_coverage->isGroundKnown() ? flight() : nullptr;
+    return {.direction = m_coverage->cameraDirection(),
+            .fovDeg = m_coverage->fovFromLog() && m_coverage->fovInLog() ? 0 : m_coverage->horizontalFovDeg(),
+            .videoSize = m_coverage->videoSize(),
+            .ground = ground};
+}
+
+bool HintSearch::isPlacedAnew() const
+{
+    // While a camera films, the time of its first picture gets a little better.
+    constexpr double roundingS = 0.1;
+    if (m_placeSource != placeSource())
+        return true;
+    const QList<FlightVideo::Ready> videos = m_video ? m_video->readyVideos() : QList<FlightVideo::Ready>();
+    return std::ranges::any_of(m_searched, [&videos](const Searched &searched) {
+        const auto video =
+            std::ranges::find_if(videos, [&searched](const FlightVideo::Ready &one) { return isSame(searched, one); });
+        if (video == videos.end() || !searched.startS)
+            return searched.startS.has_value() != (video != videos.end());
+        const double movedS = std::abs(video->startS - *searched.startS);
+        return movedS > (video->fromArrival ? roundingS : 1e-6);
+    });
+}
+
+// Everything from the beginning: another flight, or the user has changed something.
+void HintSearch::placeAll()
+{
+    // What the operator was looking at is still open afterwards.
+    const Found *chosen = m_chosenHint >= 0 ? m_hints[m_chosenHint].shown : nullptr;
+    const Found *opened = m_openedGroup >= 0
+        ? m_hints[chosen ? std::size_t(m_chosenHint) : m_book.groups()[m_openedGroup].hints.front()].shown : nullptr;
+    m_book = {};
     m_hints.clear();
     m_tracks.clear();
+    m_details.clear();
+    m_unknownLooks = 0;
+    m_placeSource = placeSource();
+    for (Searched &searched : m_searched) {
+        searched.startS.reset();
+        for (auto &[timeUs, findings] : searched.pictures) {
+            for (Found &found : findings)
+                found.numbers.reset();
+        }
+    }
+    QList<FlightVideo::Ready> videos = m_video ? m_video->readyVideos() : QList<FlightVideo::Ready>();
+    std::ranges::stable_sort(videos, {}, &FlightVideo::Ready::startS);
+    for (const FlightVideo::Ready &video : std::as_const(videos)) {
+        if (Searched *searched = searchedOf(video)) {
+            searched->startS = video.startS;
+            for (auto &[timeUs, findings] : searched->pictures)
+                place(video, *searched, timeUs, findings);
+        }
+    }
+    m_chosenHint = chosen && chosen->numbers ? int(chosen->numbers->hint) : -1;
+    m_openedGroup = opened && opened->numbers ? int(m_book.hints()[opened->numbers->hint].group) : -1;
+    showHints();
+}
+
+// Gives the findings of one picture their places among the others.
+void HintSearch::place(const FlightVideo::Ready &video, Searched &searched, std::int64_t timeUs, std::deque<Found> &findings)
+{
+    if (!flight() || !flight()->vehicle())
+        return;
+    if (!searched.startS)
+        searched.startS = video.startS;
+    const std::int64_t timestampUs = videoStartUs(video) + timeUs;
+    const double heightPart = double(video.index->pictureSize.height()) / std::max(video.index->pictureSize.width(), 1);
+    const auto view = m_coverage->videoViewAt(timestampUs);
+    const std::optional<Look> look = lookAt(searched.looks, timeUs);
+    std::vector<Found *> added;
+    std::vector<Sighting> sightings;
+    for (Found &found : findings) {
+        if (found.numbers) {
+            updateHint(m_hints[found.numbers->hint]);
+            continue;
+        }
+        if (found.percent() < m_leastPercent)
+            continue;
+        found.timestampUs = timestampUs;
+        found.place = view ? groundOf(*view, feetOf(found.box), m_coverage->ground()) : std::nullopt;
+        // Nothing else is there, so nothing is joined with it.
+        const Look onStrip = look ? *look : Look{.right = -kUnknownWay * double(++m_unknownLooks)};
+        added.push_back(&found);
+        sightings.push_back({.place = found.place,
+                             .onStrip = {onStrip.right + found.box.left, onStrip.down + found.box.top * heightPart,
+                                         onStrip.right + found.box.right, onStrip.down + found.box.bottom * heightPart}});
+    }
+    const std::vector<HintBook::Numbers> numbers = m_book.add(searched.number, timestampUs, sightings);
+    m_hints.resize(m_book.hints().size());
+    for (std::size_t i = 0; i < added.size(); ++i) {
+        added[i]->numbers = numbers[i];
+        if (numbers[i].track >= m_tracks.size())
+            m_tracks.resize(numbers[i].track + 1);
+        Track &track = m_tracks[numbers[i].track];
+        track.searched = &searched;
+        track.seen.insert(std::ranges::upper_bound(track.seen, timeUs, {}, &Seen::timeUs), {timeUs, added[i]});
+        Hint &hint = m_hints[numbers[i].hint];
+        hint.item.number = int(numbers[i].hint);
+        hint.found.push_back(added[i]);
+        updateHint(hint);
+    }
+}
+
+void HintSearch::updateHint(Hint &hint) const
+{
+    const auto toCoordinate = [this](const std::optional<GroundPoint> &place) {
+        if (!place)
+            return QGeoCoordinate();
+        const GeoPoint geo = m_coverage->flightFrame().toGeo(*place);
+        return QGeoCoordinate(geo.latitudeDeg, geo.longitudeDeg);
+    };
+    const auto judged = std::ranges::find_if(hint.found, [](const Found *found) { return found->verdict != Unchecked; });
+    const Found *shown =
+        judged != hint.found.end() ? *judged : *std::ranges::max_element(hint.found, {}, &Found::confidence);
+    hint.item.verdict = shown->verdict;
+    hint.item.pictureCount = int(hint.found.size());
+    if (hint.shown == shown && hint.item.percent == shown->percent())
+        return;
+    hint.shown = shown;
+    hint.item.percent = shown->percent();
+    hint.item.timeS = flight()->secondsAt(shown->timestampUs);
+    hint.item.coordinate = toCoordinate(shown->place);
+    hint.item.firstCoordinate = toCoordinate(m_book.hints()[std::size_t(hint.item.number)].place);
+    hint.item.picture = QStringLiteral("data:image/jpeg;base64,") + QString::fromLatin1(shown->jpeg.toBase64());
+}
+
+void HintSearch::showHints()
+{
     const QList<HintItem> before = std::exchange(m_items, {});
-    const QList<HintGroupItem> groupsBefore = std::exchange(m_groups, {});
     const int uncheckedBefore = std::exchange(m_uncheckedCount, 0);
     const int checkedBefore = std::exchange(m_checkedCount, 0);
-
-    if (m_video && flight() && flight()->vehicle()) {
-        struct Picture {
-            std::int64_t timestampUs = 0;
-            Found *found = nullptr;
-            Seen seen;
-        };
-        struct Known {
-            std::size_t hint = 0;
-            Verdict verdict = Unchecked;
-        };
-        std::unordered_map<const Found *, Known> known;
-        const auto addHint = [this, &known](const std::vector<Picture> &pictures, const std::vector<std::size_t> &person) {
-            Hint hint{.spot = {.range = {pictures[person.front()].timestampUs, pictures[person.back()].timestampUs}},
-                      .firstBox = pictures[person.front()].found->box};
-            const Picture *best = nullptr;
-            Verdict verdict = Unchecked;
-            for (const std::size_t i : person) {
-                const Picture &picture = pictures[i];
-                if (!best || picture.found->confidence > best->found->confidence)
-                    best = &picture;
-                hint.found.push_back(picture.found);
-                if (picture.found->verdict != Unchecked)
-                    verdict = picture.found->verdict;
-            }
-            for (const Found *found : hint.found)
-                known[found] = {.hint = m_hints.size(), .verdict = verdict};
-            hint.item.timeS = flight()->secondsAt(best->timestampUs);
-            hint.item.pictureCount = int(person.size());
-            hint.spot.place = best->seen.place;
-            if (best->seen.place) {
-                const GeoPoint geo = m_coverage->flightFrame().toGeo(*best->seen.place);
-                hint.item.coordinate = {geo.latitudeDeg, geo.longitudeDeg};
-            }
-            std::ranges::stable_sort(hint.found, std::greater{}, &Found::confidence);
-            m_hints.push_back(std::move(hint));
-        };
-
-        std::vector<Picture> onGround;
-        for (const FlightVideo::Ready &video : m_video->readyVideos()) {
-            Searched *searched = searchedOf(video);
-            if (!searched)
-                continue;
-            std::ranges::sort(searched->pictures, {}, &SearchedPicture::timeUs);
-            const double heightPart = double(video.index->pictureSize.height()) / std::max(video.index->pictureSize.width(), 1);
-            std::vector<Picture> onStrip;
-            std::vector<StripSighting> strip;
-            for (SearchedPicture &picture : searched->pictures) {
-                const std::int64_t timestampUs = videoStartUs(video) + picture.timeUs;
-                const auto view = m_coverage->videoViewAt(timestampUs);
-                const std::optional<Look> look = lookAt(searched->looks, picture.timeUs);
-                for (Found &found : picture.found) {
-                    if (found.percent() < m_leastPercent)
-                        continue;
-                    const auto ground = view ? groundOf(*view, feetOf(found.box), m_coverage->ground()) : std::nullopt;
-                    const Picture seen{.timestampUs = timestampUs,
-                                       .found = &found,
-                                       .seen = {.searched = searched, .timeUs = picture.timeUs, .found = &found, .place = ground}};
-                    if (ground)
-                        onGround.push_back(seen);
-                    // Nothing else is there, so nothing is joined with it.
-                    const Look place = look.value_or(Look{.right = -kUnknownWay * double(onStrip.size() + 1)});
-                    onStrip.push_back(seen);
-                    strip.push_back({.timeUs = picture.timeUs,
-                                     .box = {place.right + found.box.left, place.down + found.box.top * heightPart,
-                                             place.right + found.box.right, place.down + found.box.bottom * heightPart}});
-                }
-            }
-            for (std::vector<std::size_t> &person : peopleOnStrip(strip)) {
-                Track track;
-                for (const std::size_t i : person)
-                    track.push_back(onStrip[i].seen);
-                m_tracks.push_back(std::move(track));
-                std::erase_if(person, [&onStrip](std::size_t i) { return onStrip[i].seen.place.has_value(); });
-                if (!person.empty())
-                    addHint(onStrip, person);
-            }
-        }
-        std::ranges::stable_sort(onGround, {}, &Picture::timestampUs);
-        std::vector<Sighting> sightings;
-        for (const Picture &picture : onGround) {
-            sightings.push_back({.timestampUs = picture.timestampUs,
-                                 .finding = {.box = picture.found->box, .confidence = picture.found->confidence},
-                                 .place = *picture.seen.place});
-        }
-        for (const HintPlace &place : placesOf(sightings))
-            addHint(onGround, place.sightings);
-        for (Track &track : m_tracks) {
-            for (Seen &seen : track) {
-                seen.hint = known[seen.found].hint;
-                seen.verdict = known[seen.found].verdict;
-            }
-        }
-    }
-
-    for (Hint &hint : m_hints) {
-        const auto judged = std::ranges::find_if(hint.found, [](const Found *found) { return found->verdict != Unchecked; });
-        hint.item.verdict = judged != hint.found.end() ? (*judged)->verdict : Unchecked;
-        hint.item.percent = hint.found.front()->percent();
+    for (const Hint &hint : m_hints) {
         ++(hint.item.verdict == Unchecked ? m_uncheckedCount : m_checkedCount);
+        if (isShown(hint))
+            m_items.append(hint.item);
     }
-    groupHints();
-    for (Hint &hint : m_hints) {
-        hint.item.picture =
-            QStringLiteral("data:image/jpeg;base64,") + QString::fromLatin1(hint.found.front()->jpeg.toBase64());
-        m_items.append(hint.item);
+
+    QList<HintGroupItem> groups;
+    m_hiddenGroupCount = 0;
+    for (std::size_t number = 0; number < m_book.groups().size(); ++number) {
+        HintGroupItem group{.number = int(number)};
+        for (const std::size_t one : m_book.groups()[number].hints) {
+            const Hint &hint = m_hints[one];
+            if (!isShown(hint))
+                continue;
+            ++group.count;
+            group.uncheckedCount += hint.item.verdict == Unchecked ? 1 : 0;
+            if (group.count == 1)
+                group.timeS = flight()->secondsAt(m_book.hints()[one].range.startUs);
+            if (group.count == 1 || hint.item.percent > group.best.percent)
+                group.best = hint.item;
+        }
+        if (group.count > 0)
+            groups.append(group);
     }
+    if (groups.size() > maxGroups) {
+        std::ranges::stable_sort(groups, std::greater{}, [this](const HintGroupItem &group) {
+            return group.number == m_openedGroup ? 101 : group.best.percent;
+        });
+        m_hiddenGroupCount = int(groups.size()) - maxGroups;
+        groups.resize(maxGroups);
+        std::ranges::sort(groups, {}, &HintGroupItem::number);
+    }
+    m_groups.setItems(groups);
+    showOpened();
     // A live flight changes every second, its hints do not.
-    if (m_items != before || m_groups != groupsBefore || m_uncheckedCount != uncheckedBefore || m_checkedCount != checkedBefore)
+    if (m_items != before || m_uncheckedCount != uncheckedBefore || m_checkedCount != checkedBefore)
         emit hintsChanged();
     updateMarks();
 }
 
-// Leaves the hints that are shown, one group after another.
-void HintSearch::groupHints()
+void HintSearch::showOpened()
 {
-    struct Group {
-        std::vector<std::size_t> hints;
-        QString id;
-        double confidence = 0;
-    };
-    const auto confidenceOf = [this](std::size_t hint) { return m_hints[hint].found.front()->confidence; };
-    std::ranges::sort(m_hints, {}, [](const Hint &hint) {
-        return std::tuple(hint.spot.range.startUs, hint.firstBox.left, hint.firstBox.top);
-    });
-    std::vector<HintSpot> spots;
-    for (const Hint &hint : m_hints)
-        spots.push_back(hint.spot);
-
-    // The checked ones belong to a group too: it must not fall apart while somebody goes through it.
-    std::vector<Group> groups;
-    for (std::vector<std::size_t> &hints : groupsOf(spots)) {
-        const Hint &first = m_hints[hints.front()];
-        const QString id =
-            QStringLiteral("%1 %2 %3").arg(first.spot.range.startUs).arg(first.firstBox.left).arg(first.firstBox.top);
-        if (!m_showChecked)
-            std::erase_if(hints, [this](std::size_t hint) { return m_hints[hint].item.verdict != Unchecked; });
-        if (!hints.empty())
-            groups.push_back({.hints = hints, .id = id, .confidence = confidenceOf(std::ranges::max(hints, {}, confidenceOf))});
+    QList<HintItem> hints;
+    if (m_openedGroup >= 0) {
+        for (const std::size_t hint : m_book.groups()[m_openedGroup].hints) {
+            if (isShown(m_hints[hint]))
+                hints.append(m_hints[hint].item);
+        }
+        if (hints.isEmpty())
+            m_openedGroup = -1;
+        else if (const auto next = std::ranges::lower_bound(hints, m_chosenHint, {}, &HintItem::number); next != hints.end())
+            m_chosenHint = next->number;
+        else
+            m_chosenHint = hints.last().number;
     }
-    if (groups.size() > maxGroups) {
-        std::ranges::stable_sort(groups, std::greater{}, &Group::confidence);
-        groups.resize(maxGroups);
-        std::ranges::sort(groups, {}, [](const Group &group) { return group.hints.front(); });
-    }
-
-    std::vector<Hint> shown;
-    for (const Group &group : groups) {
-        const int first = int(shown.size());
-        const auto best = std::ranges::max_element(group.hints, {}, confidenceOf);
-        m_groups.append({.id = group.id,
-                         .first = first,
-                         .count = int(group.hints.size()),
-                         .uncheckedCount = int(std::ranges::count_if(group.hints, [this](std::size_t hint) {
-                             return m_hints[hint].item.verdict == Unchecked;
-                         })),
-                         .best = first + int(best - group.hints.begin()),
-                         .timeS = m_hints[*best].item.timeS});
-        for (const std::size_t hint : group.hints)
-            shown.push_back(std::move(m_hints[hint]));
-    }
-    m_hints = std::move(shown);
+    m_openedHints.setItems(hints);
+    emit chosenChanged();
 }
 
+HintItem HintSearch::hint(int number) const
+{
+    return number >= 0 && number < int(m_hints.size()) ? m_hints[number].item : HintItem();
+}
+
+void HintSearch::openGroup(int group)
+{
+    const auto &shown = m_groups.items();
+    const auto opened = std::ranges::find(shown, group, &HintGroupItem::number);
+    m_openedGroup = opened != shown.end() ? group : -1;
+    m_chosenHint = opened != shown.end() ? opened->best.number : -1;
+    showOpened();
+}
+
+void HintSearch::chooseHint(int number)
+{
+    if (number < 0 || number >= int(m_hints.size()))
+        return;
+    const auto &shown = m_groups.items();
+    const auto group = std::ranges::find(shown, int(m_book.hints()[number].group), &HintGroupItem::number);
+    m_openedGroup = group != shown.end() && group->count > 1 ? group->number : -1;
+    m_chosenHint = number;
+    showOpened();
+}
+
+// A live flight goes on for a long time, so only its new part is looked at.
 void HintSearch::updateDetail()
 {
     constexpr double stepS = 2;
+    const QList<TimelineSpan> spans =
+        m_video && flight() && flight()->vehicle() ? m_video->spans() : QList<TimelineSpan>();
+    m_details.resize(spans.size());
     int seenCount = 0;
     int smallCount = 0;
-    if (m_video && flight() && flight()->vehicle()) {
-        for (const TimelineSpan &span : m_video->spans()) {
-            for (double timeS = span.startS; timeS < span.endS; timeS += stepS) {
-                const auto view = m_coverage->videoViewAt(flight()->timestampAt(timeS));
-                const auto personPx = view ? longestPersonPx(*view, m_coverage->ground()) : std::nullopt;
-                if (!personPx)
-                    continue;
-                ++seenCount;
-                smallCount += *personPx < kSmallestPersonPx ? 1 : 0;
-            }
+    for (qsizetype i = 0; i < spans.size(); ++i) {
+        Detail &detail = m_details[i];
+        if (std::abs(detail.fromS - spans[i].startS) > stepS || detail.untilS > spans[i].endS + stepS || detail.untilS == 0)
+            detail = {.fromS = spans[i].startS, .untilS = spans[i].startS};
+        for (; detail.untilS < spans[i].endS; detail.untilS += stepS) {
+            const auto view = m_coverage->videoViewAt(flight()->timestampAt(detail.untilS));
+            const auto personPx = view ? longestPersonPx(*view, m_coverage->ground()) : std::nullopt;
+            if (!personPx)
+                continue;
+            ++detail.seenCount;
+            detail.smallCount += *personPx < kSmallestPersonPx ? 1 : 0;
         }
+        seenCount += detail.seenCount;
+        smallCount += detail.smallCount;
     }
     const int percent = seenCount > 0 ? int(std::lround(100.0 * smallCount / seenCount)) : 0;
     if (std::exchange(m_tooSmallPercent, percent) != percent)
@@ -1031,13 +1093,14 @@ void HintSearch::updateMarks()
         const auto withTelemetry = [&](const Seen &seen) -> std::optional<PictureBox> {
             if (showOtherPlaces(looks, seen.timeUs, nowUs))
                 return std::nullopt;
-            const auto feet = view && seen.place ? pictureOf(*view, *seen.place, m_coverage->ground()) : std::nullopt;
+            const auto feet =
+                view && seen.found->place ? pictureOf(*view, *seen.found->place, m_coverage->ground()) : std::nullopt;
             const PicturePlace old = feetOf(seen.found->box);
             return feet ? std::optional(moved(seen.found->box, feet->right - old.right, feet->down - old.down)) : std::nullopt;
         };
 
-        for (const Track &track : m_tracks) {
-            if (track.front().searched != searched || track.front().timeUs > nowUs + kMarkPauseUs
+        for (const auto &[shownIn, track] : m_tracks) {
+            if (shownIn != searched || track.front().timeUs > nowUs + kMarkPauseUs
                 || track.back().timeUs < nowUs - kLiveLooksUs)
                 continue;
             const auto next = std::ranges::lower_bound(track, nowUs, {}, &Seen::timeUs);
@@ -1045,7 +1108,9 @@ void HintSearch::updateMarks()
             const Seen *before = next != track.begin() ? &*std::prev(next) : nullptr;
             const Seen &closest =
                 !after || (before && nowUs - before->timeUs < after->timeUs - nowUs) ? *before : *after;
-            if (closest.verdict == Mistake)
+            const std::size_t hint = closest.found->numbers->hint;
+            const int verdict = m_hints[hint].item.verdict;
+            if (verdict == Mistake)
                 continue;
 
             std::int64_t awayUs = std::abs(closest.timeUs - nowUs);
@@ -1077,8 +1142,8 @@ void HintSearch::updateMarks()
                 continue;
             found.push_back({.item = {.box = QRectF(QPointF(box->left, box->top), QPointF(box->right, box->bottom)),
                                       .percent = closest.found->percent(),
-                                      .verdict = closest.verdict},
-                             .hint = closest.hint,
+                                      .verdict = verdict},
+                             .hint = hint,
                              .awayUs = live ? 0 : awayUs});
         }
     }
@@ -1100,6 +1165,10 @@ void HintSearch::updateMarks()
 void HintSearch::load()
 {
     stop();
+    finishWriting(); // it may be the same file
+    m_openedGroup = m_chosenHint = -1;
+    m_tracks.clear();
+    m_hints.clear();
     m_searched.clear();
     m_unsaved = false;
     m_errorText.clear();
@@ -1112,24 +1181,24 @@ void HintSearch::load()
                           .bytes = video[QLatin1String("bytes")].toInteger(),
                           .model = video[QLatin1String("model")].toString(),
                           .untilUs = video[QLatin1String("untilUs")].toInteger(),
-                          .thoroughUntilUs = video[QLatin1String("thoroughUntilUs")].toInteger()};
+                          .thoroughUntilUs = video[QLatin1String("thoroughUntilUs")].toInteger(),
+                          .number = ++m_searchedCount};
         for (const QJsonValue saidPicture : video[QLatin1String("pictures")].toArray()) {
-            SearchedPicture picture{.timeUs = saidPicture[QLatin1String("timeUs")].toInteger()};
+            std::deque<Found> &findings = searched.pictures[saidPicture[QLatin1String("timeUs")].toInteger()];
             for (const QJsonValue said : saidPicture[QLatin1String("found")].toArray()) {
                 const QJsonValue box = said[QLatin1String("box")];
-                picture.found.push_back(
+                findings.push_back(
                     {.box = {box[0].toDouble(), box[1].toDouble(), box[2].toDouble(), box[3].toDouble()},
                      .confidence = said[QLatin1String("confidence")].toDouble(),
                      .jpeg = QByteArray::fromBase64(said[QLatin1String("picture")].toString().toLatin1()),
                      .verdict = Verdict(std::clamp(said[QLatin1String("verdict")].toInt(), int(Unchecked), int(Mistake)))});
             }
-            searched.pictures.push_back(std::move(picture));
         }
         for (const QJsonValue look : video[QLatin1String("looks")].toArray())
             searched.looks.push_back({look[0].toInteger(), look[1].toDouble(), look[2].toDouble()});
         m_searched.push_back(std::move(searched));
     }
-    updateHints();
+    placeAll();
     requestUpdate();
 }
 
@@ -1137,23 +1206,54 @@ void HintSearch::save()
 {
     if (m_filePath.isEmpty())
         return;
-    m_unsaved = false;
+    // Everything new is written together as soon as the file is ready.
+    m_unsaved = m_writing;
+    if (m_writing)
+        return;
+    m_writing = true;
+    m_writer.start([this, videos = m_searched, path = m_filePath] {
+        const QString problem = writeJsonFile(path, jsonOf(videos));
+        QMetaObject::invokeMethod(this, [this, problem] {
+            m_writing = false;
+            if (!problem.isEmpty()) {
+                m_errorText = tr("The hints could not be saved: %1").arg(problem);
+                emit progressChanged();
+            }
+            if (m_unsaved && !isRunning())
+                save();
+        }, Qt::QueuedConnection);
+    });
+}
+
+void HintSearch::finishWriting()
+{
+    m_writer.waitForDone();
+    m_writing = false;
+    if (!m_unsaved)
+        return;
+    save();
+    m_writer.waitForDone();
+    m_writing = false;
+}
+
+QJsonObject HintSearch::jsonOf(const std::list<Searched> &searchedVideos)
+{
     QJsonArray videos;
-    for (const Searched &searched : m_searched) {
+    for (const Searched &searched : searchedVideos) {
         // The pictures that were left out are searched next time.
         const std::int64_t completeUs =
             searched.skippedUs.empty() ? searched.untilUs : std::ranges::min(searched.skippedUs);
         QJsonArray pictures;
-        for (const SearchedPicture &picture : searched.pictures) {
+        for (const auto &[timeUs, findings] : searched.pictures) {
             QJsonArray things;
-            for (const Found &found : picture.found) {
+            for (const Found &found : findings) {
                 things.append(QJsonObject{
                     {QStringLiteral("box"), QJsonArray{found.box.left, found.box.top, found.box.right, found.box.bottom}},
                     {QStringLiteral("confidence"), found.confidence},
                     {QStringLiteral("picture"), QString::fromLatin1(found.jpeg.toBase64())},
                     {QStringLiteral("verdict"), int(found.verdict)}});
             }
-            pictures.append(QJsonObject{{QStringLiteral("timeUs"), qint64(picture.timeUs)},
+            pictures.append(QJsonObject{{QStringLiteral("timeUs"), qint64(timeUs)},
                                         {QStringLiteral("found"), things}});
         }
         QJsonArray looks;
@@ -1168,8 +1268,5 @@ void HintSearch::save()
                                   {QStringLiteral("looks"), looks},
                                   {QStringLiteral("pictures"), pictures}});
     }
-    const QString problem =
-        writeJsonFile(m_filePath, {{QStringLiteral("version"), 1}, {QStringLiteral("videos"), videos}});
-    if (!problem.isEmpty())
-        m_errorText = tr("The hints could not be saved: %1").arg(problem);
+    return {{QStringLiteral("version"), 1}, {QStringLiteral("videos"), videos}};
 }

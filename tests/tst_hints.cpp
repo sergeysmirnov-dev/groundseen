@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hints/camera_path.h"
-#include "hints/hint_groups.h"
-#include "hints/hint_places.h"
+#include "hints/hint_book.h"
 #include "hints/look_times.h"
+#include "hints/person_size.h"
 #include "hints/picture_shift.h"
 
 #include <QTest>
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 using namespace groundseen;
 
@@ -21,24 +22,78 @@ Finding finding(double left, double top, double sizePx, double confidence)
     return {.box = {left, top, left + sizePx, top + sizePx}, .confidence = confidence};
 }
 
-Sighting sighting(double timeS, double eastM, double northM, double confidence = 0.5)
+// A finding whose place on the ground is known. On the strip nothing is joined.
+struct Placed {
+    double timeS = 0;
+    double eastM = 0;
+    double northM = 0;
+};
+
+PictureBox boxAt(double left, double top, double size = 0.02)
 {
-    return {.timestampUs = std::int64_t(timeS * 1e6),
-            .finding = {.box = {}, .confidence = confidence},
-            .place = {eastM, northM}};
+    return {left, top, left + size, top + size};
 }
 
-HintSpot spot(double timeS, double eastM, double northM)
+using Numbers = std::vector<std::size_t>;
+using Groups = std::vector<Numbers>;
+
+// The numbers of the hints. Findings of the same time that follow each other are in one picture.
+Numbers hintsOf(HintBook &book, const std::vector<Placed> &findings)
 {
-    const auto timeUs = std::int64_t(timeS * 1e6);
-    return {.range = {timeUs, timeUs + 1'000'000}, .place = GroundPoint{eastM, northM}};
+    Numbers hints;
+    for (std::size_t next = 0; next < findings.size();) {
+        const double timeS = findings[next].timeS;
+        std::vector<Sighting> picture;
+        for (; next < findings.size() && findings[next].timeS == timeS; ++next) {
+            picture.push_back({.place = GroundPoint{findings[next].eastM, findings[next].northM},
+                               .onStrip = boxAt(double(next) * 100, timeS * 100)});
+        }
+        for (const HintBook::Numbers &numbers : book.add(0, std::int64_t(timeS * 1e6), picture))
+            hints.push_back(numbers.hint);
+    }
+    return hints;
 }
 
-using Groups = std::vector<std::vector<std::size_t>>;
-
-StripSighting onStrip(double timeS, double left, double top, double size = 0.02)
+Numbers hintsOf(const std::vector<Placed> &findings)
 {
-    return {.timeUs = std::int64_t(timeS * 1e6), .box = {left, top, left + size, top + size}};
+    HintBook book;
+    return hintsOf(book, findings);
+}
+
+Groups groupsOf(const HintBook &book)
+{
+    Groups groups;
+    for (const HintBook::Group &group : book.groups())
+        groups.push_back(group.hints);
+    return groups;
+}
+
+bool startsWith(const Numbers &all, const Numbers &beginning)
+{
+    return all.size() >= beginning.size() && std::equal(beginning.begin(), beginning.end(), all.begin());
+}
+
+struct StripPicture {
+    double timeS = 0;
+    std::vector<PictureBox> boxes;
+};
+
+// Pictures of a camera that looks nobody knows where. Without places every track is a hint.
+Numbers tracksOf(const std::vector<StripPicture> &pictures)
+{
+    HintBook book;
+    Numbers tracks;
+    for (const StripPicture &picture : pictures) {
+        std::vector<Sighting> sightings;
+        for (const PictureBox &box : picture.boxes)
+            sightings.push_back({.onStrip = box});
+        for (const HintBook::Numbers &numbers : book.add(0, std::int64_t(picture.timeS * 1e6), sightings)) {
+            if (numbers.hint != numbers.track)
+                return {};
+            tracks.push_back(numbers.track);
+        }
+    }
+    return tracks;
 }
 
 // A piece of a large area with dark and light spots of different sizes.
@@ -98,11 +153,12 @@ private slots:
     void keepsTwoPeopleOfOnePictureApart();
     void startsANewPlaceFarAway();
     void walkerStaysOnePlace();
-    void surestPlaceComesFirst();
+    void olderPicturesJoinWhatIsThere();
     void crowdIsOneGroup();
-    void fewHintsAreNoGroup();
-    void laterHintsKeepTheGroups();
+    void groupsOnlyGrow();
+    void aGroupIsNotEndless();
     void groupsWithoutPlacesByTime();
+    void losesNobodyWithoutAPlace();
     void dropsStripsAtTheSeam();
     void joinsPicturesOnTheStrip();
     void keepsPeopleOnTheStripApart();
@@ -180,98 +236,128 @@ void TestHints::keepsNeighbours()
 
 void TestHints::joinsPicturesOfOnePerson()
 {
-    const std::vector<HintPlace> places = placesOf(
-        {sighting(10, 0, 0, 0.4), sighting(10.5, 2, 1, 0.9), sighting(11, -1, 1, 0.6)});
-    QCOMPARE(places.size(), 1u);
-    QCOMPARE(places.front().sightingCount, 3);
-    QCOMPARE(places.front().range, (TimeRange{10'000'000, 11'000'000}));
-    QCOMPARE(places.front().best.timestampUs, 10'500'000);
+    HintBook book;
+    QCOMPARE(hintsOf(book, {{10, 0, 0}, {10.5, 2, 1}, {11, -1, 1}}), (Numbers{0, 0, 0}));
+    QCOMPARE(book.hints().front().range, (TimeRange{10'000'000, 11'000'000}));
+    QCOMPARE(book.hints().front().place->eastM, 0.0);
 }
 
 void TestHints::followsAWalkingPerson()
 {
-    std::vector<Sighting> sightings;
+    std::vector<Placed> findings;
     for (int second = 0; second <= 60; ++second)
-        sightings.push_back(sighting(second, second * 1.4, 0));
-    QCOMPARE(placesOf(sightings).size(), 1u);
+        findings.push_back({double(second), second * 1.4, 0});
+    QCOMPARE(hintsOf(findings), Numbers(61, 0));
 }
 
 void TestHints::keepsTwoPeopleOfOnePictureApart()
 {
-    std::vector<Sighting> sightings;
+    std::vector<Placed> findings;
     for (int second = 0; second < 5; ++second) {
-        sightings.push_back(sighting(second, 0, 0));
-        sightings.push_back(sighting(second, 2, 0));
+        findings.push_back({double(second), 0, 0});
+        findings.push_back({double(second), 2, 0});
     }
-    const std::vector<HintPlace> places = placesOf(sightings);
-    QCOMPARE(places.size(), 2u);
-    QCOMPARE(places[0].sightingCount, 5);
-    QCOMPARE(places[1].sightingCount, 5);
-    QVERIFY(std::abs(places[0].best.place.eastM - places[1].best.place.eastM) == 2);
+    QCOMPARE(hintsOf(findings), (Numbers{0, 1, 0, 1, 0, 1, 0, 1, 0, 1}));
 }
 
 void TestHints::startsANewPlaceFarAway()
 {
-    QCOMPARE(placesOf({sighting(0, 0, 0), sighting(1, 20, 0)}).size(), 2u);
+    QCOMPARE(hintsOf({{0, 0, 0}, {1, 20, 0}}), (Numbers{0, 1}));
     // Even after a long time not everybody around is the same person.
-    QCOMPARE(placesOf({sighting(0, 0, 0), sighting(600, 40, 0)}).size(), 2u);
-    QVERIFY(placesOf({}).empty());
+    QCOMPARE(hintsOf({{0, 0, 0}, {600, 40, 0}}), (Numbers{0, 1}));
 }
 
 void TestHints::walkerStaysOnePlace()
 {
     // Straight through the takeoff point, 150 m in all, while many others stand far away.
-    std::vector<Sighting> sightings;
+    std::vector<Placed> findings;
     for (int second = -50; second <= 50; ++second) {
-        sightings.push_back(sighting(second, second * 1.5, -second * 1.5));
-        sightings.push_back(sighting(second, 1000 + second * 40, 500));
+        findings.push_back({double(second), second * 1.5, -second * 1.5});
+        findings.push_back({double(second), 1000.0 + second * 40, 500});
     }
-    const std::vector<HintPlace> places = placesOf(sightings);
-    QCOMPARE(places.size(), 102u);
-    QCOMPARE(std::ranges::max(places, {}, &HintPlace::sightingCount).sightingCount, 101);
+    const Numbers hints = hintsOf(findings);
+    QCOMPARE(std::ranges::max(hints), 101u);
+    QCOMPARE(std::ranges::count(hints, 0u), 101);
 }
 
-void TestHints::surestPlaceComesFirst()
+// After a live flight the pictures that were left out are searched, the newest first.
+void TestHints::olderPicturesJoinWhatIsThere()
 {
-    const std::vector<HintPlace> places = placesOf({sighting(0, 0, 0, 0.3), sighting(1, 100, 0, 0.8)});
-    QCOMPARE(places.size(), 2u);
-    QCOMPARE(places.front().best.finding.confidence, 0.8);
+    HintBook book;
+    QCOMPARE(hintsOf(book, {{0, 0, 0}, {0, 60, 0}, {10, 12, 0}, {20, 24, 0}}), (Numbers{0, 1, 0, 0}));
+    const Groups before = groupsOf(book);
+    QCOMPARE(hintsOf(book, {{15, 18, 0}, {5, 6, 0}, {5, 61, 0}, {5, 200, 0}}), (Numbers{0, 0, 1, 2}));
+    const Groups after = groupsOf(book);
+    QCOMPARE(after.size(), before.size() + 1);
+    QVERIFY(std::equal(before.begin(), before.end(), after.begin()));
 }
 
 void TestHints::crowdIsOneGroup()
 {
-    // One person stands apart, and later the drone comes back.
-    const std::vector<HintSpot> spots{spot(0, 0, 0), spot(0, 5, 0), spot(1, 80, 0), spot(2, 10, 0), spot(20, 0, 20),
-                                      spot(300, 0, 0), spot(301, 3, 0), spot(302, 6, 0), spot(303, 9, 0)};
-    QCOMPARE(groupsOf(spots), (Groups{{0, 1, 3, 4}, {2}, {5, 6, 7, 8}}));
-    QVERIFY(groupsOf({}).empty());
+    // One person stands apart. Later the drone comes back, and two more people are in the crowd.
+    HintBook book;
+    hintsOf(book, {{0, 0, 0}, {0, 12, 0}, {1, 80, 0}, {2, 22, 0}, {2, 0, 20}});
+    hintsOf(book, {{300, 7, 10}, {300, 0, 0}, {300, 12, 0}, {300, 22, 0}, {300, 0, 20}, {300, 6, 9}});
+    QCOMPARE(groupsOf(book), (Groups{{0, 1, 3, 4, 5, 6}, {2}}));
 }
 
-void TestHints::fewHintsAreNoGroup()
+void TestHints::groupsOnlyGrow()
 {
-    QCOMPARE(groupsOf({spot(0, 0, 0), spot(1, 90, 0), spot(2, 5, 0), spot(3, 10, 0)}), (Groups{{0}, {1}, {2}, {3}}));
-}
-
-void TestHints::laterHintsKeepTheGroups()
-{
-    // People stand all along a road, and the drone follows it.
-    std::vector<HintSpot> spots;
-    for (int i = 0; i < 60; ++i)
-        spots.push_back(spot(i, i * 5, 0));
-    const Groups all = groupsOf(spots);
-    QVERIFY(all.size() > 5);
-    for (std::size_t count = 10; count < spots.size(); ++count) {
-        const Groups before = groupsOf({spots.begin(), spots.begin() + std::ptrdiff_t(count)});
-        for (std::size_t i = 0; i + 4 < before.size(); ++i) // the last one is still small
-            QCOMPARE(before[i], all[i]);
+    // People stand all along a road, and the drone follows it. Every second picture comes later.
+    std::vector<Placed> findings;
+    for (int i = 0; i < 100; i += 2)
+        findings.push_back({double(i), i * 7.0, 0});
+    for (int i = 99; i > 0; i -= 2)
+        findings.push_back({double(i), i * 7.0, 4});
+    HintBook book;
+    Groups before;
+    for (const Placed &found : findings) {
+        hintsOf(book, {found});
+        const Groups now = groupsOf(book);
+        QVERIFY(now.size() >= before.size());
+        for (std::size_t i = 0; i < before.size(); ++i)
+            QVERIFY(startsWith(now[i], before[i]));
+        before = now;
     }
+    QVERIFY(before.size() > 5);
+}
+
+void TestHints::aGroupIsNotEndless()
+{
+    std::vector<Placed> findings;
+    for (int i = 0; i < 100; ++i)
+        findings.push_back({0, double(i % 10), double(i / 10)});
+    HintBook book;
+    hintsOf(book, findings);
+    const Groups groups = groupsOf(book);
+    QCOMPARE(groups.size(), 3u);
+    QCOMPARE(groups[0].size(), 40u);
+    QCOMPARE(groups[2].size(), 20u);
 }
 
 void TestHints::groupsWithoutPlacesByTime()
 {
-    const auto unplaced = [](double timeS) { return HintSpot{.range = spot(timeS, 0, 0).range}; };
-    const std::vector<HintSpot> spots{unplaced(0), spot(0, 0, 0), unplaced(1), unplaced(2), unplaced(3), unplaced(15)};
-    QCOMPARE(groupsOf(spots), (Groups{{0, 2, 3, 4}, {1}, {5}}));
+    HintBook book;
+    const auto add = [&book](double timeS, const std::optional<GroundPoint> &place = {}) {
+        const Sighting sighting{.place = place, .onStrip = boxAt(timeS * 100, 0)};
+        book.add(0, std::int64_t(timeS * 1e6), {&sighting, 1});
+    };
+    add(0);
+    add(0.5, GroundPoint{0, 0});
+    for (const double timeS : {1.0, 2.0, 3.0, 15.0})
+        add(timeS);
+    QCOMPARE(groupsOf(book), (Groups{{0, 2, 3, 4}, {1}, {5}}));
+}
+
+// The camera angle is not known for a moment.
+void TestHints::losesNobodyWithoutAPlace()
+{
+    HintBook book;
+    for (int second = 0; second < 3; ++second) {
+        const Sighting sighting{.place = second == 1 ? std::nullopt : std::optional(GroundPoint{0, 0}),
+                                .onStrip = boxAt(0, 0)};
+        QCOMPARE(book.add(0, second * 1'000'000, {&sighting, 1}).front().hint, 0u);
+    }
 }
 
 void TestHints::dropsStripsAtTheSeam()
@@ -287,24 +373,21 @@ void TestHints::dropsStripsAtTheSeam()
 
 void TestHints::joinsPicturesOnTheStrip()
 {
-    std::vector<StripSighting> sightings;
+    std::vector<StripPicture> pictures;
     for (int second = 0; second <= 30; ++second)
-        sightings.push_back(onStrip(second, 0.3 + second * 0.02, 0.4));
-    const auto people = peopleOnStrip(sightings);
-    QCOMPARE(people.size(), 1u);
-    QCOMPARE(people.front().size(), 31u);
-    QVERIFY(peopleOnStrip({}).empty());
+        pictures.push_back({double(second), {boxAt(0.3 + second * 0.02, 0.4)}});
+    QCOMPARE(tracksOf(pictures), Numbers(31, 0));
 }
 
 void TestHints::keepsPeopleOnTheStripApart()
 {
     // Side by side in every picture.
-    const auto people = peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(0, 0.33, 0.4), onStrip(1, 0.33, 0.4), onStrip(1, 0.3, 0.4)});
-    QCOMPARE(people, (std::vector<std::vector<std::size_t>>{{0, 3}, {1, 2}}));
+    const PictureBox one = boxAt(0.3, 0.4);
+    QCOMPARE(tracksOf({{0, {one, boxAt(0.33, 0.4)}}, {1, {boxAt(0.33, 0.4), one}}}), (Numbers{0, 1, 1, 0}));
     // Too far away, and too long ago.
-    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(1, 0.35, 0.4)}).size(), 2u);
-    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(6, 0.35, 0.4)}).size(), 2u);
-    QCOMPARE(peopleOnStrip({onStrip(0, 0.3, 0.4), onStrip(60, 0.3, 0.4)}).size(), 2u);
+    QCOMPARE(tracksOf({{0, {one}}, {1, {boxAt(0.35, 0.4)}}}), (Numbers{0, 1}));
+    QCOMPARE(tracksOf({{0, {one}}, {6, {boxAt(0.35, 0.4)}}}), (Numbers{0, 1}));
+    QCOMPARE(tracksOf({{0, {one}}, {60, {one}}}), (Numbers{0, 1}));
 }
 
 void TestHints::measuresHowThePictureMoved()

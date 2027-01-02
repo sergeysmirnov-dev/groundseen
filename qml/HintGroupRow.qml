@@ -8,123 +8,152 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import GroundSeen.Models
 
-// Several hints close together. Opened, it shows the pictures of all of them, so that a verdict for the
-// whole group is given with open eyes.
-ColumnLayout {
+// Several hints close together. Opened, it is a block of its own: the chosen hint, what the operator
+// says about it, the pictures of all of them, and at the end one verdict for the whole group. It is
+// given with open eyes, because the pictures are above it.
+Rectangle {
     id: root
 
     required property HintSearch search
     required property hintGroupItem group
-    property bool opened: false
-    property int chosen: 0
-    property hintItem noHint
-    readonly property hintItem best: search.hints[group.best] ?? noHint
+    property bool placesKnown: true
+    readonly property bool opened: search.openedGroup === group.number
+    readonly property hintItem chosen: search.chosenHint
+    readonly property int margin: opened ? 8 : 0
 
-    signal clicked()
-    signal hintChosen(int number)
-    signal verdictGiven(int verdict)
+    signal hintSelected(int number)
 
-    spacing: 4
+    color: opened ? Theme.background : "transparent"
+    border.color: Theme.accent
+    border.width: opened ? 1 : 0
+    radius: 6
+    implicitHeight: column.implicitHeight + 2 * margin
     Layout.fillWidth: true
 
-    ItemDelegate {
-        id: header
+    ColumnLayout {
+        id: column
 
-        objectName: "hintGroupHeader"
-        text: qsTr("Group of %1, %2").arg(root.group.count).arg(Theme.clock(root.group.timeS))
-        leftPadding: 0
-        rightPadding: 4
-        topPadding: 4
-        bottomPadding: 4
-        focusPolicy: Qt.TabFocus
-        onClicked: root.clicked()
-        Layout.fillWidth: true
+        anchors.fill: parent
+        anchors.margins: root.margin
+        spacing: 6
 
-        background: Rectangle {
-            radius: 3
-            color: header.hovered || header.visualFocus ? Theme.panelRaised : "transparent"
-        }
-        contentItem: RowLayout {
-            spacing: Theme.spacing
+        ItemDelegate {
+            id: header
 
-            Image {
-                visible: !root.opened
-                source: root.best.picture
-                smooth: true
-                Layout.preferredWidth: 72
-                Layout.preferredHeight: 72
+            objectName: "hintGroupHeader"
+            text: qsTr("Group of %1, %2").arg(root.group.count).arg(Theme.clock(root.group.timeS))
+            leftPadding: 0
+            rightPadding: 4
+            topPadding: 4
+            bottomPadding: 4
+            focusPolicy: Qt.TabFocus
+            onClicked: {
+                root.search.openedGroup = root.opened ? -1 : root.group.number
+                if (root.opened)
+                    root.hintSelected(root.chosen.number)
             }
-            Label {
-                text: header.text
-                font.pixelSize: Theme.fontNormal
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
+            Layout.fillWidth: true
+
+            background: Rectangle {
+                radius: 3
+                color: header.hovered || header.visualFocus ? Theme.panelRaised : "transparent"
             }
-            FoldArrow {
-                open: root.opened
-                highlighted: header.hovered
-            }
-        }
-    }
-    Flow {
-        visible: root.opened
-        spacing: 4
-        Layout.fillWidth: true
-
-        Repeater {
-            objectName: "hintGroupPictures"
-            model: root.opened ? root.group.count : 0
-
-            Rectangle {
-                id: frame
-
-                required property int index
-                readonly property hintItem hint: root.search.hints[root.group.first + index] ?? root.noHint
-
-                width: 44
-                height: 44
-                color: root.chosen === index ? Theme.accent : "transparent"
+            contentItem: RowLayout {
+                spacing: Theme.spacing
 
                 Image {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    source: frame.hint.picture
-                    opacity: frame.hint.verdict === HintSearch.Unchecked ? 1 : 0.4
+                    visible: !root.opened
+                    source: root.group.best.picture
                     smooth: true
+                    Layout.preferredWidth: 72
+                    Layout.preferredHeight: 72
                 }
-                HoverHandler {
-                    cursorShape: Qt.PointingHandCursor
+                Label {
+                    text: header.text
+                    font.pixelSize: Theme.fontNormal
+                    font.bold: root.opened
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                 }
-                TapHandler {
-                    gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: root.hintChosen(frame.index)
+                FoldArrow {
+                    open: root.opened
+                    highlighted: header.hovered
                 }
             }
         }
-    }
-    Flow {
-        objectName: "groupVerdicts"
-        visible: root.opened
-        spacing: 4
-        Layout.fillWidth: true
 
-        Label {
-            text: root.group.uncheckedCount > 0 ? qsTr("All %1:").arg(root.group.uncheckedCount) : qsTr("All:")
-            color: Theme.textMuted
-            font.pixelSize: Theme.fontSmall
-            height: 28
-            verticalAlignment: Text.AlignVCenter
-        }
-        Repeater {
-            model: root.group.uncheckedCount > 0
-                   ? [HintSearch.Person, HintSearch.Clue, HintSearch.Mistake] : [HintSearch.Unchecked]
+        Loader {
+            active: root.opened
+            visible: active
+            Layout.fillWidth: true
 
-            VerdictButton {
-                required property int modelData
+            sourceComponent: ColumnLayout {
+                spacing: 6
 
-                objectName: "groupVerdictButton" + verdict
-                verdict: modelData
-                onClicked: root.verdictGiven(verdict)
+                HintView {
+                    objectName: "chosenHint"
+                    hint: root.chosen
+                    placesKnown: root.placesKnown
+                    onClicked: root.hintSelected(root.chosen.number)
+                }
+                VerdictRow {
+                    checked: root.chosen.verdict !== HintSearch.Unchecked
+                    onVerdictGiven: verdict => Qt.callLater(root.search.judge, root.chosen.number, verdict)
+                }
+                PanelNote {
+                    text: qsTr("Choose an object to look at:")
+                    Layout.topMargin: 4
+                }
+                Flow {
+                    spacing: 4
+                    Layout.fillWidth: true
+
+                    Repeater {
+                        objectName: "hintGroupPictures"
+                        model: root.search.openedHints
+
+                        Rectangle {
+                            id: frame
+
+                            required property hintItem hint
+
+                            width: 44
+                            height: 44
+                            color: root.chosen.number === hint.number ? Theme.accent : "transparent"
+
+                            Image {
+                                anchors.fill: parent
+                                anchors.margins: 2
+                                source: frame.hint.picture
+                                opacity: frame.hint.verdict === HintSearch.Unchecked ? 1 : 0.4
+                                smooth: true
+                            }
+                            HoverHandler {
+                                cursorShape: Qt.PointingHandCursor
+                            }
+                            TapHandler {
+                                gesturePolicy: TapHandler.ReleaseWithinBounds
+                                onTapped: root.hintSelected(frame.hint.number)
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    color: Theme.border
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    Layout.topMargin: 4
+                }
+                PanelNote {
+                    text: root.group.uncheckedCount > 0
+                          ? qsTr("Give the whole group one label, objects: %1").arg(root.group.uncheckedCount)
+                          : qsTr("The whole group is checked.")
+                }
+                VerdictRow {
+                    checked: root.group.uncheckedCount === 0
+                    buttonName: "groupVerdictButton"
+                    onVerdictGiven: verdict => Qt.callLater(root.search.judgeGroup, root.group.number, verdict)
+                }
             }
         }
     }

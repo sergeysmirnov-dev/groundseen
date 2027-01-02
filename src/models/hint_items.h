@@ -15,6 +15,7 @@
 struct HintItem {
     Q_GADGET
     QML_VALUE_TYPE(hintItem)
+    Q_PROPERTY(int number MEMBER number)
     Q_PROPERTY(double timeS MEMBER timeS)
     Q_PROPERTY(int pictureCount MEMBER pictureCount)
     Q_PROPERTY(int percent MEMBER percent)
@@ -23,10 +24,12 @@ struct HintItem {
     Q_PROPERTY(int verdict MEMBER verdict)
 
 public:
+    int number = -1; // stays the same while the search goes on
     double timeS = 0; // of the surest picture
     int pictureCount = 0;
     int percent = 0; // how sure the model is; this is not a probability
-    QGeoCoordinate coordinate; // invalid while the camera angle is unknown
+    QGeoCoordinate coordinate; // of the surest picture, invalid while the camera angle is unknown
+    QGeoCoordinate firstCoordinate; // of the first picture that was searched, so it never moves
     QString picture; // a small cut-out as an address for an image item
     int verdict = 0; // HintSearch::Verdict
 
@@ -37,20 +40,18 @@ public:
 struct HintGroupItem {
     Q_GADGET
     QML_VALUE_TYPE(hintGroupItem)
-    Q_PROPERTY(QString id MEMBER id)
-    Q_PROPERTY(int first MEMBER first)
+    Q_PROPERTY(int number MEMBER number)
     Q_PROPERTY(int count MEMBER count)
     Q_PROPERTY(int uncheckedCount MEMBER uncheckedCount)
-    Q_PROPERTY(int best MEMBER best)
     Q_PROPERTY(double timeS MEMBER timeS)
+    Q_PROPERTY(HintItem best MEMBER best)
 
 public:
-    QString id; // stays the same while hints are added to the group or checked
-    int first = 0; // in the list of hints, where the hints of a group follow each other
-    int count = 0;
+    int number = -1; // stays the same while the search goes on
+    int count = 0; // of the hints that are shown
     int uncheckedCount = 0;
-    int best = 0; // the surest one, in the list of hints
-    double timeS = 0; // of the surest one
+    double timeS = 0; // when its first hint was seen
+    HintItem best; // the surest one
 
     bool operator==(const HintGroupItem &) const = default;
 };
@@ -68,7 +69,7 @@ struct HintSignItem {
 public:
     QGeoCoordinate coordinate;
     int count = 0;
-    int best = 0; // the surest one, in the list of hints
+    int best = -1; // number of the surest hint
     int percent = 0;
     double splitZoom = 100; // from this zoom level on there are several signs
 

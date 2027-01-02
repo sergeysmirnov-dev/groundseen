@@ -65,22 +65,21 @@ void HintSigns::update()
     };
     const double reach = kSignPx / (kTilePx * std::exp2(m_usedZoom));
     std::vector<Sign> signs;
-    for (int i = 0; i < int(m_hints.size()); ++i) {
-        const HintItem &hint = m_hints[i];
-        if (!hint.coordinate.isValid() || hint.verdict != HintSearch::Unchecked)
+    for (const HintItem &hint : m_hints) {
+        if (!hint.firstCoordinate.isValid() || hint.verdict != HintSearch::Unchecked)
             continue;
-        const WorldPoint point = worldPointOf(hint.coordinate);
+        const WorldPoint point = worldPointOf(hint.firstCoordinate);
         const auto closest = std::ranges::min_element(signs, {}, [&](const Sign &sign) { return wayBetween(sign.point, point); });
         // A sign stays where its first hint is, so it does not move when the search finds more.
         if (closest == signs.end() || wayBetween(closest->point, point) > reach) {
-            signs.push_back({.item = {.coordinate = hint.coordinate, .count = 1, .best = i, .percent = hint.percent},
+            signs.push_back({.item = {.coordinate = hint.firstCoordinate, .count = 1, .best = hint.number, .percent = hint.percent},
                              .point = point});
             continue;
         }
         ++closest->item.count;
         closest->farthest = std::max(closest->farthest, wayBetween(closest->point, point));
         if (hint.percent > closest->item.percent) {
-            closest->item.best = i;
+            closest->item.best = hint.number;
             closest->item.percent = hint.percent;
         }
     }

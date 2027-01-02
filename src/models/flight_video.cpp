@@ -217,7 +217,8 @@ QList<FlightVideo::Ready> FlightVideo::readyVideos() const
     QList<Ready> ready;
     for (const Entry &video : m_videos) {
         if (video.isReady())
-            ready.append({.path = video.path, .index = video.index, .startS = video.startS, .growing = video.growing});
+            ready.append({.path = video.path, .index = video.index, .startS = video.startS, .growing = video.growing,
+                          .fromArrival = video.alignment == FromArrival});
     }
     return ready;
 }

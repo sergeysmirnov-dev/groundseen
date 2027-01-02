@@ -209,7 +209,7 @@ void TestHintSearch::makesMarkersOfTheVerdicts()
     QCOMPARE(screen.notes.markers().first().coordinate, first.coordinate);
     QCOMPARE(screen.notes.markers().first().timeS, first.timeS);
 
-    screen.search.judge(0, HintSearch::Mistake);
+    screen.search.judge(1, HintSearch::Mistake);
     QCOMPARE(screen.search.hints().size(), 0);
     QCOMPARE(screen.notes.markers().size(), 1);
 
@@ -237,38 +237,54 @@ void TestHintSearch::crowdIsOneGroup()
     QVERIFY(screen.open(path));
     QVERIFY(screen.searchAll());
     HintSearch &search = screen.search;
+    const auto groups = [&search] { return search.groups()->items(); };
     QCOMPARE(search.hints().size(), 6);
-    QCOMPARE(search.groups().size(), 2);
-    QCOMPARE(search.groups()[0].count, 5);
-    QCOMPARE(search.groups()[1].count, 1);
-    QCOMPARE(search.groups()[1].first, 5);
-    const QString id = search.groups()[0].id;
+    QCOMPARE(groups().size(), 2);
+    QCOMPARE(groups()[0].count, 5);
+    QCOMPARE(groups()[1].count, 1);
+    const int crowd = groups()[0].number;
 
-    // The group stays while its hints are checked one by one.
-    search.judge(0, HintSearch::Mistake);
-    search.judge(0, HintSearch::Mistake);
-    QCOMPARE(search.groups().size(), 2);
-    QCOMPARE(search.groups()[0].count, 3);
-    QCOMPARE(search.groups()[0].id, id);
+    // The group stays while its hints are checked one by one, and the next one is chosen.
+    search.openGroup(crowd);
+    QCOMPARE(search.openedHints()->items().size(), 5);
+    QCOMPARE(search.chosenHint().number, groups()[0].best.number);
+    const QList<HintItem> all = search.openedHints()->items();
+    search.chooseHint(all[1].number);
+    search.judge(all[1].number, HintSearch::Mistake);
+    QCOMPARE(search.chosenHint().number, all[2].number);
+    search.chooseHint(all[4].number);
+    search.judge(all[4].number, HintSearch::Mistake);
+    QCOMPARE(search.chosenHint().number, all[3].number);
+    QCOMPARE(groups().size(), 2);
+    QCOMPARE(groups()[0].count, 3);
+    QCOMPARE(groups()[0].number, crowd);
+    QCOMPARE(search.openedGroup(), crowd);
 
-    search.judgeGroup(0, HintSearch::Person);
-    QCOMPARE(search.groups().size(), 1);
+    // Another limit joins everything again, but the same hint stays open.
+    const QGeoCoordinate chosen = search.chosenHint().coordinate;
+    search.setLeastPercent(search.leastPercent() + 1);
+    QCOMPARE(search.openedHints()->items().size(), 3);
+    QCOMPARE(search.chosenHint().coordinate, chosen);
+
+    search.judgeGroup(search.openedGroup(), HintSearch::Person);
+    QCOMPARE(search.openedGroup(), -1);
+    QCOMPARE(groups().size(), 1);
     QCOMPARE(search.uncheckedCount(), 1);
     QCOMPARE(screen.notes.markers().size(), 1);
     QCOMPARE(screen.notes.markers().first().name, QString("Possibly people: 3"));
 
     // One of the three was wrong: the marker goes on standing for the others.
     search.setShowChecked(true);
-    QCOMPARE(search.groups()[0].count, 5);
-    QCOMPARE(search.groups()[0].uncheckedCount, 0);
+    QCOMPARE(groups()[0].count, 5);
+    QCOMPARE(groups()[0].uncheckedCount, 0);
     const QList<HintItem> hints = search.hints();
     const auto marked = std::ranges::find(hints, screen.notes.markers().first().coordinate, &HintItem::coordinate);
     QVERIFY(marked != hints.end());
-    search.judge(int(marked - hints.begin()), HintSearch::Mistake);
+    search.judge(marked->number, HintSearch::Mistake);
     QCOMPARE(screen.notes.markers().size(), 1);
     QCOMPARE(screen.notes.markers().first().name, QString("Possibly people: 2"));
 
-    search.judgeGroup(0, HintSearch::Unchecked);
+    search.judgeGroup(groups()[0].number, HintSearch::Unchecked);
     QCOMPARE(screen.notes.markers().size(), 0);
     QCOMPARE(search.uncheckedCount(), 6);
     search.judgeGroup(7, HintSearch::Person); // no such group
@@ -278,9 +294,13 @@ void TestHintSearch::crowdIsOneGroup()
 // More hints than the list has places, and the least sure one is alone.
 void TestHintSearch::crowdHidesNobody()
 {
+    {
+        Screen screen;
+        QVERIFY(screen.open(m_path));
+        QVERIFY(screen.searchAll());
+    }
     Screen screen;
     QVERIFY(screen.open(m_path));
-    QVERIFY(screen.searchAll());
     const QString path = FlightNotes::filePath(screen.flight.flightId()).chopped(5) + ".hints.json";
     QJsonObject saved = readJsonFile(path).value();
     QJsonArray videos = saved["videos"].toArray();
@@ -300,7 +320,7 @@ void TestHintSearch::crowdHidesNobody()
     QVERIFY(again.open(m_path));
     QTRY_COMPARE(again.search.uncheckedCount(), 2 * HintSearch::maxGroups + 1);
     QCOMPARE(again.search.hints().size(), 2 * HintSearch::maxGroups + 1);
-    QVERIFY(std::ranges::any_of(again.search.groups(), [](const HintGroupItem &group) { return group.count == 1; }));
+    QVERIFY(std::ranges::any_of(again.search.groups()->items(), [](const HintGroupItem &group) { return group.count == 1; }));
 }
 
 void TestHintSearch::remembersEverything()
@@ -357,7 +377,7 @@ void TestHintSearch::framesTheFindingInThePicture()
     QCOMPARE(screen.search.marks().size(), 0);
 
     screen.search.judge(0, HintSearch::Mistake);
-    screen.search.judge(0, HintSearch::Mistake);
+    screen.search.judge(1, HintSearch::Mistake);
     screen.flight.seek(2);
     QCOMPARE(screen.search.marks().size(), 0);
 }
@@ -457,6 +477,7 @@ void TestHintSearch::worksWithoutTelemetry()
     screen.search.judge(0, HintSearch::Person);
     QCOMPARE(screen.search.checkedCount(), 1);
     QCOMPARE(screen.notes.markers().size(), 0);
+    QTRY_VERIFY(!screen.search.isSaving());
     Screen again;
     QVERIFY(again.open(path));
     QTRY_COMPARE(again.search.checkedCount(), 1);
@@ -548,7 +569,7 @@ void TestHintSearch::searchesWhileTheCameraFilms()
     QCOMPARE(screen.search.behindS(), -1);
     QCOMPARE(screen.search.progress(), 1);
     QCOMPARE(screen.search.hints().size(), 2);
-    QVERIFY(QFile::exists(FlightNotes::filePath(id).chopped(5) + ".hints.json"));
+    QTRY_VERIFY(QFile::exists(FlightNotes::filePath(id).chopped(5) + ".hints.json"));
 }
 
 void TestHintSearch::framesStayOnALivePicture()

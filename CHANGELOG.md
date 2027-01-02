@@ -36,7 +36,7 @@ What changed for the user in each version. The latest version is at the top.
 - Hints for a search, experimental: places in a video where there may be a person, on the map, on the time line, in the
   picture and in a list to check. Works on this computer without internet, also while the camera films, with a drone or without one.
 - Hints close together are one sign with a number on the map and one group in the list, so a crowd does not hide
-  somebody who is alone.
+  somebody who is alone. Hints and groups stay where they are while the search goes on.
 - People and clues that were found in a video have their own signs on the map.
 - The picture of a video can be enlarged with the mouse wheel, and the marks over it can be hidden.
 - Pictures from the video with coordinates, one or a series over the site, for programs that build maps.

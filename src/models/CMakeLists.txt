@@ -38,6 +38,7 @@ qt_add_qml_module(groundseen_models
         height_pictures.cpp
         height_pictures.h
         hint_items.h
+        hint_lists.h
         hint_search.cpp
         hint_search.h
         hint_signs.cpp

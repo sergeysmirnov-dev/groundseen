@@ -99,8 +99,9 @@ FocusScope {
         coverage.selectPlace(marker.coordinate)
     }
 
-    function showHint(index: int) {
-        const hint = hintSearch.hints[index]
+    function showHint(number: int) {
+        hintSearch.chooseHint(number)
+        const hint = hintSearch.hint(number)
         videoPanel.open = true
         showMoment(hint.timeS, hint.coordinate)
         if (!hint.coordinate.isValid)
@@ -535,7 +536,7 @@ FocusScope {
                     map.showCoordinate(coordinate)
                     root.coverage.selectPlace(coordinate)
                 }
-                onHintSelected: index => root.showHint(index)
+                onHintSelected: number => root.showHint(number)
                 onModelRequested: modelDialog.open()
                 onMarkerSelected: index => root.showMarker(index)
                 onMarkerEditRequested: index => markerDialog.edit(index)
@@ -632,7 +633,7 @@ FocusScope {
                         maximumTileZoom: root.mapOptions.maximumZoom
                         attribution: root.mapOptions.tileUrl ? root.mapOptions.attribution : defaultAttribution
                         onMarkerClicked: index => root.seekOnly(root.flight.events[index].timeS)
-                        onHintClicked: index => root.showHint(index)
+                        onHintClicked: number => root.showHint(number)
                         onPlaceMarkerClicked: index => {
                             const marker = root.coverage.notes.markers[index]
                             root.seekOnly(marker.timeS)

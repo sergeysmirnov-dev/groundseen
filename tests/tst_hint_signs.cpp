@@ -11,10 +11,12 @@ namespace {
 
 const QGeoCoordinate kPlace(44.8, 20.4);
 
-HintItem hintAt(double eastM, int percent = 50)
+HintItem hintAt(int number, double eastM, int percent = 50)
 {
     HintItem hint;
-    hint.coordinate = kPlace.atDistanceAndAzimuth(eastM, 90);
+    hint.number = number;
+    hint.firstCoordinate = kPlace.atDistanceAndAzimuth(eastM, 90);
+    hint.coordinate = hint.firstCoordinate;
     hint.percent = percent;
     return hint;
 }
@@ -39,7 +41,7 @@ void TestHintSigns::joinsWhatLiesOnEachOther()
     // At this zoom a pixel is about 1.7 m.
     HintSigns signs;
     signs.setZoomLevel(16);
-    signs.setHints({hintAt(0, 40), hintAt(20, 90), hintAt(200, 30)});
+    signs.setHints({hintAt(0, 0, 40), hintAt(1, 20, 90), hintAt(2, 200, 30)});
     QCOMPARE(signs.signs().size(), 2);
     QCOMPARE(signs.signs()[0].count, 2);
     QCOMPARE(signs.signs()[0].best, 1);
@@ -52,7 +54,7 @@ void TestHintSigns::comesApartAtTheSaidZoom()
 {
     HintSigns signs;
     signs.setZoomLevel(12);
-    signs.setHints({hintAt(0), hintAt(20), hintAt(35)});
+    signs.setHints({hintAt(0, 0), hintAt(1, 20), hintAt(2, 35)});
     QCOMPARE(signs.signs().size(), 1);
     const double zoom = signs.signs().first().splitZoom;
     QVERIFY(zoom > 12 && zoom < 19);
@@ -66,18 +68,18 @@ void TestHintSigns::onePlaceNeverComesApart()
 {
     HintSigns signs;
     signs.setZoomLevel(19);
-    signs.setHints({hintAt(0), hintAt(0)});
+    signs.setHints({hintAt(0, 0), hintAt(1, 0)});
     QCOMPARE(signs.signs().size(), 1);
     QVERIFY(signs.signs().first().splitZoom > 30);
 }
 
 void TestHintSigns::leavesOutWhatHasNoSign()
 {
-    HintItem checked = hintAt(0);
+    HintItem checked = hintAt(0, 0);
     checked.verdict = HintSearch::Mistake;
     HintSigns signs;
     signs.setZoomLevel(16);
-    signs.setHints({checked, HintItem(), hintAt(5)});
+    signs.setHints({checked, HintItem(), hintAt(2, 5)});
     QCOMPARE(signs.signs().size(), 1);
     QCOMPARE(signs.signs().first().count, 1);
     QCOMPARE(signs.signs().first().best, 2);
@@ -87,18 +89,21 @@ void TestHintSigns::staysWhileMoreIsFound()
 {
     HintSigns signs;
     signs.setZoomLevel(16);
-    signs.setHints({hintAt(0)});
-    signs.setHints({hintAt(0), hintAt(10, 95), hintAt(15)});
+    signs.setHints({hintAt(0, 0)});
+    // The surest picture of the first one shows it a little to the side.
+    HintItem first = hintAt(0, 0);
+    first.coordinate = kPlace.atDistanceAndAzimuth(8, 0);
+    signs.setHints({first, hintAt(1, 10, 95), hintAt(2, 15)});
     QCOMPARE(signs.signs().size(), 1);
     QCOMPARE(signs.signs().first().count, 3);
-    QCOMPARE(signs.signs().first().coordinate, hintAt(0).coordinate);
+    QCOMPARE(signs.signs().first().coordinate, kPlace);
 }
 
 void TestHintSigns::changesInStepsOfTheZoom()
 {
     HintSigns signs;
     signs.setZoomLevel(16);
-    signs.setHints({hintAt(0), hintAt(60), hintAt(120)});
+    signs.setHints({hintAt(0, 0), hintAt(1, 60), hintAt(2, 120)});
     const auto before = signs.signs();
     QSignalSpy changes(&signs, &HintSigns::signsChanged);
     signs.setZoomLevel(16.4);

@@ -29,8 +29,10 @@ qt_add_qml_module(groundseen_ui
         FoldArrow.qml
         HintGroupRow.qml
         HintRow.qml
+        HintView.qml
         HintsGroup.qml
         VerdictButton.qml
+        VerdictRow.qml
         IconButton.qml
         LimitsDialog.qml
         LineChart.qml

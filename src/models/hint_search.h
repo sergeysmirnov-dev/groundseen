@@ -6,20 +6,25 @@
 #include "core/geo.h"
 #include "hints/picture_tiles.h"
 #include "hints/camera_path.h"
-#include "hints/hint_groups.h"
+#include "hints/hint_book.h"
 #include "models/coverage_check.h"
 #include "models/flight_video.h"
 #include "models/hint_items.h"
+#include "models/hint_lists.h"
 
 #include <QFutureWatcher>
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QThreadPool>
 #include <QUrl>
 #include <QVideoFrame>
 #include <QtQml/qqmlregistration.h>
 
 #include <cstdint>
+#include <deque>
+#include <list>
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -56,11 +61,17 @@ class HintSearch : public QObject
     Q_PROPERTY(int leastPercent READ leastPercent WRITE setLeastPercent NOTIFY leastPercentChanged)
     Q_PROPERTY(int lowestPercent READ lowestPercent CONSTANT)
     Q_PROPERTY(bool showChecked READ showChecked WRITE setShowChecked NOTIFY showCheckedChanged)
-    // Hints that are close together, in the order of time, so that new groups come at the end. If there
-    // are too many, only the surest.
-    Q_PROPERTY(QList<HintGroupItem> groups READ groups NOTIFY hintsChanged)
-    // All hints of these groups, one group after another.
+    // Hints that are close together. New groups come at the end, and those that are there only grow. If
+    // there are too many, only the surest are in the list.
+    Q_PROPERTY(HintGroupList *groups READ groups CONSTANT)
+    // All hints, for the map.
     Q_PROPERTY(QList<HintItem> hints READ hints NOTIFY hintsChanged)
+    // The operator looks through the hints of one group, or -1. One of them is chosen, and when it is
+    // checked, the next one takes its place.
+    Q_PROPERTY(int openedGroup READ openedGroup WRITE openGroup NOTIFY chosenChanged)
+    Q_PROPERTY(HintList *openedHints READ openedHints CONSTANT)
+    Q_PROPERTY(HintItem chosenHint READ chosenHint NOTIFY chosenChanged)
+    Q_PROPERTY(int hiddenGroupCount READ hiddenGroupCount NOTIFY hintsChanged)
     Q_PROPERTY(int uncheckedCount READ uncheckedCount NOTIFY hintsChanged)
     Q_PROPERTY(int checkedCount READ checkedCount NOTIFY hintsChanged)
     // How much of the video shows people too small to be found, in percent.
@@ -78,7 +89,7 @@ public:
     };
     Q_ENUM(Verdict)
 
-    static constexpr int maxGroups = 100;
+    static constexpr int maxGroups = 300;
 
     explicit HintSearch(QObject *parent = nullptr);
     ~HintSearch() override;
@@ -89,8 +100,12 @@ public:
     // Goes on where it was stopped.
     Q_INVOKABLE void start();
     Q_INVOKABLE void stop();
+    Q_INVOKABLE HintItem hint(int number) const;
+    void openGroup(int group);
+    // Opens its group too, unless the hint is alone.
+    Q_INVOKABLE void chooseHint(int number);
     // A person and a clue become a marker of the flight. Unchecked takes the marker away again.
-    Q_INVOKABLE void judge(int index, Verdict verdict);
+    Q_INVOKABLE void judge(int hint, Verdict verdict);
     // The same for all unchecked hints of a group, which get one marker together. Unchecked takes back
     // what was said about the others.
     Q_INVOKABLE void judgeGroup(int group, Verdict verdict);
@@ -99,6 +114,9 @@ public:
     void setVideo(FlightVideo *video);
     CoverageCheck *coverage() const { return m_coverage; }
     void setCoverage(CoverageCheck *coverage);
+
+    // The file is written in the background.
+    bool isSaving() const { return m_writing; }
 
     static bool isAvailable();
     QString modelPath() const { return m_modelPath; }
@@ -117,8 +135,12 @@ public:
     static int lowestPercent();
     bool showChecked() const { return m_showChecked; }
     void setShowChecked(bool show);
-    QList<HintGroupItem> groups() const { return m_groups; }
+    HintGroupList *groups() { return &m_groups; }
     QList<HintItem> hints() const { return m_items; }
+    int openedGroup() const { return m_openedGroup; }
+    HintList *openedHints() { return &m_openedHints; }
+    HintItem chosenHint() const { return hint(m_chosenHint); }
+    int hiddenGroupCount() const { return m_hiddenGroupCount; }
     int uncheckedCount() const { return m_uncheckedCount; }
     int checkedCount() const { return m_checkedCount; }
     int tooSmallPercent() const { return m_tooSmallPercent; }
@@ -131,6 +153,7 @@ signals:
     void leastPercentChanged();
     void showCheckedChanged();
     void hintsChanged();
+    void chosenChanged();
     void marksChanged();
 
 private:
@@ -140,12 +163,16 @@ private:
         QByteArray jpeg; // a small cut-out
         Verdict verdict = Unchecked;
 
+        // Where it belongs. Empty when it is not sure enough to be shown.
+        std::optional<groundseen::HintBook::Numbers> numbers;
+        std::int64_t timestampUs = 0;
+        std::optional<groundseen::GroundPoint> place;
+
         int percent() const;
     };
-    struct SearchedPicture {
-        std::int64_t timeUs = 0; // from the beginning of the video
-        std::vector<Found> found;
-    };
+    // By the time from the beginning of the video. Whoever points to a finding can keep it: here it never
+    // moves.
+    using Pictures = std::map<std::int64_t, std::deque<Found>>;
     // What is known about one video.
     struct Searched {
         QString path;
@@ -154,15 +181,19 @@ private:
         // Everything before has been searched, at the usual pace and thoroughly.
         std::int64_t untilUs = 0;
         std::int64_t thoroughUntilUs = 0;
-        std::vector<SearchedPicture> pictures; // only those with something in them
+        Pictures pictures; // only those with something in them
         std::vector<groundseen::Look> looks; // every picture that was searched, in the order of time
         // The camera still films.
         bool growing = false;
         std::vector<std::int64_t> skippedUs; // left for later, because the computer could not keep up
+        // What the places of its findings were counted with.
+        std::size_t number = 0;
+        std::optional<double> startS;
     };
     // The worker sends one for every picture.
     struct Step {
-        SearchedPicture picture;
+        std::int64_t timeUs = 0;
+        std::vector<Found> found;
         std::optional<groundseen::Look> look; // empty when it is known already
         std::int64_t untilUs = 0;
         bool thorough = false;
@@ -170,21 +201,34 @@ private:
     };
     struct Hint {
         HintItem item;
-        groundseen::HintSpot spot;
-        groundseen::PictureBox firstBox; // in its first picture
-        std::vector<Found *> found; // the surest first
+        std::vector<Found *> found; // as they came
+        const Found *shown = nullptr; // the surest, or the one that the operator has judged
     };
-    // One place in the pictures of the videos, also when it is not on the list.
     struct Seen {
-        const Searched *searched = nullptr;
         std::int64_t timeUs = 0; // from the beginning of the video
         const Found *found = nullptr;
-        std::optional<groundseen::GroundPoint> place;
-        std::size_t hint = 0; // number of the person on the map
-        Verdict verdict = Unchecked;
     };
     // One person as the pictures of one video show it, whatever the telemetry says.
-    using Track = std::vector<Seen>;
+    struct Track {
+        const Searched *searched = nullptr;
+        std::vector<Seen> seen; // in the order of time
+    };
+    // When it changes, all places have to be counted again.
+    struct PlaceSource {
+        FlightNotes::CameraDirection direction = FlightNotes::NotConfirmed;
+        double fovDeg = 0;
+        QSize videoSize;
+        const void *ground = nullptr;
+
+        bool operator==(const PlaceSource &) const = default;
+    };
+    // How much of a video shows people too small to be found.
+    struct Detail {
+        double fromS = 0;
+        double untilS = 0;
+        int seenCount = 0;
+        int smallCount = 0;
+    };
 
     FlightReplay *flight() const;
     QString usedModel() const;
@@ -201,7 +245,9 @@ private:
     void requestUpdate();
     void load();
     void save();
-    static void addPicture(Searched &searched, const SearchedPicture &picture);
+    void finishWriting();
+    static QJsonObject jsonOf(const std::list<Searched> &videos);
+    static std::deque<Found> &addPicture(Searched &searched, const Step &step);
     // Between two searched pictures the camera moves evenly. Empty when they show different places.
     static std::optional<groundseen::Look> lookAt(const std::vector<groundseen::Look> &looks, std::int64_t timeUs);
     // How far the ground has moved in the picture from one time to another, in widths of a picture.
@@ -218,11 +264,17 @@ private:
     void takeSteps(int begin, int end);
     QGeoCoordinate markerPlaceOf(const HintItem &hint) const;
     std::optional<qsizetype> markerOf(const HintItem &hint) const;
-    void addMarker(const std::vector<Hint *> &hints, Verdict verdict);
-    void judge(const std::vector<Hint *> &hints, Verdict verdict);
+    void addMarker(const std::vector<int> &hints, Verdict verdict);
+    void judge(const std::vector<int> &hints, Verdict verdict);
     void finishVideo();
-    void updateHints();
-    void groupHints();
+    PlaceSource placeSource() const;
+    bool isPlacedAnew() const;
+    void placeAll();
+    void place(const FlightVideo::Ready &video, Searched &searched, std::int64_t timeUs, std::deque<Found> &findings);
+    void updateHint(Hint &hint) const;
+    bool isShown(const Hint &hint) const { return m_showChecked || hint.item.verdict == Unchecked; }
+    void showHints();
+    void showOpened();
     void updateDetail();
     void updateMarks();
 
@@ -234,16 +286,29 @@ private:
     bool m_showChecked = false;
     bool m_thorough = false;
 
-    std::vector<Searched> m_searched;
+    std::list<Searched> m_searched;
+    std::size_t m_searchedCount = 0; // ever, for their numbers
     QString m_filePath; // of the flight that the results belong to
     bool m_unsaved = false;
     bool m_updatePending = false; // waits for the event loop, so that several changes count as one
-    std::vector<Hint> m_hints;
-    std::vector<Track> m_tracks;
+    // Big recordings have many findings, so the file is written in another thread, one after another.
+    QThreadPool m_writer;
+    bool m_writing = false;
+
+    groundseen::HintBook m_book;
+    std::vector<Hint> m_hints; // with the numbers of the book
+    std::vector<Track> m_tracks; // the same
+    std::size_t m_unknownLooks = 0;
+    PlaceSource m_placeSource;
     QList<HintItem> m_items;
-    QList<HintGroupItem> m_groups;
+    HintGroupList m_groups;
+    int m_hiddenGroupCount = 0;
+    int m_openedGroup = -1;
+    HintList m_openedHints;
+    int m_chosenHint = -1;
     int m_uncheckedCount = 0;
     int m_checkedCount = 0;
+    std::vector<Detail> m_details; // for every video
     int m_tooSmallPercent = 0;
     QList<HintMarkItem> m_marks;
 

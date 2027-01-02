@@ -70,7 +70,7 @@ BaseMap {
     signal markerClicked(int index)
     signal placeClicked(var coordinate)
     signal placeMarkerClicked(int index)
-    signal hintClicked(int index)
+    signal hintClicked(int number)
     signal outlineFinished(int drawing, var corners, bool closed)
     signal markerPlaced(var coordinate)
     signal routePointMoved(int index, var coordinate)

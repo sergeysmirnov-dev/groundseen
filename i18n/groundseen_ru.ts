@@ -1065,35 +1065,16 @@
         <translation>Группа из %1, %2</translation>
     </message>
     <message>
-        <source>All %1:</source>
-        <translation>Все %1:</translation>
+        <source>Choose an object to look at:</source>
+        <translation>Выберите объект для просмотра:</translation>
     </message>
     <message>
-        <source>All:</source>
-        <translation>Все:</translation>
-    </message>
-</context>
-<context>
-    <name>HintRow</name>
-    <message>
-        <source>%1, %2% sure</source>
-        <translation>%1, уверенность %2%</translation>
+        <source>Give the whole group one label, objects: %1</source>
+        <translation>Отметить всю группу одной меткой, объектов: %1</translation>
     </message>
     <message>
-        <source>Possibly a person</source>
-        <translation>Возможно, человек</translation>
-    </message>
-    <message>
-        <source>A clue</source>
-        <translation>Зацепка</translation>
-    </message>
-    <message>
-        <source>Nothing here</source>
-        <translation>Здесь ничего нет</translation>
-    </message>
-    <message>
-        <source>Not on the map: the direction of the camera is unknown</source>
-        <translation>Не на карте: неизвестно, куда смотрела камера</translation>
+        <source>The whole group is checked.</source>
+        <translation>Вся группа проверена.</translation>
     </message>
 </context>
 <context>
@@ -1137,6 +1118,29 @@
     <message>
         <source>The hints could not be saved: %1</source>
         <translation>Подсказки не удалось сохранить: %1</translation>
+    </message>
+</context>
+<context>
+    <name>HintView</name>
+    <message>
+        <source>%1, %2% sure</source>
+        <translation>%1, уверенность %2%</translation>
+    </message>
+    <message>
+        <source>Possibly a person</source>
+        <translation>Возможно, человек</translation>
+    </message>
+    <message>
+        <source>A clue</source>
+        <translation>Зацепка</translation>
+    </message>
+    <message>
+        <source>Nothing here</source>
+        <translation>Здесь ничего нет</translation>
+    </message>
+    <message>
+        <source>Not on the map: the direction of the camera is unknown</source>
+        <translation>Не на карте: неизвестно, куда смотрела камера</translation>
     </message>
 </context>
 <context>
@@ -1242,8 +1246,8 @@ Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Ничего похожего на человека.</translation>
     </message>
     <message>
-        <source>Only the surest ones are shown, %1 of %2.</source>
-        <translation>Показаны только самые уверенные, %1 из %2.</translation>
+        <source>Only the surest are in the list. Groups that are not shown: %1.</source>
+        <translation>В списке только самые вероятные. Групп не показано: %1.</translation>
     </message>
     <message>
         <source>Show checked ones: %1</source>

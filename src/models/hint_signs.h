@@ -15,7 +15,8 @@ class HintSigns : public QObject
     Q_OBJECT
     QML_ELEMENT
 
-    // Those without a place and those that somebody has checked get no sign.
+    // In the order in which they were found, so that new ones do not move the signs. Those without a place
+    // and those that somebody has checked get no sign.
     Q_PROPERTY(QList<HintItem> hints READ hints WRITE setHints NOTIFY hintsChanged)
     Q_PROPERTY(double zoomLevel READ zoomLevel WRITE setZoomLevel NOTIFY zoomLevelChanged)
     Q_PROPERTY(QList<HintSignItem> signs READ signs NOTIFY signsChanged)
