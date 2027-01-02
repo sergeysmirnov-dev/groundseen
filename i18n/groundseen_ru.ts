@@ -2230,6 +2230,10 @@ The white band along the track shows where the drone flew at that time.</source>
 <context>
     <name>ReadoutBar</name>
     <message>
+        <source>In the past</source>
+        <translation>В прошлом</translation>
+    </message>
+    <message>
         <source>Altitude</source>
         <translation>Высота</translation>
     </message>

@@ -37,6 +37,8 @@ What changed for the user in each version. The latest version is at the top.
   picture and in a list to check. Works on this computer without internet, also while the camera films, with a drone or without one.
 - Hints close together are one sign with a number on the map and one group in the list, so a crowd does not hide
   somebody who is alone. Hints and groups stay where they are while the search goes on.
+- While an earlier moment of a live flight is on the screen, the readings are marked as past ones, and the map shows where
+  the drone is now.
 - People and clues that were found in a video have their own signs on the map.
 - The picture of a video can be enlarged with the mouse wheel, and the marks over it can be hidden.
 - Pictures from the video with coordinates, one or a series over the site, for programs that build maps.

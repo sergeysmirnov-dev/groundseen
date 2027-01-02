@@ -40,6 +40,8 @@ class FlightReplay : public QObject
     Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY dataChanged)
     // Invalid when the recording begins in the air.
     Q_PROPERTY(QGeoCoordinate takeoffCoordinate READ takeoffCoordinate NOTIFY dataChanged)
+    // Where the drone was seen last, wherever the time cursor is.
+    Q_PROPERTY(QGeoCoordinate latestCoordinate READ latestCoordinate NOTIFY positionChanged)
     // Where the next route would begin: the takeoff place, or the drone that is in the air now.
     Q_PROPERTY(QGeoCoordinate routeStart READ routeStart NOTIFY dataChanged)
     Q_PROPERTY(QList<TimelineSpan> phases READ phases NOTIFY textsChanged)
@@ -118,8 +120,7 @@ public:
     Q_INVOKABLE double speedAt(double timeS) const;
     Q_INVOKABLE double batteryAt(double timeS) const;
     Q_INVOKABLE double linkAt(double timeS) const;
-    // Where the drone was seen last, wherever the time cursor is.
-    Q_INVOKABLE QGeoCoordinate latestCoordinate() const;
+    QGeoCoordinate latestCoordinate() const;
 
     // For other models. Nullptr when no flight is open; changes with flightChanged.
     const groundseen::VehicleData *vehicle() const { return m_vehicle; }

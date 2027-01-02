@@ -135,6 +135,10 @@ Item {
             verify(!follow.visible)
             verify(!now.visible)
             verify(findChild(screen, "liveMark").visible)
+            const past = findChild(screen, "pastReadout")
+            const droneNow = map.map.mapItems.find(item => item.sourceItem?.objectName === "vehicleNow")
+            verify(!past.visible)
+            verify(!droneNow.visible)
             mouseDrag(map, 400, 200, 120, 60)
             tryVerify(() => follow.visible)
             const center = copyOf(map.map.center)
@@ -154,9 +158,16 @@ Item {
             waitForRendering(screen)
             compare(charts.mapToItem(screen, 0, 0).y, chartsY) // the charts do not jump
             compare(findChild(screen, "playButton").text, "Play")
+            verify(past.visible) // the readouts are not the present ones
+            verify(droneNow.visible)
+            const place = copyOf(droneNow.coordinate)
+            drone.flyUntil(replay, 70)
+            verify(droneNow.coordinate.distanceTo(place) > 5)
             mouseClick(now)
             verify(replay.following)
             verify(!now.visible)
+            verify(!past.visible)
+            verify(!droneNow.visible)
 
             // A warning waits for the operator.
             const strip = findChild(screen, "alertStrip")

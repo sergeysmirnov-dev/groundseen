@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtPositioning
 import GroundSeen.Models
 import GroundSeen.Video
 
@@ -604,6 +605,9 @@ FocusScope {
                         objectName: "flightMap"
                         markers: root.flight.events
                         vehicle: root.flight.coordinate
+                        // While the operator looks at the past, the drone flies on.
+                        vehicleNow: root.flight.live && !root.flight.following ? root.flight.latestCoordinate
+                                                                              : QtPositioning.coordinate()
                         headingDeg: isNaN(root.flight.headingDeg) ? 0 : root.flight.headingDeg
                         SplitView.fillWidth: true
                         SplitView.minimumWidth: 300
@@ -765,7 +769,7 @@ FocusScope {
                             canFly: droneCommands.canFly
                             canAim: droneCommands.canAim
                             onWatchRequested: droneCommands.watchPlace(root.coverage.place.coordinate)
-                            onFlyRequested: flyDialog.flyTo(root.coverage.place.coordinate, root.flight.latestCoordinate())
+                            onFlyRequested: flyDialog.flyTo(root.coverage.place.coordinate, root.flight.latestCoordinate)
                             onMomentSelected: timeS => root.flight.seek(timeS)
                             onMarkerRequested: root.addMarkerHere()
                         }

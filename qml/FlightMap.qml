@@ -23,6 +23,8 @@ BaseMap {
     property list<eventItem> markers
     property var vehicle: QtPositioning.coordinate()
     property real headingDeg: 0
+    // Where the drone really is while an earlier moment is shown, or invalid.
+    property var vehicleNow: QtPositioning.coordinate()
 
     property coverageImage coverage
     // What the videos of the flight show, and where the drone flew at that time.
@@ -619,6 +621,7 @@ BaseMap {
         // The map rotates a source item around its corner, so the arrow needs a parent.
         sourceItem: Item {
             objectName: "vehicleArrow"
+            opacity: root.vehicleNow.isValid ? 0.6 : 1
             width: 30
             height: 30
 
@@ -638,6 +641,41 @@ BaseMap {
                     PathLine { x: 15; y: 21 }
                     PathLine { x: 5; y: 27 }
                     PathLine { x: 15; y: 2 }
+                }
+            }
+        }
+    }
+
+    MapQuickItem {
+        id: vehicleNowItem
+
+        coordinate: root.vehicleNow
+        visible: coordinate.isValid
+        anchorPoint: Qt.point(8, 8)
+        z: 1
+
+        sourceItem: Row {
+            objectName: "vehicleNow"
+            spacing: 4
+
+            Rectangle {
+                width: 16
+                height: 16
+                radius: 8
+                color: Theme.accent
+                border.color: "#ffffff"
+                border.width: 2
+            }
+            Label {
+                leftPadding: 4
+                rightPadding: 4
+                text: Theme.live
+                color: Theme.background
+                font.pixelSize: Theme.fontSmall
+                font.bold: true
+                background: Rectangle {
+                    radius: 3
+                    color: Theme.accent
                 }
             }
         }
@@ -663,6 +701,7 @@ BaseMap {
         map.addMapItemView(placeView)
         map.addMapItemView(routePointView)
         map.addMapItem(vehicleItem)
+        map.addMapItem(vehicleNowItem)
         map.addMapItem(placeItem)
     }
 }

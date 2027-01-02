@@ -14,7 +14,10 @@ Rectangle {
 
     required property FlightReplay flight
 
-    color: Theme.panel
+    // During a flight these numbers must not be taken for the present ones.
+    readonly property bool past: flight.live && flight.loaded && !flight.following
+
+    color: past ? Theme.past : Theme.panel
     implicitHeight: 52
 
     function known(value: real, text: string): string {
@@ -61,13 +64,20 @@ Rectangle {
         anchors.leftMargin: Theme.spacing
 
         Readout {
+            objectName: "pastReadout"
+            visible: root.past
+            name: qsTr("In the past")
+            value: Theme.clock(root.flight.positionS)
+            warning: true
+        }
+        Readout {
             name: qsTr("Altitude")
             value: root.known(root.flight.altitudeM, qsTr("%1 m").arg(Theme.whole(root.flight.altitudeM)))
         }
         Readout {
             name: qsTr("Above ground")
             // The narrowest window has no room for one more value next to a long name of a mode.
-            visible: !isNaN(root.flight.heightAboveGroundM) && root.width >= 720
+            visible: !isNaN(root.flight.heightAboveGroundM) && root.width >= (root.past ? 820 : 720)
             value: qsTr("%1 m").arg(Theme.whole(root.flight.heightAboveGroundM))
         }
         Readout {
