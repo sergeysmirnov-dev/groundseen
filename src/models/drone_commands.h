@@ -34,6 +34,7 @@ class DroneCommands : public QObject
     Q_PROPERTY(int heightM READ heightM NOTIFY changed)
     // The drone reports the angles of a gimbal: from the horizon and from its nose.
     Q_PROPERTY(bool canAim READ canAim NOTIFY changed)
+    // Pitch from the horizon, yaw from the nose of the drone: what a command sets.
     Q_PROPERTY(int cameraPitchDeg READ cameraPitchDeg NOTIFY changed)
     Q_PROPERTY(int cameraYawDeg READ cameraYawDeg NOTIFY changed)
     // How wide the camera sees, 0 when it does not say.

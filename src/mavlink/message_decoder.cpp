@@ -3,6 +3,7 @@
 
 #include "mavlink/message_decoder.h"
 
+#include "core/camera_angles.h"
 #include "mavlink/flight_mode.h"
 
 #include <algorithm>
@@ -129,7 +130,7 @@ void decodeGimbal(std::int64_t timestampUs, const mavlink_message_t &message, Ve
         GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME | GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME;
     const int northFlag = (data.flags & frameFlags) != 0 ? GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME
                                                          : GIMBAL_DEVICE_FLAGS_YAW_LOCK;
-    vehicle.cameraAngles.append({
+    addCameraAngle(vehicle, {
         .timestampUs = timestampUs,
         .rollDeg = rollRad * kDegreesPerRadian,
         .pitchDeg = std::asin(sinPitch) * kDegreesPerRadian,
@@ -146,7 +147,7 @@ void decodeMount(std::int64_t timestampUs, const mavlink_message_t &message, Veh
     const float yawDeg = yawFromNorth ? data.yaw_absolute : data.yaw;
     if (!std::isfinite(data.roll) || !std::isfinite(data.pitch) || !std::isfinite(yawDeg))
         return;
-    vehicle.cameraAngles.append({
+    addCameraAngle(vehicle, {
         .timestampUs = timestampUs,
         .rollDeg = data.roll,
         .pitchDeg = data.pitch,

@@ -60,7 +60,7 @@ Popup {
 
         Label {
             objectName: "cameraNow"
-            text: qsTr("Now %1° up or down, %2° to the side").arg(root.commands.cameraPitchDeg)
+            text: qsTr("Now: tilt %1° from the horizon, turn %2° from the nose").arg(root.commands.cameraPitchDeg)
                                                             .arg(root.commands.cameraYawDeg)
             color: Theme.textMuted
             font.pixelSize: Theme.fontSmall
@@ -68,7 +68,7 @@ Popup {
             Layout.fillWidth: true
         }
         Label {
-            text: qsTr("Up or down: %1°").arg(pitchSlider.value)
+            text: qsTr("Tilt from the horizon: %1°").arg(pitchSlider.value)
         }
         AngleSlider {
             id: pitchSlider
@@ -78,7 +78,7 @@ Popup {
             to: 30
         }
         Label {
-            text: qsTr("To the side: %1°").arg(yawSlider.value)
+            text: qsTr("Turn from the nose: %1°").arg(yawSlider.value)
         }
         AngleSlider {
             id: yawSlider
@@ -86,6 +86,13 @@ Popup {
             objectName: "yawSlider"
             from: -180
             to: 180
+        }
+        Label {
+            text: qsTr("The tilt stays when the drone leans, the camera turns together with the drone.")
+            color: Theme.textMuted
+            font.pixelSize: Theme.fontSmall
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
         }
         RowLayout {
             spacing: Theme.spacing / 2

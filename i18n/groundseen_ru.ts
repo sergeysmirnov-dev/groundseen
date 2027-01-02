@@ -57,16 +57,20 @@
 <context>
     <name>CameraPopup</name>
     <message>
-        <source>Now %1° up or down, %2° to the side</source>
-        <translation>Сейчас: наклон %1°, поворот %2°</translation>
+        <source>Now: tilt %1° from the horizon, turn %2° from the nose</source>
+        <translation>Сейчас: наклон %1° от горизонта, поворот %2° от носа</translation>
     </message>
     <message>
-        <source>Up or down: %1°</source>
-        <translation>Наклон: %1°</translation>
+        <source>Tilt from the horizon: %1°</source>
+        <translation>Наклон от горизонта: %1°</translation>
     </message>
     <message>
-        <source>To the side: %1°</source>
-        <translation>Поворот: %1°</translation>
+        <source>Turn from the nose: %1°</source>
+        <translation>Поворот от носа: %1°</translation>
+    </message>
+    <message>
+        <source>The tilt stays when the drone leans, the camera turns together with the drone.</source>
+        <translation>Дрон наклоняется, а наклон камеры остаётся. Поворачивается камера вместе с дроном.</translation>
     </message>
     <message>
         <source>Down</source>

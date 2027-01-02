@@ -47,13 +47,28 @@ struct GpsSample {
     std::optional<double> horizontalErrorM; // estimated by the receiver
 };
 
-// Where the camera points. Pitch is 0 at the horizon and -90 straight down.
+// Where the camera points, as reported: see core/camera_angles.h. Pitch is 0 at the horizon and -90
+// straight down.
 struct CameraAngleSample {
     std::int64_t timestampUs = 0;
     double rollDeg = 0;
     double pitchDeg = 0;
     double yawDeg = 0;
     bool yawFromNorth = false; // otherwise yaw is counted from the heading of the vehicle
+};
+
+// What the reported camera angle did at the moments when the drone leaned.
+struct CameraLean {
+    int keptHorizon = 0;  // it stayed: the angle counts from the horizon
+    int movedAgainst = 0; // it changed by the same amount: the angle counts from the body of the drone
+
+    // Where the present lean is measured from.
+    std::int64_t sinceUs = 0;
+    double leanDeg = 0;
+    double pitchDeg = 0;
+
+    // Servos stand still at the end of their way, so they get some of the other votes too.
+    [[nodiscard]] bool isFromBody() const { return movedAgainst >= 5 && movedAgainst > keptHorizon; }
 };
 
 // Changes when the camera zooms.
@@ -111,6 +126,7 @@ struct VehicleData {
     TimeSeries<BatterySample> batteries;
     TimeSeries<GpsSample> gps;
     TimeSeries<CameraAngleSample> cameraAngles;
+    CameraLean cameraLean;
     TimeSeries<CameraFovSample> cameraFovs;
     TimeSeries<CameraZoomSample> cameraZooms;
     TimeSeries<PhotoSample> photos;

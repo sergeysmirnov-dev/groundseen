@@ -77,6 +77,8 @@ What changed for the user in each version. The latest version is at the top.
 
 ### Fixed
 
+- The filmed area was shifted while a drone with a servo gimbal was leaning in flight: ArduPilot reports the angles of such a
+  camera from the body of the drone. The angles on the screen are now those that were set, too.
 - Charts are drawn many times faster.
 - The field with the size of the video shows the size in use. After a restart or a change of the language it could show
   another one.

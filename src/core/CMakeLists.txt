@@ -5,6 +5,8 @@
 add_library(groundseen_core STATIC
     area.cpp
     area.h
+    camera_angles.cpp
+    camera_angles.h
     chart_series.cpp
     chart_series.h
     elevation.cpp

@@ -260,6 +260,9 @@ Known limits:
   recording.
 - `MOUNT_STATUS` messages are not used: the protocol does not say whether their angles are relative to the
   aircraft or to the horizon. If the log has no other angles, the user confirms how the camera was pointed.
+- ArduPilot reports a gimbal on plain servos with the angles of the servos, which count from the body of the drone, and marks
+  them as angles from the horizon. The data itself tells the difference: when the drone leans, a level camera keeps its
+  angle and a servo moves by the same amount the other way. After five such moments the lean is added back.
 - Lens distortion is not taken into account.
 
 The calculation runs on a worker thread. If the settings change meanwhile, the old result is thrown away.

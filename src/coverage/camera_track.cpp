@@ -3,6 +3,7 @@
 
 #include "coverage/camera_track.h"
 
+#include "core/camera_angles.h"
 #include "core/link_quality.h"
 
 #include <algorithm>
@@ -91,7 +92,8 @@ std::optional<CameraAxes> axesAt(const VehicleData &vehicle, CameraMount mount, 
         if (!angle || (!angle->yawFromNorth && !attitude))
             return std::nullopt;
         const double headingDeg = angle->yawDeg + (angle->yawFromNorth ? 0 : attitude->headingDeg);
-        return axesOf(headingDeg, angle->pitchDeg, angle->rollDeg);
+        const CameraAngleSample level = fromHorizon(vehicle, *angle);
+        return axesOf(headingDeg, level.pitchDeg, level.rollDeg);
     }
     case CameraMount::StraightDown:
         if (attitude)

@@ -3,6 +3,7 @@
 
 #include "models/drone_commands.h"
 
+#include "core/camera_angles.h"
 #include "core/link_quality.h"
 #include "coverage/camera_track.h"
 #include "mavlink/message_decoder.h"
@@ -218,7 +219,7 @@ void DroneCommands::updateView(std::int64_t nowUs)
             view.zoomPercent = int(std::lround(zooms.back().percent));
         view.zoomNotReported = groundseen::isZoomNotReported(*vehicle);
         if (view.canAim) {
-            const CameraAngleSample &camera = vehicle->cameraAngles.samples().back();
+            const CameraAngleSample camera = fromHorizon(*vehicle, vehicle->cameraAngles.samples().back());
             const auto &attitudes = vehicle->attitudes.samples();
             const double headingDeg = camera.yawFromNorth && !attitudes.empty() ? attitudes.back().headingDeg : 0;
             view.cameraPitchDeg = int(std::lround(camera.pitchDeg));

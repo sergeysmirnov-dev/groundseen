@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "core/camera_angles.h"
 #include "coverage/camera_track.h"
 #include "coverage/coverage_grid.h"
 #include "coverage/place_history.h"
@@ -74,6 +75,10 @@ private slots:
     void positionIsFoundBetweenSamples();
     void newestPositionStaysForAMoment();
     void gimbalYawAddsToHeading();
+    void servoCameraIsMeasuredFromTheHorizon_data();
+    void servoCameraIsMeasuredFromTheHorizon();
+    void slowLeanIsNoticedToo();
+    void levelCameraIgnoresTheLean();
     void fixedCameraTiltsWithTheDrone();
     void zoomComesFromTheLog();
     void zoomWithoutAnAngleIsNoticed();
@@ -144,6 +149,64 @@ void TestCoverage::gimbalYawAddsToHeading()
     QCOMPARE(track.views.size(), 11u);
     QVERIFY(near(track.views.front().axes.forward.east, 1, 1e-9));  // 60 + 30 is east
     QVERIFY(near(track.views.back().axes.forward.east, 0.5, 1e-9)); // 30 from north
+}
+
+void TestCoverage::servoCameraIsMeasuredFromTheHorizon_data()
+{
+    QTest::addColumn<double>("yawDeg");
+    QTest::newRow("forward") << 0.0;
+    QTest::newRow("to the right") << 90.0;
+    QTest::newRow("backwards") << 180.0;
+}
+
+// The servos turn against the lean of the drone, so the camera itself stays at -50.
+void TestCoverage::servoCameraIsMeasuredFromTheHorizon()
+{
+    QFETCH(double, yawDeg);
+    VehicleData vehicle = straightFlight(20);
+    vehicle.attitudes = {};
+    for (int second = 0; second <= 20; ++second) {
+        const double leanDeg = second % 2 == 0 ? 0 : 25;
+        const std::int64_t timestampUs = second * kSecondUs / 2;
+        // The nose goes down, or the right side when the camera looks there.
+        const bool sideways = yawDeg == 90;
+        vehicle.attitudes.append({.timestampUs = timestampUs, .rollDeg = sideways ? leanDeg : 0, .pitchDeg = sideways ? 0 : -leanDeg});
+        const double cameraLeanDeg = yawDeg == 180 ? leanDeg : -leanDeg;
+        addCameraAngle(vehicle, {.timestampUs = timestampUs, .pitchDeg = -50 - cameraLeanDeg, .yawDeg = yawDeg});
+    }
+    QVERIFY(vehicle.cameraLean.isFromBody());
+    for (const CameraAngleSample &angle : vehicle.cameraAngles.samples())
+        QVERIFY(near(fromHorizon(vehicle, angle).pitchDeg, -50, 1e-6));
+    const auto view = viewAt(vehicle, {}, frameOf(vehicle), 5 * kSecondUs + kSecondUs / 2);
+    QVERIFY(view);
+    QVERIFY(near(view->axes.forward.up, -std::sin(50 * 0.0174532925), 1e-6));
+}
+
+void TestCoverage::slowLeanIsNoticedToo()
+{
+    VehicleData vehicle;
+    for (int step = 0; step <= 20; ++step) {
+        const std::int64_t timestampUs = step * kSecondUs / 5;
+        vehicle.attitudes.append({.timestampUs = timestampUs, .pitchDeg = -1.2 * step});
+        addCameraAngle(vehicle, {.timestampUs = timestampUs, .pitchDeg = -90 + 1.2 * step});
+    }
+    QVERIFY(vehicle.cameraLean.isFromBody());
+    QVERIFY(near(fromHorizon(vehicle, vehicle.cameraAngles.samples().back()).pitchDeg, -90, 1e-6));
+}
+
+void TestCoverage::levelCameraIgnoresTheLean()
+{
+    VehicleData vehicle = straightFlight(20);
+    vehicle.attitudes = {};
+    for (int second = 0; second <= 20; ++second) {
+        const std::int64_t timestampUs = second * kSecondUs / 2;
+        vehicle.attitudes.append({.timestampUs = timestampUs, .pitchDeg = second % 2 == 0 ? 0.0 : -25.0});
+        addCameraAngle(vehicle, {.timestampUs = timestampUs, .pitchDeg = -90});
+    }
+    QVERIFY(!vehicle.cameraLean.isFromBody());
+    const auto view = viewAt(vehicle, {}, frameOf(vehicle), 5 * kSecondUs + kSecondUs / 2);
+    QVERIFY(view);
+    QVERIFY(near(view->axes.forward.up, -1, 1e-9));
 }
 
 void TestCoverage::fixedCameraTiltsWithTheDrone()
