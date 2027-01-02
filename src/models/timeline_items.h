@@ -17,11 +17,13 @@ struct TimelineSpan {
     Q_PROPERTY(QString name MEMBER name)
     Q_PROPERTY(double startS MEMBER startS)
     Q_PROPERTY(double endS MEMBER endS)
+    Q_PROPERTY(bool growing MEMBER growing)
 
 public:
     QString name;
     double startS = 0;
     double endS = 0;
+    bool growing = false; // goes on now, so it reaches to the end of the live flight
 
     bool operator==(const TimelineSpan &) const = default;
 };

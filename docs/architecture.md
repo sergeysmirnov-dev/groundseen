@@ -74,9 +74,10 @@ which makes seeking exact and lets any playback speed use the same code.
 | Flight | UDP link | Follows the newest sample |
 
 Both sources fill the same store, so the map, charts, events and coverage work without knowing where the data came from.
-The readings are updated ten times a second. Charts and events are made again from the whole store once a second: for a
-flight of three hours the calculation takes about 7 ms. The user can look back at any moment while new data keeps
-arriving, and return to the present.
+The readings are updated ten times a second. Charts and events are made again from the whole store once a second: for
+a flight of three hours the calculation takes about 7 ms. Between two refreshes everything that goes on now is drawn
+up to the newest moment, and in the first minute the time line shows a whole minute, so nothing jumps. The user can
+look back at any moment while new data keeps arriving, and return to the present.
 
 When a live flight ends, it is exactly the flight that its recording will show. A test compares them.
 

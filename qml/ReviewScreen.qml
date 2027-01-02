@@ -955,6 +955,7 @@ FocusScope {
             flight: root.flight
             videoSpans: flightVideo.spans
             watchedSpans: watchedVideo.spans
+            newestWatchedS: watchedVideo.newestStartS
             hintGroups: hintSearch.groups
             Layout.fillWidth: true
         }

@@ -8,6 +8,8 @@
 #include <QPointF>
 #include <QtQml/qqmlregistration.h>
 
+#include <cmath>
+
 // One curve, ready to draw: x is seconds from the start of the flight.
 // It is split into segments where the link was lost, so that no line covers the gap.
 struct ChartData {
@@ -36,5 +38,19 @@ public:
             }
         }
         return paths;
+    }
+
+    // From the end of the curve to the newest value of a live flight. The curve itself is made anew only
+    // once a second. Empty when there is no value, or when the curve ended long ago.
+    Q_INVOKABLE QList<QPointF> tipIn(QPointF newest, double durationS, double width, double height) const
+    {
+        constexpr double longestS = 2;
+        if (durationS <= 0 || std::isnan(newest.y()) || segments.isEmpty() || segments.last().isEmpty())
+            return {};
+        const QPointF last = segments.last().last();
+        if (newest.x() <= last.x() || newest.x() - last.x() > longestS)
+            return {};
+        const ChartData tip{.segments = {{last, newest}}, .minimum = minimum, .maximum = maximum};
+        return tip.pathsIn(durationS, width, height).first();
     }
 };

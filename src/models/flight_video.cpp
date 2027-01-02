@@ -90,6 +90,7 @@ void FlightVideo::setCamera(LiveVideo *camera)
         connect(m_camera, &LiveVideo::recordingChanged, this, &FlightVideo::takeRecording);
         connect(m_camera, &LiveVideo::pictureReceived, this, &FlightVideo::showLive);
         connect(m_camera, &LiveVideo::stateChanged, this, &FlightVideo::movePlayer);
+        connect(m_camera, &LiveVideo::frozenChanged, this, &FlightVideo::videoChanged);
     }
     emit cameraChanged();
     movePlayer();
@@ -232,7 +233,8 @@ QList<TimelineSpan> FlightVideo::spans() const
         const double startS = std::max(video.startS, 0.0);
         const double lastS = std::min(video.endS, flight()->durationS());
         if (startS < lastS)
-            spans.append({.name = QFileInfo(video.path).fileName(), .startS = startS, .endS = lastS});
+            spans.append({.name = QFileInfo(video.path).fileName(), .startS = startS, .endS = lastS,
+                          .growing = video.growing && flight()->isLive() && m_camera && !m_camera->isFrozen()});
     }
     return spans;
 }

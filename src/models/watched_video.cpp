@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <utility>
 
 using namespace groundseen;
 
@@ -55,25 +57,29 @@ void WatchedVideo::takeMoment()
     }
     const std::int64_t nowUs = std::llround(std::max(flight()->positionS() - m_video->startS(), 0.0) * 1e6);
     const std::int64_t stepUs = nowUs - m_range.endUs;
-    if (m_path != m_video->currentPath() || stepUs < 0 || stepUs > longestStepUs) {
+    const auto begin = [&] {
         save();
         m_path = m_video->currentPath();
+        m_startS = m_video->startS();
         m_range = {nowUs, nowUs};
-    }
+        emit changed();
+    };
+    if (m_path != m_video->currentPath() || stepUs < 0 || stepUs > longestStepUs)
+        begin();
     m_startS = m_video->startS();
     m_range.endUs = nowUs;
-    if (durationUs(m_range) >= savedEveryUs) {
-        save();
-        m_path = m_video->currentPath();
-        m_range = {nowUs, nowUs};
-    }
+    if (durationUs(m_range) >= savedEveryUs)
+        begin();
 }
 
 void WatchedVideo::save()
 {
-    if (!m_path.isEmpty() && durationUs(m_range) > 0 && notes())
-        notes()->addWatched(m_path, m_startS, m_range);
-    m_path.clear();
+    if (m_path.isEmpty())
+        return;
+    const QString path = std::exchange(m_path, {});
+    if (durationUs(m_range) > 0 && notes())
+        notes()->addWatched(path, m_startS, m_range);
+    emit changed();
 }
 
 // The unsaved seconds belong to the flight that was open before.
@@ -121,36 +127,53 @@ QList<TimelineSpan> WatchedVideo::spans() const
     return spans;
 }
 
+double WatchedVideo::newestStartS() const
+{
+    return m_path.isEmpty() ? std::numeric_limits<double>::quiet_NaN()
+                            : std::max(m_startS + double(m_range.startUs) / 1e6, 0.0);
+}
+
+std::vector<TimeRange> WatchedVideo::gaps() const
+{
+    // The ends of a video are never hit exactly, and a camera shows its first picture a little late.
+    constexpr std::int64_t shortestUs = 1'000'000;
+    std::vector<TimeRange> watched = rangesOf(m_video->currentPath());
+    if (m_path == m_video->currentPath())
+        watched.insert(std::ranges::upper_bound(watched, m_range.startUs, {}, &TimeRange::startUs), m_range);
+    // The video may be longer than the flight.
+    const std::int64_t endUs = std::llround((std::min(m_video->endS(), flight()->durationS()) - m_video->startS()) * 1e6);
+    watched.push_back({endUs, endUs});
+    std::vector<TimeRange> gaps;
+    std::int64_t watchedUntilUs = std::llround(std::max(-m_video->startS(), 0.0) * 1e6);
+    for (const TimeRange &range : watched) {
+        if (range.startUs - watchedUntilUs > shortestUs)
+            gaps.push_back({watchedUntilUs, range.startUs});
+        watchedUntilUs = std::max(watchedUntilUs, range.endUs);
+    }
+    return gaps;
+}
+
 double WatchedVideo::part() const
 {
     const double lengthS = m_video ? m_video->endS() - m_video->startS() : 0;
-    if (lengthS <= 0)
+    if (lengthS <= 0 || !flight())
         return 0;
-    double watchedS = 0;
-    for (const TimeRange &range : rangesOf(m_video->currentPath()))
-        watchedS += double(durationUs(range)) / 1e6;
-    return std::min(watchedS / lengthS, 1.0);
+    double leftS = 0;
+    for (const TimeRange &gap : gaps())
+        leftS += double(durationUs(gap)) / 1e6;
+    return std::clamp(1 - leftS / lengthS, 0.0, 1.0);
 }
 
 void WatchedVideo::showNext()
 {
-    constexpr double shortestS = 0.5; // the ends of a video are never hit exactly
     if (!m_video || !flight() || !flight()->isLoaded())
         return;
     save();
-    const double fromS = std::max(m_video->startS(), 0.0);
-    const double untilS = std::min(m_video->endS(), flight()->durationS());
-    std::vector<double> gapsS;
-    double watchedUntilS = fromS;
-    for (const TimeRange &range : rangesOf(m_video->currentPath())) {
-        if (m_video->startS() + double(range.startUs) / 1e6 - watchedUntilS > shortestS)
-            gapsS.push_back(watchedUntilS);
-        watchedUntilS = std::max(watchedUntilS, m_video->startS() + double(range.endUs) / 1e6);
-    }
-    if (untilS - watchedUntilS > shortestS)
-        gapsS.push_back(watchedUntilS);
-    if (gapsS.empty())
+    constexpr double beyondCursorS = 0.5;
+    const std::vector<TimeRange> gaps = this->gaps();
+    if (gaps.empty())
         return;
-    const auto next = std::ranges::upper_bound(gapsS, flight()->positionS() + shortestS);
-    flight()->seek(next == gapsS.end() ? gapsS.front() : *next);
+    const auto startOf = [this](const TimeRange &gap) { return m_video->startS() + double(gap.startUs) / 1e6; };
+    const auto next = std::ranges::upper_bound(gaps, flight()->positionS() + beyondCursorS, {}, startOf);
+    flight()->seek(startOf(next == gaps.end() ? gaps.front() : *next));
 }

@@ -238,6 +238,7 @@ void FlightReplay::showFlight()
     m_ground = {};
     m_positionUs = m_range.startUs;
     m_state = m_vehicle ? stateAt(*m_vehicle, m_positionUs) : VehicleState{};
+    updateTimeScale();
     showData();
     emit flightChanged();
     emit flightIdChanged();
@@ -250,6 +251,8 @@ void FlightReplay::showData()
         const std::vector<TimeRange> gaps = linkGaps(*m_vehicle);
         const auto &motion = m_vehicle->motion.samples();
         m_modes = modesOf(*m_vehicle, m_range.startUs);
+        if (!m_modes.isEmpty())
+            m_modes.last().growing = m_live;
         m_altitudeChart = chartOf(motion, m_range, gaps, [](const MotionSample &sample) {
             return sample.altitudeAboveHomeM;
         });
@@ -396,6 +399,8 @@ void FlightReplay::makeTexts()
         ? m_logName
         : QLocale().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
     m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
+    if (!m_phases.isEmpty())
+        m_phases.last().growing = m_live;
     emit textsChanged();
 }
 
@@ -476,7 +481,19 @@ void FlightReplay::moveTo(std::int64_t timestampUs)
         return;
     m_positionUs = clampTo(m_range, timestampUs);
     m_state = stateAt(*m_vehicle, m_positionUs);
+    updateTimeScale();
     emit positionChanged();
+}
+
+void FlightReplay::updateTimeScale()
+{
+    constexpr double shortestLiveS = 60;
+    constexpr double leastGrowth = 1.001; // less than that nobody sees, and everything is drawn anew
+    const double scaleS = m_live && m_vehicle ? std::max(durationS(), shortestLiveS) : durationS();
+    if (m_timeScaleS == scaleS || (m_live && scaleS > m_timeScaleS && scaleS < m_timeScaleS * leastGrowth))
+        return;
+    m_timeScaleS = scaleS;
+    emit timeScaleChanged();
 }
 
 void FlightReplay::seek(double timeS)
@@ -559,7 +576,7 @@ double FlightReplay::linkAt(double timeS) const
 
 double FlightReplay::timeMarkStepS() const
 {
-    return groundseen::timeMarkStepS(durationS(), kMaxTimeMarks);
+    return groundseen::timeMarkStepS(m_timeScaleS, kMaxTimeMarks);
 }
 
 void FlightReplay::advance(double elapsedS)

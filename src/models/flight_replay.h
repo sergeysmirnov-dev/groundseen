@@ -35,7 +35,10 @@ class FlightReplay : public QObject
     // A video without telemetry: it can be watched and searched, but nobody knows where it was filmed.
     Q_PROPERTY(bool onlyVideo READ isOnlyVideo NOTIFY flightChanged)
     Q_PROPERTY(QString title READ title NOTIFY textsChanged)
-    Q_PROPERTY(double durationS READ durationS NOTIFY dataChanged)
+    Q_PROPERTY(double durationS READ durationS NOTIFY positionChanged)
+    // How much time the time line shows. A flight that has just begun does not fill it, or everything on it
+    // would jump with every second.
+    Q_PROPERTY(double timeScaleS READ timeScaleS NOTIFY timeScaleChanged)
     Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY dataChanged)
     Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY dataChanged)
     // Invalid when the recording begins in the air.
@@ -47,7 +50,7 @@ class FlightReplay : public QObject
     Q_PROPERTY(QList<TimelineSpan> phases READ phases NOTIFY textsChanged)
     Q_PROPERTY(QList<MessageItem> messages READ messages NOTIFY messagesChanged)
     Q_PROPERTY(QList<TimelineSpan> modes READ modes NOTIFY dataChanged)
-    Q_PROPERTY(double timeMarkStepS READ timeMarkStepS NOTIFY dataChanged)
+    Q_PROPERTY(double timeMarkStepS READ timeMarkStepS NOTIFY timeScaleChanged)
     Q_PROPERTY(ChartData altitudeChart READ altitudeChart NOTIFY dataChanged)
     Q_PROPERTY(ChartData speedChart READ speedChart NOTIFY dataChanged)
     Q_PROPERTY(ChartData batteryChart READ batteryChart NOTIFY dataChanged)
@@ -155,6 +158,7 @@ public:
     QList<TimelineSpan> phases() const { return m_phases; }
     QList<MessageItem> messages() const { return m_messages; }
     QList<TimelineSpan> modes() const { return m_modes; }
+    double timeScaleS() const { return m_timeScaleS; }
     double timeMarkStepS() const;
     ChartData altitudeChart() const { return m_altitudeChart; }
     ChartData speedChart() const { return m_speedChart; }
@@ -205,6 +209,7 @@ signals:
     void playingChanged();
     void playbackSpeedChanged();
     void positionChanged();
+    void timeScaleChanged();
 
 private:
     void finishLoading();
@@ -217,6 +222,7 @@ private:
     void setFollowing(bool following);
     groundseen::VehicleState receivedStateAt(double timeS) const;
     void moveTo(std::int64_t timestampUs);
+    void updateTimeScale();
 
     LoadedFlight m_flight;
     QString m_logName;
@@ -241,6 +247,7 @@ private:
     std::uint8_t m_liveSystemId = 0;
     std::int64_t m_nextRefreshUs = 0;
 
+    double m_timeScaleS = 0;
     std::int64_t m_positionUs = 0;
     groundseen::VehicleState m_state;
     bool m_playing = false;

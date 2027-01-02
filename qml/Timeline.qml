@@ -16,6 +16,8 @@ Rectangle {
     property list<timelineSpan> videoSpans
     // Their parts that somebody has watched.
     property list<timelineSpan> watchedSpans
+    // Where the part begins that is being watched now, or NaN.
+    property real newestWatchedS: NaN
     // Places where there may be a person.
     property HintGroupList hintGroups
     property bool allCharts: false
@@ -31,6 +33,8 @@ Rectangle {
         // Value under the mouse, NaN if there is none.
         required property real hoverValue
         property int decimals: 0
+        // Of a live flight, NaN otherwise.
+        property real newestValue: NaN
 
         Layout.fillWidth: true
         Layout.preferredHeight: 64
@@ -45,7 +49,8 @@ Rectangle {
             anchors.topMargin: 22
             anchors.bottomMargin: 4
             chartData: chart.chartData
-            durationS: root.flight.durationS
+            durationS: root.flight.timeScaleS
+            newest: Qt.point(root.flight.durationS, chart.newestValue)
         }
         Row {
             x: 6
@@ -92,7 +97,7 @@ Rectangle {
                 required property timelineSpan modelData
 
                 x: plot.xAt(modelData.startS)
-                width: Math.max(1, plot.xAt(modelData.endS) - x - 2)
+                width: Math.max(1, plot.xAt(modelData.growing ? root.flight.durationS : modelData.endS) - x - 2)
                 height: spanRow.height
                 radius: 3
                 color: spanRow.barColor
@@ -205,11 +210,14 @@ Rectangle {
 
             // Moment under the mouse, NaN when it is elsewhere.
             readonly property real hoverS: seekArea.containsMouse && root.flight.loaded
-                                           ? Math.max(0, Math.min(1, seekArea.mouseX / width)) * root.flight.durationS
+                                           ? Math.max(0, Math.min(root.flight.durationS,
+                                                                  seekArea.mouseX / width * root.flight.timeScaleS))
                                            : NaN
+            // For the curves of a live flight, NaN otherwise.
+            readonly property real newestS: root.flight.live ? root.flight.durationS : NaN
 
             function xAt(timeS: real): real {
-                return root.flight.durationS > 0 ? timeS / root.flight.durationS * width : 0
+                return root.flight.timeScaleS > 0 ? timeS / root.flight.timeScaleS * width : 0
             }
 
             ColumnLayout {
@@ -238,12 +246,14 @@ Rectangle {
                     name: qsTr("Altitude, m")
                     chartData: root.flight.altitudeChart
                     hoverValue: root.flight.altitudeAt(plot.hoverS)
+                    newestValue: root.flight.altitudeAt(plot.newestS)
                     decimals: 1
                 }
                 Chart {
                     name: qsTr("Speed, m/s")
                     chartData: root.flight.speedChart
                     hoverValue: root.flight.speedAt(plot.hoverS)
+                    newestValue: root.flight.speedAt(plot.newestS)
                     decimals: 1
                     visible: root.allCharts
                 }
@@ -251,12 +261,14 @@ Rectangle {
                     name: qsTr("Battery, %")
                     chartData: root.flight.batteryChart
                     hoverValue: root.flight.batteryAt(plot.hoverS)
+                    newestValue: root.flight.batteryAt(plot.newestS)
                     visible: root.allCharts
                 }
                 Chart {
                     name: qsTr("Link, %")
                     chartData: root.flight.linkChart
                     hoverValue: root.flight.linkAt(plot.hoverS)
+                    newestValue: root.flight.linkAt(plot.newestS)
                     visible: root.allCharts
                 }
                 Item {
@@ -267,7 +279,7 @@ Rectangle {
 
                     Repeater {
                         model: root.flight.loaded
-                               ? Math.floor(root.flight.durationS / root.flight.timeMarkStepS) + 1 : 0
+                               ? Math.floor(root.flight.timeScaleS / root.flight.timeMarkStepS) + 1 : 0
 
                         Label {
                             required property int index
@@ -309,6 +321,14 @@ Rectangle {
                     height: 4
                     color: Theme.accent
                 }
+            }
+            Rectangle {
+                visible: videoRow.visible && !isNaN(root.newestWatchedS)
+                x: visible ? plot.xAt(root.newestWatchedS) : 0
+                y: videoRow.y + videoRow.height - height
+                width: visible ? Math.max(0, plot.xAt(root.flight.positionS) - x) : 0
+                height: 4
+                color: Theme.accent
             }
 
             Repeater {
@@ -370,7 +390,7 @@ Rectangle {
                 }
 
                 function seekTo(x: real) {
-                    root.flight.seek(x / width * root.flight.durationS)
+                    root.flight.seek(x / width * root.flight.timeScaleS)
                 }
             }
         }

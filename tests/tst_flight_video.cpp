@@ -79,6 +79,7 @@ private slots:
     void readingIsStoppedByAnotherFile();
     void subtitlesNextToTheVideo();
     void cameraIsPartOfALiveFlight();
+    void liveVideoCountsAsWatchedAtOnce();
     void cameraMayBeThereBeforeTheDrone();
 
 private:
@@ -479,6 +480,37 @@ struct LiveScreen : Screen {
 };
 
 } // namespace
+
+void TestFlightVideo::liveVideoCountsAsWatchedAtOnce()
+{
+    LiveScreen screen(this->path("minute.ts"), this->path("recordings"));
+    WatchedVideo watched;
+    watched.setVideo(&screen.video);
+    screen.drone.start(100);
+    screen.camera.start();
+    QTRY_VERIFY(screen.video.isLive() && screen.video.isRecording() && screen.video.endS() - screen.video.startS() > 1);
+    QVERIFY(screen.video.spans().last().growing);
+    // It is written down every three seconds, but nobody must see that.
+    const auto leftS = [&] { return (1 - watched.part()) * (screen.video.endS() - screen.video.startS()); };
+    const double beforeTheFirstPictureS = leftS();
+    double mostS = 0;
+    for (int i = 0; i < 90; ++i) {
+        QTest::qWait(50);
+        mostS = std::max(mostS, leftS());
+        QVERIFY(!std::isnan(watched.newestStartS()));
+    }
+    QVERIFY2(mostS < beforeTheFirstPictureS + 0.05, qPrintable(QString::number(mostS)));
+
+    // Looking back leaves the newest part unwatched.
+    screen.flight.seek(0);
+    QTRY_VERIFY(watched.part() < 1);
+    QVERIFY(std::isnan(watched.newestStartS()));
+    screen.drone.stop();
+    screen.flight.finishLive();
+    screen.camera.stop();
+    QTRY_VERIFY(!screen.video.isRecording());
+    QVERIFY(!screen.video.spans().last().growing);
+}
 
 void TestFlightVideo::cameraIsPartOfALiveFlight()
 {

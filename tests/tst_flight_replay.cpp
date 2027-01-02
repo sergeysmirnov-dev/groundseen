@@ -47,6 +47,7 @@ private slots:
     void lastOpenedFileWins();
     void liveFlightEqualsItsLog();
     void liveFlightIsFollowed();
+    void timeLineOfALiveFlightIsCalm();
     void routeStartsWhereTheDroneIs();
     void silenceOfALiveFlightIsShown();
     void liveFlightReplacesTheOpenOne();
@@ -367,6 +368,33 @@ void TestFlightReplay::liveFlightIsFollowed()
     replay.finishLive();
     replay.seek(replay.durationS());
     QVERIFY(!replay.isFollowing());
+}
+
+// Otherwise everything on the time line jumps when new data come.
+void TestFlightReplay::timeLineOfALiveFlightIsCalm()
+{
+    LiveFlight drone(kSurveyFlight);
+    FlightReplay replay;
+    replay.startLive();
+    drone.sendUntil(replay, 20, 0.1);
+    QCOMPARE(replay.timeScaleS(), 60.0);
+    QVERIFY(replay.phases().last().growing);
+    QVERIFY(replay.modes().last().growing);
+
+    // The curve reaches the newest moment also between two refreshes.
+    drone.sendUntil(replay, 20.5, 0.1);
+    const QPointF newest(replay.durationS(), replay.altitudeAt(replay.durationS()));
+    const QList<QPointF> tip = replay.altitudeChart().tipIn(newest, 60, 600, 50);
+    QCOMPARE(tip.size(), 2);
+    QCOMPARE(tip.last().x(), replay.durationS() * 10);
+    QVERIFY(replay.altitudeChart().tipIn({newest.x(), qQNaN()}, 60, 600, 50).isEmpty());
+    QVERIFY(replay.altitudeChart().tipIn({newest.x() + 5, 0}, 60, 600, 50).isEmpty());
+
+    drone.sendUntil(replay, 100, 0.1);
+    QVERIFY(std::abs(replay.timeScaleS() - replay.durationS()) < 0.2);
+    replay.finishLive();
+    QCOMPARE(replay.timeScaleS(), replay.durationS());
+    QVERIFY(!replay.phases().last().growing);
 }
 
 void TestFlightReplay::routeStartsWhereTheDroneIs()
