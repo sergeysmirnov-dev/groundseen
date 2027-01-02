@@ -137,6 +137,9 @@ thousands of points: a three hour flight took 430 ms per frame as one line and t
 Sources read and decode on a worker thread and pass finished batches to the main thread, which owns
 the flight store. The interface stays responsive and the store needs no locks.
 
+During a flight the main thread may be busy for a moment. Messages that come meanwhile wait together and are shown at
+once. In a queue each of them would be shown one after another, and the screen would tell the past as if it were now.
+
 ### Notes are kept next to the settings, not in the log
 
 The outlined site, the markers, the videos and the confirmed camera direction belong to one flight. They are saved in a small JSON

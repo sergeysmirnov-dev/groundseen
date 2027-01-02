@@ -68,6 +68,7 @@ class TestLiveLink : public QObject
 private slots:
     void initTestCase() { QLocale::setDefault(QLocale::English); }
     void showsAndRecordsTheFlight();
+    void aBusyScreenShowsNoOldStates();
     void connectingAgainStartsAnotherFlight();
     void busyPortIsExplained();
     void silenceLeavesNoRecording();
@@ -97,6 +98,20 @@ void TestLiveLink::showsAndRecordsTheFlight()
     QCOMPARE(recorded.flightId(), station.flight.flightId());
     QVERIFY(std::abs(recorded.durationS() - station.flight.durationS()) < 0.05);
     QCOMPARE(recorded.messages(), station.flight.messages());
+}
+
+void TestLiveLink::aBusyScreenShowsNoOldStates()
+{
+    Station station;
+    QVERIFY(station.connectToDrone());
+    std::vector<std::size_t> counts;
+    connect(&station.link, &LiveLink::received, this,
+            [&counts](const std::vector<groundseen::ReceivedMessage> &messages) { counts.push_back(messages.size()); });
+    station.sendPackets(100);
+    QThread::msleep(1000); // ten deliveries
+    QCoreApplication::processEvents();
+    QCOMPARE(counts.size(), 1u);
+    QVERIFY(counts.front() >= 100);
 }
 
 void TestLiveLink::connectingAgainStartsAnotherFlight()

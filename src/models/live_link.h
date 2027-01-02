@@ -6,10 +6,13 @@
 #include "models/flight_replay.h"
 #include "sources/udp_link.h"
 
+#include <QMutex>
 #include <QObject>
 #include <QPointer>
 #include <QThread>
 #include <QtQml/qqmlregistration.h>
+
+#include <vector>
 
 // Connection to a drone in the air. Receives and records in a worker thread and passes
 // the data to the flight on the screen.
@@ -63,6 +66,7 @@ signals:
 private:
     void setActive(bool active);
     void setProblem(const QString &problem);
+    void takeMessages();
 
     QPointer<FlightReplay> m_flight;
     int m_port = 14'550; // usual for ground stations
@@ -70,6 +74,10 @@ private:
     QString m_problem;
     bool m_localOnly = false;
     QString m_logFolder;
+    QMutex m_mutex;
+    std::vector<groundseen::ReceivedMessage> m_waiting; // for the thread of the screen
+    qint64 m_waitingUs = 0; // when the last of them came
+    bool m_asked = false; // the thread of the screen will take them
     QThread m_thread;
     groundseen::UdpLink *m_link = nullptr; // lives in the worker thread
 };

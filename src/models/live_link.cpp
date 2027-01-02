@@ -8,6 +8,7 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <utility>
 
 using namespace groundseen;
 
@@ -26,10 +27,14 @@ LiveLink::LiveLink(QObject *parent)
             m_flight->startLive();
     });
     connect(m_link, &UdpLink::openFailed, this, &LiveLink::setProblem);
-    connect(m_link, &UdpLink::received, this, [this](const std::vector<ReceivedMessage> &messages, qint64 nowUs) {
-        if (m_flight)
-            m_flight->addLive(messages, nowUs);
-        emit received(messages, nowUs);
+    // When the screen is busy for a moment, everything that has come meanwhile is shown at once. A queue
+    // would show the past, one old state after another.
+    connect(m_link, &UdpLink::received, m_link, [this](const std::vector<ReceivedMessage> &messages, qint64 nowUs) {
+        const QMutexLocker lock(&m_mutex);
+        m_waiting.insert(m_waiting.end(), messages.begin(), messages.end());
+        m_waitingUs = nowUs;
+        if (!std::exchange(m_asked, true))
+            QMetaObject::invokeMethod(this, &LiveLink::takeMessages, Qt::QueuedConnection);
     });
     connect(m_link, &UdpLink::recordingStarted, this, [this](const QByteArray &firstBytes) {
         if (m_flight)
@@ -53,6 +58,21 @@ LiveLink::~LiveLink()
     QMetaObject::invokeMethod(m_link, &UdpLink::close, Qt::BlockingQueuedConnection);
     m_thread.quit();
     m_thread.wait();
+}
+
+void LiveLink::takeMessages()
+{
+    std::vector<ReceivedMessage> messages;
+    qint64 nowUs = 0;
+    {
+        const QMutexLocker lock(&m_mutex);
+        messages.swap(m_waiting);
+        nowUs = m_waitingUs;
+        m_asked = false;
+    }
+    if (m_flight)
+        m_flight->addLive(messages, nowUs);
+    emit received(messages, nowUs);
 }
 
 void LiveLink::start()
