@@ -29,6 +29,7 @@ private slots:
     void nothingWithoutAFlight();
     void filmedAreaIsShownWithoutASite();
     void plantedGapIsFound();
+    void siteIsMissingBeforeAnythingIsFilmed();
     void requiredDetailChangesTheResult();
     void unknownCameraDirectionHasToBeConfirmed();
     void enteredViewAngleReplacesTheLog();
@@ -100,6 +101,31 @@ void TestCoverageCheck::plantedGapIsFound()
     QVERIFY(gaps[0].coordinate.distanceTo(place(130, 60)) < 3);
     QVERIFY(std::abs(gaps[1].areaM2 - 4 * 33.4) < 60);
     QVERIFY(gaps[1].coordinate.distanceTo(place(-159, 20)) < 3);
+}
+
+void TestCoverageCheck::siteIsMissingBeforeAnythingIsFilmed()
+{
+    Check check;
+    QVERIFY(check.open(kSurveyFlight));
+    check.notes.setSite(kSite);
+    // The video counts only as far as somebody has watched it, and nobody has.
+    check.coverage.setVideoSpans({{.name = {}, .startS = 100, .endS = 200}});
+    check.notes.setFilming(FlightNotes::OnlyWatched);
+    QVERIFY(check.wait());
+    QVERIFY(check.coverage.isAvailable());
+    QVERIFY(!check.coverage.coverage().image.isNull());
+    QCOMPARE(check.coverage.detailedM2() + check.coverage.coarseM2(), 0.0);
+    QVERIFY(std::abs(check.coverage.missedM2() - 400 * 170) < 300);
+
+    // Where nobody knows what the camera saw, nothing is known to be missing.
+    QTemporaryDir folder;
+    const QString path = folder.filePath("no_camera.tlog");
+    QVERIFY(writeLogWithoutCamera(path));
+    Check unknown;
+    QVERIFY(unknown.open(path));
+    unknown.notes.setSite(kSite);
+    QVERIFY(unknown.wait());
+    QVERIFY(!unknown.coverage.isAvailable());
 }
 
 void TestCoverageCheck::requiredDetailChangesTheResult()

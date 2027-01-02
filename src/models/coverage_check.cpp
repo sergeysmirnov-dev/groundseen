@@ -785,8 +785,11 @@ void CoverageCheck::startWorker()
         for (const QGeoCoordinate &corner : m_notes->site())
             site.push_back(groundPointOf(localFrame(), corner));
     }
+    // A site is there before the drone has filmed anything of it, so all of it is still missing.
+    const bool siteIsMissing = !site.empty() && vehicle() && !vehicle()->positions.samples().empty()
+        && cameraDirection() != FlightNotes::NotConfirmed;
     const auto isEmpty = [](const CameraTrack &track) { return track.views.empty(); };
-    if (std::ranges::all_of(*m_tracks, isEmpty) && std::ranges::all_of(*m_videoTracks, isEmpty)) {
+    if (!siteIsMissing && std::ranges::all_of(*m_tracks, isEmpty) && std::ranges::all_of(*m_videoTracks, isEmpty)) {
         m_grid = {};
         m_videoZone = {};
         m_notWatchedM2 = 0;
@@ -828,7 +831,7 @@ void CoverageCheck::startWorker()
         for (const CameraTrack &track : *tracks)
             views.insert(views.end(), track.views.begin(), track.views.end());
         Grids grids;
-        if (!views.empty())
+        if (!views.empty() || !site.empty())
             grids.counted = coverageOf(views, site, *ground);
         for (const CameraTrack &track : *videoTracks)
             grids.video = coverageOf(track.views, {}, *ground);
