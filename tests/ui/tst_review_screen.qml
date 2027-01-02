@@ -1370,6 +1370,11 @@ Item {
             const panel = addVideo()
             compare(button.text, "Hide video")
             verify(findChild(screen, "videoRow").visible)
+            const row = findChild(screen, "videoRow")
+            const area = findChild(screen, "seekArea")
+            mouseMove(area, area.width / 2, row.y + row.height / 2)
+            tryVerify(() => findChild(screen, "videoRowTip").visible)
+            mouseMove(screen, 5, 5)
             const note = findChild(screen, "accuracyNote")
             const credit = findChild(screen, "attribution").parent
             verify(note.x + note.width <= credit.x || note.y + note.height <= credit.y)

@@ -69,6 +69,7 @@ What changed for the user in each version. The latest version is at the top.
 
 ### Changed
 
+- The time line explains its video row under the mouse: the white bar is the recorded video, the blue line is what was watched.
 - Answers of the drone have colors: blue while it is working, green when it is done, orange when something went wrong.
 - Markers, lines and areas are together on the tab "Objects". Names of markers are written on the map.
 - A click on an event or a marker on the map moves only the time. The map stays where it is.

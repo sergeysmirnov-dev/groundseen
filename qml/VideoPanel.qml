@@ -142,6 +142,20 @@ Rectangle {
                     root.editingFinished()
                 }
 
+                // The same colors as on the time line.
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 3
+                    color: Theme.film
+
+                    Rectangle {
+                        width: parent.width * root.watched.part
+                        height: parent.height
+                        color: Theme.accent
+                    }
+                }
                 HoverHandler {
                     id: watchedHover
                 }

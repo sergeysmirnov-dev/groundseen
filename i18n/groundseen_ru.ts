@@ -2757,6 +2757,12 @@ The white band along the track shows where the drone flew at that time.</source>
         <source>Link, %</source>
         <translation>Связь, %</translation>
     </message>
+    <message>
+        <source>White: the recorded video. Blue line: what you have watched of it.
+While you look at an earlier moment, the recording goes on, but the new part stays not watched.</source>
+        <translation>Белое: записанное видео. Синяя линия: что вы из него уже посмотрели.
+Пока вы смотрите прошлый момент, запись идёт дальше, но новая часть остаётся непросмотренной.</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>

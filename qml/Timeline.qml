@@ -389,6 +389,18 @@ Rectangle {
                         seekTo(mouse.x)
                 }
 
+                ToolTip {
+                    objectName: "videoRowTip"
+                    parent: videoRow
+                    x: Math.max(0, Math.min(seekArea.mouseX + 12, videoRow.width - width))
+                    y: -height - 4
+                    delay: 500
+                    visible: seekArea.containsMouse && !seekArea.pressed && videoRow.visible
+                             && seekArea.mouseY >= videoRow.y && seekArea.mouseY < videoRow.y + videoRow.height
+                    text: qsTr("White: the recorded video. Blue line: what you have watched of it.\n"
+                               + "While you look at an earlier moment, the recording goes on, but the new part stays not watched.")
+                }
+
                 function seekTo(x: real) {
                     root.flight.seek(x / width * root.flight.timeScaleS)
                 }
