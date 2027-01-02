@@ -140,6 +140,13 @@ FocusScope {
 
         folder: root.link.logFolder
     }
+    RecordingSpace {
+        id: recordingSpace
+
+        folder: root.link.logFolder
+        video: flightVideo
+        watching: root.link.active || liveVideo.active
+    }
     Connections {
         target: root.link
 
@@ -440,6 +447,7 @@ FocusScope {
 
         anchors.centerIn: parent
         link: root.link
+        space: recordingSpace
         camera: liveVideo
         onClosed: root.takeFocus()
     }
@@ -930,6 +938,11 @@ FocusScope {
                     alerts: flightAlerts
                     Layout.fillWidth: true
                     onAlertSelected: (timeS, coordinate) => root.showMoment(timeS, coordinate)
+                }
+                DiskStrip {
+                    objectName: "diskStrip"
+                    space: recordingSpace
+                    Layout.fillWidth: true
                 }
                 ReadoutBar {
                     flight: root.flight

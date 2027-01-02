@@ -52,6 +52,7 @@ groundseen_add_test(tst_flight_video groundseen_models video_writer Qt6::Network
 groundseen_add_test(tst_picture_export groundseen_models video_writer)
 groundseen_add_test(tst_hint_search groundseen_models video_writer Qt6::Network)
 groundseen_add_test(tst_hint_signs groundseen_models)
+groundseen_add_test(tst_recording_space groundseen_models)
 groundseen_add_test(tst_ground_reader groundseen_models)
 groundseen_add_test(tst_coverage_check groundseen_models)
 groundseen_add_test(tst_added_flights groundseen_models)

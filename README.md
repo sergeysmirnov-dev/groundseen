@@ -127,7 +127,8 @@ After that it sends a heartbeat once a second, and the drone may react to a lost
 
 **Video of the camera.** Enter its address in the same window, for example `rtsp://192.168.0.10:554/stream`, or later with
 *Camera…*. The video and the `.tlog` are saved to the folder `GroundSeen` in your documents. The recording stops
-when less than 2 GB are left on the disk.
+when less than 2 GB are left on the disk, and a warning comes half an hour before. An hour of video usually takes 2 to 4 GB.
+The program never deletes old recordings.
 
 To try it without a drone, install [pymavlink](https://pypi.org/project/pymavlink/) and run one of these:
 

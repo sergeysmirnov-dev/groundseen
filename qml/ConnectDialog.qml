@@ -12,6 +12,7 @@ Dialog {
 
     required property LiveLink link
     required property LiveVideo camera
+    required property RecordingSpace space
 
     title: qsTr("Connect to a drone")
     modal: true
@@ -19,6 +20,7 @@ Dialog {
     onOpened: {
         addressText.text = root.link.addresses().join(", ")
         addressField.text = root.camera.address
+        root.space.refresh()
     }
 
     Connections {
@@ -100,6 +102,23 @@ Dialog {
         Note {
             text: qsTr("The flight and the video are recorded to %1").arg(root.link.logFolder)
             Layout.columnSpan: 2
+        }
+        RowLayout {
+            spacing: Theme.spacing
+            Layout.columnSpan: 2
+
+            Note {
+                objectName: "spaceNote"
+                text: qsTr("An hour of video usually takes 2 to 4 GB. The recordings take %1 GB now, %2 GB are free. "
+                           + "Old ones are never deleted by the program.")
+                      .arg(Theme.number(root.space.usedGb, 1)).arg(Theme.number(root.space.freeGb, 1))
+                color: root.space.state === RecordingSpace.Enough ? Theme.textMuted : Theme.warning
+            }
+            Button {
+                focusPolicy: Qt.TabFocus
+                text: qsTr("Open the folder")
+                onClicked: Qt.openUrlExternally(root.space.folderUrl)
+            }
         }
     }
 

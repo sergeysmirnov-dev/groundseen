@@ -171,6 +171,14 @@
         <translation>Полёт и видео записываются в папку %1</translation>
     </message>
     <message>
+        <source>An hour of video usually takes 2 to 4 GB. The recordings take %1 GB now, %2 GB are free. Old ones are never deleted by the program.</source>
+        <translation>Час видео обычно занимает 2–4 ГБ. Записи занимают %1 ГБ, свободно %2 ГБ. Старые записи программа сама не удаляет.</translation>
+    </message>
+    <message>
+        <source>Open the folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
         <source>Connect</source>
         <translation>Подключиться</translation>
     </message>
@@ -499,6 +507,29 @@
     <message>
         <source>For example, the first flight over the same area, when this one closes its gaps.</source>
         <translation>Например, с первым полётом над тем же участком, если этот закрывает его пропуски.</translation>
+    </message>
+</context>
+<context>
+    <name>DiskStrip</name>
+    <message>
+        <source>The disk is almost full: the video is not recorded, only the flight.</source>
+        <translation>Диск почти заполнен: видео не записывается, только полёт.</translation>
+    </message>
+    <message>
+        <source>The disk has room for %1 min of video.</source>
+        <translation>Места на диске осталось на %1 мин видео.</translation>
+    </message>
+    <message>
+        <source>Little room on the disk: %1 GB.</source>
+        <translation>Мало места на диске: %1 ГБ.</translation>
+    </message>
+    <message>
+        <source>Open the folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
     </message>
 </context>
 <context>

@@ -24,6 +24,7 @@ qt_add_qml_module(groundseen_ui
         FlyDialog.qml
         CountedItemView.qml
         CoveragePanel.qml
+        DiskStrip.qml
         EventIcon.qml
         FlightMap.qml
         FoldArrow.qml

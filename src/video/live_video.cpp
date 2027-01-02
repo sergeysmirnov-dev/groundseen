@@ -35,7 +35,6 @@ constexpr auto kFrozenAfter = std::chrono::seconds(2);
 constexpr auto kPauseBeforeRetry = std::chrono::seconds(2);
 constexpr auto kReportEvery = std::chrono::seconds(1);
 constexpr auto kCheckDiskEvery = std::chrono::seconds(10);
-constexpr qint64 kLeastFreeBytes = 2'000'000'000;
 
 std::int64_t unixTimeUs()
 {
@@ -269,7 +268,7 @@ void LiveVideo::Receiver::record(const AVPacket &packet, const AVFormatContext &
         reportRecording(false);
     if (Clock::now() >= m_nextDiskCheck) {
         m_nextDiskCheck = Clock::now() + kCheckDiskEvery;
-        if (QStorageInfo(m_folder).bytesAvailable() < kLeastFreeBytes) {
+        if (QStorageInfo(m_folder).bytesAvailable() < leastFreeBytes) {
             finishRecording();
             m_recordingAllowed = false;
             setRecordingProblem(tr("The video is not recorded any more: the disk is almost full."));
@@ -282,7 +281,7 @@ void LiveVideo::Receiver::beginRecording(const AVFormatContext &format, const AV
 {
     m_recordingAllowed = QDir().mkpath(m_folder);
     QString problem = m_recordingAllowed ? QString() : tr("The folder for the video cannot be created.");
-    if (m_recordingAllowed && QStorageInfo(m_folder).bytesAvailable() < kLeastFreeBytes) {
+    if (m_recordingAllowed && QStorageInfo(m_folder).bytesAvailable() < leastFreeBytes) {
         m_recordingAllowed = false;
         problem = tr("The video is not recorded: the disk is almost full.");
     }

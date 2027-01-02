@@ -47,6 +47,9 @@ public:
     };
     Q_ENUM(State)
 
+    // With less room on the disk nothing is recorded: the computer needs some for itself.
+    static constexpr qint64 leastFreeBytes = 2'000'000'000;
+
     struct Recording {
         QString path;
         // When the first picture came, Unix time. It gets better while the stream goes on.

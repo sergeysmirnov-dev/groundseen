@@ -62,6 +62,8 @@ qt_add_qml_module(groundseen_models
         plan_exchange.h
         plan_files.cpp
         plan_files.h
+        recording_space.cpp
+        recording_space.h
         report_writer.cpp
         report_writer.h
         route_heights.cpp
