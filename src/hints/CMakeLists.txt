@@ -6,6 +6,8 @@
 add_library(groundseen_hints STATIC
     camera_path.cpp
     camera_path.h
+    hint_groups.cpp
+    hint_groups.h
     hint_places.cpp
     hint_places.h
     look_times.cpp

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hints/camera_path.h"
+#include "hints/hint_groups.h"
 #include "hints/hint_places.h"
 #include "hints/look_times.h"
 #include "hints/picture_shift.h"
@@ -26,6 +27,14 @@ Sighting sighting(double timeS, double eastM, double northM, double confidence =
             .finding = {.box = {}, .confidence = confidence},
             .place = {eastM, northM}};
 }
+
+HintSpot spot(double timeS, double eastM, double northM)
+{
+    const auto timeUs = std::int64_t(timeS * 1e6);
+    return {.range = {timeUs, timeUs + 1'000'000}, .place = GroundPoint{eastM, northM}};
+}
+
+using Groups = std::vector<std::vector<std::size_t>>;
 
 StripSighting onStrip(double timeS, double left, double top, double size = 0.02)
 {
@@ -90,6 +99,10 @@ private slots:
     void startsANewPlaceFarAway();
     void walkerStaysOnePlace();
     void surestPlaceComesFirst();
+    void crowdIsOneGroup();
+    void fewHintsAreNoGroup();
+    void laterHintsKeepTheGroups();
+    void groupsWithoutPlacesByTime();
     void dropsStripsAtTheSeam();
     void joinsPicturesOnTheStrip();
     void keepsPeopleOnTheStripApart();
@@ -223,6 +236,42 @@ void TestHints::surestPlaceComesFirst()
     const std::vector<HintPlace> places = placesOf({sighting(0, 0, 0, 0.3), sighting(1, 100, 0, 0.8)});
     QCOMPARE(places.size(), 2u);
     QCOMPARE(places.front().best.finding.confidence, 0.8);
+}
+
+void TestHints::crowdIsOneGroup()
+{
+    // One person stands apart, and later the drone comes back.
+    const std::vector<HintSpot> spots{spot(0, 0, 0), spot(0, 5, 0), spot(1, 80, 0), spot(2, 10, 0), spot(20, 0, 20),
+                                      spot(300, 0, 0), spot(301, 3, 0), spot(302, 6, 0), spot(303, 9, 0)};
+    QCOMPARE(groupsOf(spots), (Groups{{0, 1, 3, 4}, {2}, {5, 6, 7, 8}}));
+    QVERIFY(groupsOf({}).empty());
+}
+
+void TestHints::fewHintsAreNoGroup()
+{
+    QCOMPARE(groupsOf({spot(0, 0, 0), spot(1, 90, 0), spot(2, 5, 0), spot(3, 10, 0)}), (Groups{{0}, {1}, {2}, {3}}));
+}
+
+void TestHints::laterHintsKeepTheGroups()
+{
+    // People stand all along a road, and the drone follows it.
+    std::vector<HintSpot> spots;
+    for (int i = 0; i < 60; ++i)
+        spots.push_back(spot(i, i * 5, 0));
+    const Groups all = groupsOf(spots);
+    QVERIFY(all.size() > 5);
+    for (std::size_t count = 10; count < spots.size(); ++count) {
+        const Groups before = groupsOf({spots.begin(), spots.begin() + std::ptrdiff_t(count)});
+        for (std::size_t i = 0; i + 4 < before.size(); ++i) // the last one is still small
+            QCOMPARE(before[i], all[i]);
+    }
+}
+
+void TestHints::groupsWithoutPlacesByTime()
+{
+    const auto unplaced = [](double timeS) { return HintSpot{.range = spot(timeS, 0, 0).range}; };
+    const std::vector<HintSpot> spots{unplaced(0), spot(0, 0, 0), unplaced(1), unplaced(2), unplaced(3), unplaced(15)};
+    QCOMPARE(groupsOf(spots), (Groups{{0, 2, 3, 4}, {1}, {5}}));
 }
 
 void TestHints::dropsStripsAtTheSeam()

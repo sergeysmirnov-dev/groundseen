@@ -40,6 +40,8 @@ qt_add_qml_module(groundseen_models
         hint_items.h
         hint_search.cpp
         hint_search.h
+        hint_signs.cpp
+        hint_signs.h
         json_file.cpp
         json_file.h
         language.cpp

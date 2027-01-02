@@ -23,6 +23,7 @@
 #include <cmath>
 #include <functional>
 #include <optional>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 
@@ -692,37 +693,87 @@ void HintSearch::judge(int index, Verdict verdict)
 {
     if (index < 0 || index >= int(m_hints.size()))
         return;
-    FlightNotes &notes = *m_coverage->notes();
-    const HintItem item = m_hints[index].item;
-    for (Found *found : m_hints[index].found)
-        found->verdict = Unchecked;
-    m_hints[index].found.front()->verdict = verdict;
-
-    // The camera angle may be unknown, but the drone was not far away. A video without telemetry has no
-    // place at all, so there the verdict is only in the list.
-    QGeoCoordinate coordinate = item.coordinate;
-    if (!coordinate.isValid()) {
-        const PositionSample *drone = flight()->vehicle()->positions.latestAt(flight()->timestampAt(item.timeS));
-        if (drone)
-            coordinate = {drone->latitudeDeg, drone->longitudeDeg};
-    }
-    const QList<MarkerItem> markers = notes.markers();
-    const auto old = std::ranges::find_if(markers, [&](const MarkerItem &marker) {
-        return coordinate.isValid() && std::abs(marker.timeS - item.timeS) < 1e-6 && marker.coordinate == coordinate;
+    Hint &hint = m_hints[index];
+    // One marker of a group stands for all of it, so the others still need one.
+    std::vector<Hint *> others;
+    const auto group = std::ranges::find_if(m_groups, [index](const HintGroupItem &item) {
+        return index >= item.first && index < item.first + item.count;
     });
-    if (old != markers.end())
-        notes.removeMarker(int(old - markers.begin()));
-    if ((verdict == Person || verdict == Clue) && coordinate.isValid()) {
-        QString note = tr("Found in the video, %1%").arg(item.percent);
-        if (!item.coordinate.isValid())
-            note += ' ' + tr("This is the place of the drone: the direction of the camera is unknown.");
-        notes.addMarker(coordinate, item.timeS, verdict == Person ? tr("Possibly a person") : tr("A clue"), note,
-                        verdict == Person ? FlightNotes::Person : FlightNotes::Clue);
+    for (int i = group->first; i < group->first + group->count && markerOf(hint.item); ++i) {
+        if (i != index && m_hints[i].item.verdict == hint.item.verdict)
+            others.push_back(&m_hints[i]);
     }
+    if (!others.empty() && std::ranges::none_of(others, [this](const Hint *other) { return markerOf(other->item).has_value(); }))
+        addMarker(others, Verdict(hint.item.verdict));
+    judge(std::vector{&hint}, verdict);
+}
+
+void HintSearch::judgeGroup(int group, Verdict verdict)
+{
+    if (group < 0 || group >= m_groups.size())
+        return;
+    std::vector<Hint *> hints;
+    for (int i = m_groups[group].first; i < m_groups[group].first + m_groups[group].count; ++i) {
+        if ((m_hints[i].item.verdict == Unchecked) != (verdict == Unchecked))
+            hints.push_back(&m_hints[i]);
+    }
+    if (!hints.empty())
+        judge(hints, verdict);
+}
+
+void HintSearch::judge(const std::vector<Hint *> &hints, Verdict verdict)
+{
+    for (const Hint *hint : hints) {
+        for (Found *found : hint->found)
+            found->verdict = Unchecked;
+        hint->found.front()->verdict = verdict;
+        if (const auto marker = markerOf(hint->item))
+            m_coverage->notes()->removeMarker(int(*marker));
+    }
+    if (verdict == Person || verdict == Clue)
+        addMarker(hints, verdict);
     m_unsaved = true;
     updateHints();
     if (!isRunning())
         save();
+}
+
+// The camera angle may be unknown, but the drone was not far away. A video without telemetry has no place
+// at all, so there the verdict is only in the list.
+QGeoCoordinate HintSearch::markerPlaceOf(const HintItem &hint) const
+{
+    if (hint.coordinate.isValid())
+        return hint.coordinate;
+    const PositionSample *drone = flight()->vehicle()->positions.latestAt(flight()->timestampAt(hint.timeS));
+    return drone ? QGeoCoordinate(drone->latitudeDeg, drone->longitudeDeg) : QGeoCoordinate();
+}
+
+std::optional<qsizetype> HintSearch::markerOf(const HintItem &hint) const
+{
+    const QGeoCoordinate coordinate = markerPlaceOf(hint);
+    const QList<MarkerItem> markers = m_coverage->notes()->markers();
+    const auto found = std::ranges::find_if(markers, [&](const MarkerItem &marker) {
+        return coordinate.isValid() && std::abs(marker.timeS - hint.timeS) < 1e-6 && marker.coordinate == coordinate;
+    });
+    return found != markers.end() ? std::optional(found - markers.begin()) : std::nullopt;
+}
+
+// One marker for all of them, at the surest one.
+void HintSearch::addMarker(const std::vector<Hint *> &hints, Verdict verdict)
+{
+    const HintItem &best = (*std::ranges::max_element(hints, {}, [](const Hint *hint) { return hint->item.percent; }))->item;
+    const QGeoCoordinate coordinate = markerPlaceOf(best);
+    if (!coordinate.isValid())
+        return;
+    const int count = int(hints.size());
+    const QString name = verdict == Person
+        ? (count > 1 ? tr("Possibly people: %1").arg(count) : tr("Possibly a person"))
+        : (count > 1 ? tr("Clues: %1").arg(count) : tr("A clue"));
+    QString note = tr("Found in the video, %1%").arg(best.percent);
+    if (!best.coordinate.isValid())
+        note += ' ' + tr("This is the place of the drone: the direction of the camera is unknown.");
+    m_coverage->notes()->addMarker(coordinate, best.timeS, name, note,
+                                   verdict == Person ? FlightNotes::Person : FlightNotes::Clue);
 }
 
 void HintSearch::requestUpdate()
@@ -758,6 +809,7 @@ void HintSearch::updateHints()
     m_hints.clear();
     m_tracks.clear();
     const QList<HintItem> before = std::exchange(m_items, {});
+    const QList<HintGroupItem> groupsBefore = std::exchange(m_groups, {});
     const int uncheckedBefore = std::exchange(m_uncheckedCount, 0);
     const int checkedBefore = std::exchange(m_checkedCount, 0);
 
@@ -773,7 +825,8 @@ void HintSearch::updateHints()
         };
         std::unordered_map<const Found *, Known> known;
         const auto addHint = [this, &known](const std::vector<Picture> &pictures, const std::vector<std::size_t> &person) {
-            Hint hint{.startS = flight()->secondsAt(pictures[person.front()].timestampUs)};
+            Hint hint{.spot = {.range = {pictures[person.front()].timestampUs, pictures[person.back()].timestampUs}},
+                      .firstBox = pictures[person.front()].found->box};
             const Picture *best = nullptr;
             Verdict verdict = Unchecked;
             for (const std::size_t i : person) {
@@ -788,6 +841,7 @@ void HintSearch::updateHints()
                 known[found] = {.hint = m_hints.size(), .verdict = verdict};
             hint.item.timeS = flight()->secondsAt(best->timestampUs);
             hint.item.pictureCount = int(person.size());
+            hint.spot.place = best->seen.place;
             if (best->seen.place) {
                 const GeoPoint geo = m_coverage->flightFrame().toGeo(*best->seen.place);
                 hint.item.coordinate = {geo.latitudeDeg, geo.longitudeDeg};
@@ -859,21 +913,67 @@ void HintSearch::updateHints()
         hint.item.percent = hint.found.front()->percent();
         ++(hint.item.verdict == Unchecked ? m_uncheckedCount : m_checkedCount);
     }
-    if (!m_showChecked)
-        std::erase_if(m_hints, [](const Hint &hint) { return hint.item.verdict != Unchecked; });
-    std::ranges::stable_sort(m_hints, std::greater{}, [](const Hint &hint) { return hint.found.front()->confidence; });
-    if (m_hints.size() > maxHints)
-        m_hints.resize(maxHints);
-    std::ranges::stable_sort(m_hints, {}, &Hint::startS);
+    groupHints();
     for (Hint &hint : m_hints) {
         hint.item.picture =
             QStringLiteral("data:image/jpeg;base64,") + QString::fromLatin1(hint.found.front()->jpeg.toBase64());
         m_items.append(hint.item);
     }
     // A live flight changes every second, its hints do not.
-    if (m_items != before || m_uncheckedCount != uncheckedBefore || m_checkedCount != checkedBefore)
+    if (m_items != before || m_groups != groupsBefore || m_uncheckedCount != uncheckedBefore || m_checkedCount != checkedBefore)
         emit hintsChanged();
     updateMarks();
+}
+
+// Leaves the hints that are shown, one group after another.
+void HintSearch::groupHints()
+{
+    struct Group {
+        std::vector<std::size_t> hints;
+        QString id;
+        double confidence = 0;
+    };
+    const auto confidenceOf = [this](std::size_t hint) { return m_hints[hint].found.front()->confidence; };
+    std::ranges::sort(m_hints, {}, [](const Hint &hint) {
+        return std::tuple(hint.spot.range.startUs, hint.firstBox.left, hint.firstBox.top);
+    });
+    std::vector<HintSpot> spots;
+    for (const Hint &hint : m_hints)
+        spots.push_back(hint.spot);
+
+    // The checked ones belong to a group too: it must not fall apart while somebody goes through it.
+    std::vector<Group> groups;
+    for (std::vector<std::size_t> &hints : groupsOf(spots)) {
+        const Hint &first = m_hints[hints.front()];
+        const QString id =
+            QStringLiteral("%1 %2 %3").arg(first.spot.range.startUs).arg(first.firstBox.left).arg(first.firstBox.top);
+        if (!m_showChecked)
+            std::erase_if(hints, [this](std::size_t hint) { return m_hints[hint].item.verdict != Unchecked; });
+        if (!hints.empty())
+            groups.push_back({.hints = hints, .id = id, .confidence = confidenceOf(std::ranges::max(hints, {}, confidenceOf))});
+    }
+    if (groups.size() > maxGroups) {
+        std::ranges::stable_sort(groups, std::greater{}, &Group::confidence);
+        groups.resize(maxGroups);
+        std::ranges::sort(groups, {}, [](const Group &group) { return group.hints.front(); });
+    }
+
+    std::vector<Hint> shown;
+    for (const Group &group : groups) {
+        const int first = int(shown.size());
+        const auto best = std::ranges::max_element(group.hints, {}, confidenceOf);
+        m_groups.append({.id = group.id,
+                         .first = first,
+                         .count = int(group.hints.size()),
+                         .uncheckedCount = int(std::ranges::count_if(group.hints, [this](std::size_t hint) {
+                             return m_hints[hint].item.verdict == Unchecked;
+                         })),
+                         .best = first + int(best - group.hints.begin()),
+                         .timeS = m_hints[*best].item.timeS});
+        for (const std::size_t hint : group.hints)
+            shown.push_back(std::move(m_hints[hint]));
+    }
+    m_hints = std::move(shown);
 }
 
 void HintSearch::updateDetail()

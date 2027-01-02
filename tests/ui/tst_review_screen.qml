@@ -1116,7 +1116,7 @@ Item {
             const panel = findChild(screen, "videoPanel")
             if (!panel.search.available)
                 skip("Built without ONNX Runtime.")
-            panel.video.open(drone.videoWithSquare())
+            panel.video.open(drone.videoWithSquares(1))
             tryVerify(() => panel.player.loaded)
             waitUntilArranged(panel)
             clickItem("peopleButton")
@@ -1165,6 +1165,65 @@ Item {
             mouseClick(back)
             tryVerify(() => flightNotes.markers.length === 0)
             panel.search.showChecked = false
+            panel.search.modelPath = ""
+        }
+
+        function test_crowdInTheVideo() {
+            const panel = findChild(screen, "videoPanel")
+            if (!panel.search.available)
+                skip("Built without ONNX Runtime.")
+            panel.video.open(drone.videoWithSquares(5))
+            tryVerify(() => panel.player.loaded)
+            waitUntilArranged(panel)
+            clickItem("peopleButton")
+            const group = findChild(screen, "hintsGroup")
+            panel.search.modelPath = panel.search.pathOf(drone.redFinder())
+            clickItem("searchPeopleButton")
+            tryCompare(panel.search, "running", false, 20000)
+            const list = findChild(group, "hintList")
+            compare(list.count, 1)
+            compare(findChild(screen, "hintTicks").count, 1)
+            const row = list.itemAt(0)
+            const single = findChild(row, "hintRow")
+            const pictures = findChild(row, "hintGroupPictures")
+            verify(!single.visible)
+            compare(pictures.count, 0)
+
+            // From far away it is one sign. A click brings the map so close that it comes apart.
+            const map = findChild(screen, "flightMap")
+            const signs = findChild(map, "hintView")
+            map.showCoordinate(panel.search.hints[0].coordinate)
+            map.map.zoomLevel = 14
+            tryCompare(signs, "count", 1)
+            tryVerify(() => findChild(map, "hintSign")?.label === "5?")
+            const sign = findChild(map, "hintSign")
+            waitUntilArranged(sign)
+            mouseClick(sign)
+            verify(map.map.zoomLevel > 17)
+            tryVerify(() => signs.count > 1)
+
+            clickItem("hintGroupHeader")
+            tryCompare(pictures, "count", 5)
+            verify(single.visible)
+            fuzzyCompare(replay.positionS, 302, 0.1)
+            waitUntilArranged(pictures.itemAt(4))
+            scrollTo(pictures.itemAt(4))
+            mouseClick(pictures.itemAt(4))
+            compare(group.chosen, 4)
+            compare(single.hint.coordinate, panel.search.hints[4].coordinate)
+
+            // The next one takes the place of the one that is checked.
+            const nothing = findChild(single, "verdictButton" + HintSearch.Mistake)
+            waitUntilArranged(nothing)
+            scrollTo(nothing)
+            mouseClick(nothing)
+            tryCompare(pictures, "count", 4)
+            verify(single.visible)
+            clickItem("groupVerdictButton" + HintSearch.Person)
+            tryCompare(list, "count", 0)
+            compare(flightNotes.markers.length, 1)
+            compare(flightNotes.markers[0].name, "Possibly people: 4")
+            flightNotes.removeMarker(0)
             panel.search.modelPath = ""
         }
 

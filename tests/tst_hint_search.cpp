@@ -3,15 +3,19 @@
 
 #include "camera_stand_in.h"
 #include "models/hint_search.h"
+#include "models/json_file.h"
 #include "video_fixture.h"
 
 #include <QDateTime>
 #include <QDir>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 
+#include <algorithm>
 #include <memory>
 
 namespace {
@@ -107,6 +111,8 @@ private slots:
     void findsPlacesInTheVideo();
     void joinsPicturesOfOnePlace();
     void makesMarkersOfTheVerdicts();
+    void crowdIsOneGroup();
+    void crowdHidesNobody();
     void remembersEverything();
     void goesOnAfterAStop();
     void framesTheFindingInThePicture();
@@ -219,6 +225,82 @@ void TestHintSearch::makesMarkersOfTheVerdicts()
     QCOMPARE(screen.search.uncheckedCount(), 1);
     screen.search.judge(7, HintSearch::Person); // no such hint
     QCOMPARE(screen.notes.markers().size(), 0);
+}
+
+// Five people close together and one alone, 40 m away.
+void TestHintSearch::crowdIsOneGroup()
+{
+    const QString path = m_folder->filePath("crowd.ts");
+    QVERIFY(writeVideo(path, {{2, 3, 1, kSquarePx, 0}, {2, 3, 1, kSquarePx, 1}, {2, 3, 1, kSquarePx, 2},
+                              {2, 3, 2, kSquarePx, 0}, {2, 3, 2, kSquarePx, 1}, {2, 3, 1, kSquarePx, 5}}));
+    Screen screen;
+    QVERIFY(screen.open(path));
+    QVERIFY(screen.searchAll());
+    HintSearch &search = screen.search;
+    QCOMPARE(search.hints().size(), 6);
+    QCOMPARE(search.groups().size(), 2);
+    QCOMPARE(search.groups()[0].count, 5);
+    QCOMPARE(search.groups()[1].count, 1);
+    QCOMPARE(search.groups()[1].first, 5);
+    const QString id = search.groups()[0].id;
+
+    // The group stays while its hints are checked one by one.
+    search.judge(0, HintSearch::Mistake);
+    search.judge(0, HintSearch::Mistake);
+    QCOMPARE(search.groups().size(), 2);
+    QCOMPARE(search.groups()[0].count, 3);
+    QCOMPARE(search.groups()[0].id, id);
+
+    search.judgeGroup(0, HintSearch::Person);
+    QCOMPARE(search.groups().size(), 1);
+    QCOMPARE(search.uncheckedCount(), 1);
+    QCOMPARE(screen.notes.markers().size(), 1);
+    QCOMPARE(screen.notes.markers().first().name, QString("Possibly people: 3"));
+
+    // One of the three was wrong: the marker goes on standing for the others.
+    search.setShowChecked(true);
+    QCOMPARE(search.groups()[0].count, 5);
+    QCOMPARE(search.groups()[0].uncheckedCount, 0);
+    const QList<HintItem> hints = search.hints();
+    const auto marked = std::ranges::find(hints, screen.notes.markers().first().coordinate, &HintItem::coordinate);
+    QVERIFY(marked != hints.end());
+    search.judge(int(marked - hints.begin()), HintSearch::Mistake);
+    QCOMPARE(screen.notes.markers().size(), 1);
+    QCOMPARE(screen.notes.markers().first().name, QString("Possibly people: 2"));
+
+    search.judgeGroup(0, HintSearch::Unchecked);
+    QCOMPARE(screen.notes.markers().size(), 0);
+    QCOMPARE(search.uncheckedCount(), 6);
+    search.judgeGroup(7, HintSearch::Person); // no such group
+    QCOMPARE(search.uncheckedCount(), 6);
+}
+
+// More hints than the list has places, and the least sure one is alone.
+void TestHintSearch::crowdHidesNobody()
+{
+    Screen screen;
+    QVERIFY(screen.open(m_path));
+    QVERIFY(screen.searchAll());
+    const QString path = FlightNotes::filePath(screen.flight.flightId()).chopped(5) + ".hints.json";
+    QJsonObject saved = readJsonFile(path).value();
+    QJsonArray videos = saved["videos"].toArray();
+    QJsonObject video = videos[0].toObject();
+    const auto thing = [](double left, double top, double confidence) {
+        return QJsonObject{{"box", QJsonArray{left, top, left + 0.01, top + 0.02}}, {"confidence", confidence}};
+    };
+    QJsonArray things{thing(0.9, 0.1, 0.4)};
+    for (int i = 0; i < 2 * HintSearch::maxGroups; ++i)
+        things.append(thing(0.1 + i % 20 * 0.008, 0.5 + i / 20 * 0.016, 0.9));
+    video["pictures"] = QJsonArray{QJsonObject{{"timeUs", 2'000'000}, {"found", things}}};
+    videos[0] = video;
+    saved["videos"] = videos;
+    QCOMPARE(writeJsonFile(path, saved), QString());
+
+    Screen again;
+    QVERIFY(again.open(m_path));
+    QTRY_COMPARE(again.search.uncheckedCount(), 2 * HintSearch::maxGroups + 1);
+    QCOMPARE(again.search.hints().size(), 2 * HintSearch::maxGroups + 1);
+    QVERIFY(std::ranges::any_of(again.search.groups(), [](const HintGroupItem &group) { return group.count == 1; }));
 }
 
 void TestHintSearch::remembersEverything()

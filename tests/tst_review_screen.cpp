@@ -78,9 +78,9 @@ public slots:
     QUrl redFinder() const { return QUrl::fromLocalFile(QStringLiteral(GROUNDSEEN_TEST_DATA_DIR "/red_finder.onnx")); }
 
     // Four seconds of the survey flight. In the third one there is a red square on the ground.
-    QUrl videoWithSquare()
+    QUrl videoWithSquares(int count)
     {
-        const QString path = m_folder.filePath(QStringLiteral("square.ts"));
+        const QString path = m_folder.filePath(QStringLiteral("squares%1.ts").arg(count));
         const VideoWriter::Settings settings{.withKlv = true};
         VideoWriter writer(path, settings);
         for (int number = 0; number < 4 * settings.framesPerSecond; ++number) {
@@ -89,8 +89,8 @@ public slots:
                 writer.addKlv(klvPacketOf(telemetryAt(1'778'581'800'000'000 + 300'000'000LL + 2'000, timeS)));
             QImage picture(settings.size, QImage::Format_RGB32);
             picture.fill(QColor(90, 120, 70));
-            if (number / settings.framesPerSecond == 2)
-                QPainter(&picture).fillRect(96, 48, 48, 48, Qt::red);
+            for (int i = 0; i < count && number / settings.framesPerSecond == 2; ++i)
+                QPainter(&picture).fillRect(96 + i % 3 * 48, 48 + i / 3 * 48, 48, 48, Qt::red);
             writer.addPicture(picture);
         }
         return QUrl::fromLocalFile(path);

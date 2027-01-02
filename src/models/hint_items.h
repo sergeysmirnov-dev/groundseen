@@ -33,6 +33,48 @@ public:
     bool operator==(const HintItem &) const = default;
 };
 
+// Hints that are close together. One that is alone is a group too.
+struct HintGroupItem {
+    Q_GADGET
+    QML_VALUE_TYPE(hintGroupItem)
+    Q_PROPERTY(QString id MEMBER id)
+    Q_PROPERTY(int first MEMBER first)
+    Q_PROPERTY(int count MEMBER count)
+    Q_PROPERTY(int uncheckedCount MEMBER uncheckedCount)
+    Q_PROPERTY(int best MEMBER best)
+    Q_PROPERTY(double timeS MEMBER timeS)
+
+public:
+    QString id; // stays the same while hints are added to the group or checked
+    int first = 0; // in the list of hints, where the hints of a group follow each other
+    int count = 0;
+    int uncheckedCount = 0;
+    int best = 0; // the surest one, in the list of hints
+    double timeS = 0; // of the surest one
+
+    bool operator==(const HintGroupItem &) const = default;
+};
+
+// A sign on the map for one hint or for several that would lie on each other.
+struct HintSignItem {
+    Q_GADGET
+    QML_VALUE_TYPE(hintSignItem)
+    Q_PROPERTY(QGeoCoordinate coordinate MEMBER coordinate)
+    Q_PROPERTY(int count MEMBER count)
+    Q_PROPERTY(int best MEMBER best)
+    Q_PROPERTY(int percent MEMBER percent)
+    Q_PROPERTY(double splitZoom MEMBER splitZoom)
+
+public:
+    QGeoCoordinate coordinate;
+    int count = 0;
+    int best = 0; // the surest one, in the list of hints
+    int percent = 0;
+    double splitZoom = 100; // from this zoom level on there are several signs
+
+    bool operator==(const HintSignItem &) const = default;
+};
+
 // A frame around a finding in the picture that is on the screen.
 struct HintMarkItem {
     Q_GADGET

@@ -397,6 +397,12 @@ The program marks places in a video where there may be a person. It never says t
   about five times as long.
 - **A place, not a picture.** Findings are put on the ground with the camera angle, and those that a walking person can
   connect become one hint. Two findings in one picture are always two hints.
+- **A crowd is one group.** Four or more hints within 25 m of the first one and seen at about the same time are one line in the
+  list. A verdict can be given for the whole group, but only after its pictures are on the screen. The list has room for the
+  100 surest groups, so a crowd cannot push out somebody who is alone. The first hint decides where a group is, so new
+  hints never change the groups before.
+- **Signs on the map** that would lie on each other become one with a number. This depends on the zoom only: moving the map
+  changes nothing. The first hint gives the place of the sign, otherwise it would move with everything that is found.
 - **Without telemetry** there is no ground to put a finding on. The program compares small grey copies of the searched pictures
   and learns how far the picture moved between them, so a person gets one hint while the camera follows. Turning and
   zooming are not measured: after a sharp turn the same person can get a second hint. Such hints have no coordinates.

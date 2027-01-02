@@ -4,7 +4,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Shapes
 
 // One task of a side panel on its own background: a title and everything that belongs to it.
 Rectangle {
@@ -64,23 +63,10 @@ Rectangle {
                         border.color: Theme.border
                     }
                 }
-                Shape {
+                FoldArrow {
                     visible: root.foldable
-                    rotation: root.open ? 180 : 0
-                    preferredRendererType: Shape.CurveRenderer
-                    Layout.preferredWidth: 14
-                    Layout.preferredHeight: 8
-
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: header.hovered ? Theme.text : Theme.textMuted
-                        strokeWidth: 2
-                        startX: 1
-                        startY: 1
-
-                        PathLine { x: 7; y: 7 }
-                        PathLine { x: 13; y: 1 }
-                    }
+                    open: root.open
+                    highlighted: header.hovered
                 }
             }
         }

@@ -35,8 +35,8 @@ BaseMap {
     property var place: QtPositioning.coordinate()
     // Marked by the user: objects with "coordinate" and "name".
     property alias places: placeView.model
-    // Where there may be a person: objects with "coordinate", "percent" and "verdict".
-    property list<hintItem> hints
+    // Where there may be a person.
+    property alias hints: hintSigns.hints
 
     property bool trackVisible: true
     property bool markersVisible: true
@@ -107,6 +107,17 @@ BaseMap {
 
     function showCoordinate(coordinate) {
         map.center = coordinate
+    }
+
+    // Several hints come apart when the map is closer. Those in one place never do.
+    function openHintSign(sign) {
+        if (sign.splitZoom > map.maximumZoomLevel) {
+            hintClicked(sign.best)
+            return
+        }
+        dragged()
+        map.center = sign.coordinate
+        map.zoomLevel = sign.splitZoom
     }
 
     // The path that fills the map, until somebody moves the map.
@@ -502,20 +513,26 @@ BaseMap {
         }
     }
 
+    HintSigns {
+        id: hintSigns
+
+        zoomLevel: root.map.zoomLevel
+    }
+
     CountedItemView {
         id: hintView
 
-        count: root.hints.length
+        objectName: "hintView"
+        count: hintSigns.signs.length
         delegate: MapQuickItem {
             id: hintMarker
 
             required property int index
-            property hintItem noHint
-            readonly property hintItem hint: root.hints[index] ?? noHint
+            property hintSignItem noSign
+            readonly property hintSignItem sign: hintSigns.signs[index] ?? noSign
 
-            coordinate: hint.coordinate
-            // A checked one is a marker or a mistake.
-            visible: root.hintsVisible && coordinate.isValid && hint.verdict === HintSearch.Unchecked
+            coordinate: sign.coordinate
+            visible: root.hintsVisible && coordinate.isValid
             anchorPoint: Qt.point(hintSign.width / 2, hintSign.height / 2)
 
             sourceItem: MarkerSign {
@@ -523,7 +540,7 @@ BaseMap {
 
                 objectName: "hintSign"
                 kind: FlightNotes.Person
-                label: "?"
+                label: hintMarker.sign.count > 1 ? hintMarker.sign.count + "?" : "?"
 
                 HoverHandler {
                     id: hintHover
@@ -532,10 +549,12 @@ BaseMap {
                 TapHandler {
                     gesturePolicy: TapHandler.ReleaseWithinBounds
                     enabled: !root.outlining
-                    onTapped: root.hintClicked(hintMarker.index)
+                    onTapped: root.openHintSign(hintMarker.sign)
                 }
                 ToolTip.visible: hintHover.hovered
-                ToolTip.text: qsTr("Possibly a person, %1%").arg(hintMarker.hint.percent)
+                ToolTip.text: hintMarker.sign.count > 1
+                    ? qsTr("Possibly people: %1").arg(hintMarker.sign.count)
+                    : qsTr("Possibly a person, %1%").arg(hintMarker.sign.percent)
             }
         }
     }

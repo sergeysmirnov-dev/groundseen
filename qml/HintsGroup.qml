@@ -24,17 +24,9 @@ PanelGroup {
     foldable: true
     summary: search.uncheckedCount > 0 ? qsTr("Not checked yet: %1").arg(search.uncheckedCount) : ""
 
-    component VerdictButton: PanelButton {
-        id: verdictButton
-
-        required property int verdict
-
-        // All three fit into one line.
-        implicitWidth: implicitContentWidth + leftPadding + rightPadding
-        implicitHeight: 28
-        padding: 7
-        font.pixelSize: Theme.fontSmall
-    }
+    // The group whose hints are shown one by one, and the one of them that is looked at.
+    property string openedGroup
+    property int chosen: 0
 
     PanelNote {
         text: qsTr("These are only hints. No hint does not mean that nobody is there.")
@@ -149,86 +141,50 @@ PanelGroup {
     }
 
     Repeater {
-        id: hintList
-
         objectName: "hintList"
         // A number, not the list: rows must not be made anew while the search goes on.
-        model: root.search.hints.length
+        model: root.search.groups.length
 
-        delegate: ItemDelegate {
-            id: hintRow
+        delegate: ColumnLayout {
+            id: groupRow
 
             required property int index
+            property hintGroupItem noGroup
             property hintItem noHint
-            readonly property hintItem hint: root.search.hints[index] ?? noHint
+            readonly property hintGroupItem group: root.search.groups[index] ?? noGroup
+            readonly property bool many: group.count > 1
+            readonly property bool opened: many && root.openedGroup === group.id
+            readonly property int chosen: Math.min(root.chosen, group.count - 1)
+            readonly property int hintIndex: group.first + (opened ? chosen : 0)
 
-            text: qsTr("%1, %2% sure").arg(Theme.clock(hint.timeS)).arg(hint.percent)
-            leftPadding: 0
-            rightPadding: 0
-            topPadding: 4
-            bottomPadding: 4
-            focusPolicy: Qt.TabFocus
-            onClicked: root.hintSelected(index)
-            Layout.fillWidth: true
+            spacing: 4
 
-            background: Rectangle {
-                radius: 3
-                color: hintRow.hovered || hintRow.visualFocus ? Theme.panelRaised : "transparent"
+            HintGroupRow {
+                objectName: "hintGroupRow"
+                visible: groupRow.many
+                search: root.search
+                group: groupRow.group
+                opened: groupRow.opened
+                chosen: groupRow.chosen
+                onClicked: {
+                    root.openedGroup = groupRow.opened ? "" : groupRow.group.id
+                    root.chosen = groupRow.group.best - groupRow.group.first
+                    if (groupRow.opened)
+                        root.hintSelected(groupRow.group.best)
+                }
+                onHintChosen: number => {
+                    root.chosen = number
+                    root.hintSelected(groupRow.group.first + number)
+                }
+                onVerdictGiven: verdict => Qt.callLater(root.search.judgeGroup, groupRow.index, verdict)
             }
-            contentItem: RowLayout {
-                spacing: Theme.spacing
-
-                Image {
-                    objectName: "hintPicture"
-                    source: hintRow.hint.picture
-                    smooth: true
-                    Layout.preferredWidth: 72
-                    Layout.preferredHeight: 72
-                }
-                ColumnLayout {
-                    spacing: 4
-
-                    Label {
-                        text: hintRow.text
-                        font.pixelSize: Theme.fontNormal
-                        wrapMode: Text.Wrap
-                        Layout.fillWidth: true
-                    }
-                    Label {
-                        visible: text !== ""
-                        text: hintRow.hint.verdict === HintSearch.Person ? qsTr("Possibly a person")
-                            : hintRow.hint.verdict === HintSearch.Clue ? qsTr("A clue")
-                            : hintRow.hint.verdict === HintSearch.Mistake ? qsTr("Nothing here")
-                            : hintRow.hint.coordinate.isValid || !root.placesKnown ? ""
-                            : qsTr("Not on the map: the direction of the camera is unknown")
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.fontSmall
-                        wrapMode: Text.Wrap
-                        Layout.fillWidth: true
-                    }
-                    Flow {
-                        spacing: 4
-                        Layout.fillWidth: true
-
-                        Repeater {
-                            model: hintRow.hint.verdict === HintSearch.Unchecked
-                                   ? [HintSearch.Person, HintSearch.Clue, HintSearch.Mistake] : [HintSearch.Unchecked]
-
-                            VerdictButton {
-                                required property int modelData
-
-                                verdict: modelData
-                                objectName: "verdictButton" + verdict
-                                text: verdict === HintSearch.Person ? qsTr("Person")
-                                    : verdict === HintSearch.Clue ? qsTr("Clue")
-                                    : verdict === HintSearch.Mistake ? qsTr("Nothing")
-                                    : qsTr("Take back")
-                                // The row disappears, so the click has to end first.
-                                onClicked: Qt.callLater(root.search.judge, hintRow.index, verdict)
-                            }
-                        }
-                    }
-                }
+            HintRow {
+                objectName: "hintRow"
+                visible: !groupRow.many || groupRow.opened
+                hint: root.search.hints[groupRow.hintIndex] ?? groupRow.noHint
+                placesKnown: root.placesKnown
+                onClicked: root.hintSelected(groupRow.hintIndex)
+                onVerdictGiven: verdict => Qt.callLater(root.search.judge, groupRow.hintIndex, verdict)
             }
         }
     }

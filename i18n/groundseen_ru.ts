@@ -759,6 +759,10 @@
 <context>
     <name>FlightMap</name>
     <message>
+        <source>Possibly people: %1</source>
+        <translation>Возможно, люди: %1</translation>
+    </message>
+    <message>
         <source>Possibly a person, %1%</source>
         <translation>Возможно, человек, %1%</translation>
     </message>
@@ -1055,6 +1059,44 @@
     </message>
 </context>
 <context>
+    <name>HintGroupRow</name>
+    <message>
+        <source>Group of %1, %2</source>
+        <translation>Группа из %1, %2</translation>
+    </message>
+    <message>
+        <source>All %1:</source>
+        <translation>Все %1:</translation>
+    </message>
+    <message>
+        <source>All:</source>
+        <translation>Все:</translation>
+    </message>
+</context>
+<context>
+    <name>HintRow</name>
+    <message>
+        <source>%1, %2% sure</source>
+        <translation>%1, уверенность %2%</translation>
+    </message>
+    <message>
+        <source>Possibly a person</source>
+        <translation>Возможно, человек</translation>
+    </message>
+    <message>
+        <source>A clue</source>
+        <translation>Зацепка</translation>
+    </message>
+    <message>
+        <source>Nothing here</source>
+        <translation>Здесь ничего нет</translation>
+    </message>
+    <message>
+        <source>Not on the map: the direction of the camera is unknown</source>
+        <translation>Не на карте: неизвестно, куда смотрела камера</translation>
+    </message>
+</context>
+<context>
     <name>HintSearch</name>
     <message>
         <source>The model cannot be used: %1</source>
@@ -1063,6 +1105,14 @@
     <message>
         <source>The video is damaged.</source>
         <translation>Видео повреждено.</translation>
+    </message>
+    <message>
+        <source>Possibly people: %1</source>
+        <translation>Возможно, люди: %1</translation>
+    </message>
+    <message>
+        <source>Clues: %1</source>
+        <translation>Зацепки: %1</translation>
     </message>
     <message>
         <source>Found in the video, %1%</source>
@@ -1182,42 +1232,6 @@ but takes about five times as long. What was found before stays.</source>
 Lower: fewer people are missed, more hints are wrong.</source>
         <translation>Насколько уверена модель. Это не вероятность.
 Ниже: меньше пропущенных людей, больше ложных подсказок.</translation>
-    </message>
-    <message>
-        <source>%1, %2% sure</source>
-        <translation>%1, уверенность %2%</translation>
-    </message>
-    <message>
-        <source>Possibly a person</source>
-        <translation>Возможно, человек</translation>
-    </message>
-    <message>
-        <source>A clue</source>
-        <translation>Зацепка</translation>
-    </message>
-    <message>
-        <source>Nothing here</source>
-        <translation>Здесь ничего нет</translation>
-    </message>
-    <message>
-        <source>Not on the map: the direction of the camera is unknown</source>
-        <translation>Не на карте: неизвестно, куда смотрела камера</translation>
-    </message>
-    <message>
-        <source>Person</source>
-        <translation>Человек</translation>
-    </message>
-    <message>
-        <source>Clue</source>
-        <translation>Зацепка</translation>
-    </message>
-    <message>
-        <source>Nothing</source>
-        <translation>Ничего</translation>
-    </message>
-    <message>
-        <source>Take back</source>
-        <translation>Вернуть</translation>
     </message>
     <message>
         <source>All hints are checked.</source>
@@ -2773,6 +2787,25 @@ The white band along the track shows where the drone flew at that time.</source>
     <message>
         <source>no data</source>
         <translation>нет данных</translation>
+    </message>
+</context>
+<context>
+    <name>VerdictButton</name>
+    <message>
+        <source>Person</source>
+        <translation>Человек</translation>
+    </message>
+    <message>
+        <source>Clue</source>
+        <translation>Зацепка</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Ничего</translation>
+    </message>
+    <message>
+        <source>Take back</source>
+        <translation>Вернуть</translation>
     </message>
 </context>
 <context>

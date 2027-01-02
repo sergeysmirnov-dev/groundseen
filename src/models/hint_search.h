@@ -6,6 +6,7 @@
 #include "core/geo.h"
 #include "hints/picture_tiles.h"
 #include "hints/camera_path.h"
+#include "hints/hint_groups.h"
 #include "models/coverage_check.h"
 #include "models/flight_video.h"
 #include "models/hint_items.h"
@@ -55,8 +56,10 @@ class HintSearch : public QObject
     Q_PROPERTY(int leastPercent READ leastPercent WRITE setLeastPercent NOTIFY leastPercentChanged)
     Q_PROPERTY(int lowestPercent READ lowestPercent CONSTANT)
     Q_PROPERTY(bool showChecked READ showChecked WRITE setShowChecked NOTIFY showCheckedChanged)
-    // In the order of time, so that new ones come at the end and nothing moves under the mouse. If
-    // there are too many, only the surest.
+    // Hints that are close together, in the order of time, so that new groups come at the end. If there
+    // are too many, only the surest.
+    Q_PROPERTY(QList<HintGroupItem> groups READ groups NOTIFY hintsChanged)
+    // All hints of these groups, one group after another.
     Q_PROPERTY(QList<HintItem> hints READ hints NOTIFY hintsChanged)
     Q_PROPERTY(int uncheckedCount READ uncheckedCount NOTIFY hintsChanged)
     Q_PROPERTY(int checkedCount READ checkedCount NOTIFY hintsChanged)
@@ -75,7 +78,7 @@ public:
     };
     Q_ENUM(Verdict)
 
-    static constexpr int maxHints = 100;
+    static constexpr int maxGroups = 100;
 
     explicit HintSearch(QObject *parent = nullptr);
     ~HintSearch() override;
@@ -88,6 +91,9 @@ public:
     Q_INVOKABLE void stop();
     // A person and a clue become a marker of the flight. Unchecked takes the marker away again.
     Q_INVOKABLE void judge(int index, Verdict verdict);
+    // The same for all unchecked hints of a group, which get one marker together. Unchecked takes back
+    // what was said about the others.
+    Q_INVOKABLE void judgeGroup(int group, Verdict verdict);
 
     FlightVideo *video() const { return m_video; }
     void setVideo(FlightVideo *video);
@@ -111,6 +117,7 @@ public:
     static int lowestPercent();
     bool showChecked() const { return m_showChecked; }
     void setShowChecked(bool show);
+    QList<HintGroupItem> groups() const { return m_groups; }
     QList<HintItem> hints() const { return m_items; }
     int uncheckedCount() const { return m_uncheckedCount; }
     int checkedCount() const { return m_checkedCount; }
@@ -163,7 +170,8 @@ private:
     };
     struct Hint {
         HintItem item;
-        double startS = 0;
+        groundseen::HintSpot spot;
+        groundseen::PictureBox firstBox; // in its first picture
         std::vector<Found *> found; // the surest first
     };
     // One place in the pictures of the videos, also when it is not on the list.
@@ -208,8 +216,13 @@ private:
     void search(const FlightVideo::Ready &video, std::vector<std::int64_t> times, std::int64_t untilUs,
                 const QVideoFrame &picture = {});
     void takeSteps(int begin, int end);
+    QGeoCoordinate markerPlaceOf(const HintItem &hint) const;
+    std::optional<qsizetype> markerOf(const HintItem &hint) const;
+    void addMarker(const std::vector<Hint *> &hints, Verdict verdict);
+    void judge(const std::vector<Hint *> &hints, Verdict verdict);
     void finishVideo();
     void updateHints();
+    void groupHints();
     void updateDetail();
     void updateMarks();
 
@@ -228,6 +241,7 @@ private:
     std::vector<Hint> m_hints;
     std::vector<Track> m_tracks;
     QList<HintItem> m_items;
+    QList<HintGroupItem> m_groups;
     int m_uncheckedCount = 0;
     int m_checkedCount = 0;
     int m_tooSmallPercent = 0;

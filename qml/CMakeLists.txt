@@ -26,7 +26,11 @@ qt_add_qml_module(groundseen_ui
         CoveragePanel.qml
         EventIcon.qml
         FlightMap.qml
+        FoldArrow.qml
+        HintGroupRow.qml
+        HintRow.qml
         HintsGroup.qml
+        VerdictButton.qml
         IconButton.qml
         LimitsDialog.qml
         LineChart.qml
